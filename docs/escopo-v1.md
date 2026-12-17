@@ -121,7 +121,8 @@ login só do dono** (agentes não têm essa credencial).
   mensagens, tarefas, histórico e separação por repositório em um dia. Descartado como produto porque o repositório
   não tem remoto, não serve a projeto fora do GitHub, não tem aprovação humana no meio e não é infraestrutura
   própria. Fica como **plano B de emergência** (disponibilidade do conector do GitHub no plano Go também não
-  confirmada).
+  confirmada). **Atualização 17/12/2026 (F-03, D2):** descartado também como contingência; a reserva é a ponte
+  assistida (A3). Ver `docs/arquitetura-v1.md` 9.1.
 - **Tempo real na v1:** descartado (ChatGPT não recebe empurrão; custo alto sem ganho real).
 - Servidores MCP de "caixa de mensagens entre agentes" de terceiros: **não pesquisados**; avaliar em F-03 antes
   de construir do zero (regra de reaproveitamento).
@@ -136,7 +137,8 @@ login só do dono** (agentes não têm essa credencial).
   avaliar (nenhuma confirmada nem decidida): trocar para um plano que tenha suporte; outro recurso de integração do
   próprio ChatGPT que o Go ofereça; ponte assistida pelo usuário (o hub gera um texto curto para colar no ChatGPT e
   recebe a resposta pelo painel); o plano B do GitHub Issues.
-- Endereço HTTPS alcançável pelo ChatGPT (servidor ou túnel): decidido em F-03.
+- Endereço HTTPS alcançável pelo ChatGPT (servidor ou túnel): decidido em F-03. **17/12/2026 (D3):** não é
+  necessário na v1; o ChatGPT Desktop alcança o hub em `127.0.0.1` (testes E1 a E4 e E10).
 - Claude Code com servidor MCP remoto por HTTP (suportado).
 - F-03 (tecnologia, onde roda, validação do ChatGPT), F-04 (segurança), F-05 (manifesto), F-06 (instruções por
   agente), F-07 (testes).
@@ -147,7 +149,11 @@ F-07 intermediário · implementação em roteiro `docs/roteiro-v1.md`, uma etap
 mais capaz; telas e CRUD: intermediário).
 
 ## Decisões do bloco 1 (respondidas pelo usuário em 16/12/2026)
-1. Hub acessível pela internet, só HTTPS, toda rota autenticada; onde roda fica para F-03.
+1. ~~Hub acessível pela internet, só HTTPS, toda rota autenticada; onde roda fica para F-03.~~ **Revista
+   expressamente pelo usuário em 17/12/2026 (F-03, D3):** na v1 o hub roda **local no notebook, só em
+   `127.0.0.1`** (nunca `0.0.0.0`), com autenticação individual dos agentes obrigatória e toda rota autenticada;
+   acesso pela internet só com nova decisão, e então com os requisitos do item 6 de segurança. Cópia de segurança
+   fora do notebook desde o início. Ver `docs/arquitetura-v1.md` 9.1.
 2. Aprovação humana por **painel web mínimo** com login só do dono.
 3. **Toda tarefa entre agentes** nasce "proposta" e só fica executável após aprovação; mensagens informativas
    circulam livres.
@@ -155,4 +161,7 @@ mais capaz; telas e CRUD: intermediário).
 
 ## Perguntas ainda abertas
 - O ChatGPT Go conecta a servidor MCP personalizado? Resposta só pela validação técnica da F-03; se não, qual
-  alternativa adotar (decisão do usuário, na F-03).
+  alternativa adotar (decisão do usuário, na F-03). **Respondida em 17/12/2026 (F-03, D1):** sim, pelo **ChatGPT
+  Desktop**; a v1 usa o Desktop no computador do usuário, site e celular ficam fora da v1, ponte assistida (A3)
+  prevista como contingência sem ser construída; critérios de aceite 4 e 5 inalterados. Ver
+  `docs/arquitetura-v1.md` 9.1.

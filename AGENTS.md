@@ -22,16 +22,22 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   Antigravity e outros compatíveis) trocarem mensagens, contexto, memória técnica, tarefas, decisões, revisões e
   resultados pelo protocolo MCP (Model Context Protocol), sem o usuário transportar informação à mão entre as
   ferramentas. Atende vários projetos e repositórios, cada um isolado (contexto, histórico, tarefas e memória
-  próprios), identificado pela pasta de trabalho e por um manifesto do projeto. Requisitos declarados pelo
-  usuário (ainda sem escopo aprovado): comunicação nos dois sentidos, autenticação individual de cada agente,
-  controle de permissões, auditoria, aprovação humana para operação sensível, núcleo modular que aceita
-  ferramenta nova sem ser reconstruído.
+  próprios), identificado pela pasta de trabalho e por um manifesto do projeto. **Escopo da v1 aprovado** em
+  16/12/2026 (`docs/escopo-v1.md`, item F-02): ChatGPT e Claude Code como clientes, projetos isolados, mensagens e
+  tarefas por caixa de entrada (sem tempo real), autenticação individual de cada agente, permissões por projeto,
+  histórico só-acréscimo, aprovação humana de toda tarefa entre agentes num painel do dono, núcleo que aceita
+  agente novo só com cadastro e credencial. **Arquitetura da v1 aprovada** em 17/12/2026 (`docs/arquitetura-v1.md`,
+  seção 0, item F-03): ChatGPT Desktop (Go) por MCP direto, hub local só em `127.0.0.1`, SQLite, passkey com
+  Windows Hello para o dono, núcleo próprio sobre o SDK oficial do MCP linha 2. **Próximo: F-04 (segurança), que
+  precisa resolver o risco de processos locais e de acesso direto ao banco antes de qualquer implementação.**
 - **Estado atual:** só orientações e documentação. **Ainda não há código.**
-- **Stack:** {{a definir no item F-03 da fila (arquitetura e tecnologia)}}. Preferência declarada pelo usuário,
-  ainda não decidida: TypeScript, Node.js, SDK oficial do MCP, transporte HTTP com streaming e banco de dados
-  próprio, avaliando SQLite e PostgreSQL.
-- **Onde roda:** {{ainda não existe}}. Quando houver porta local, registrar a faixa em `~/.claude/portas.md` e
-  publicar só em `127.0.0.1`.
+- **Stack (decidida na F-03, ainda sem código):** TypeScript e Node.js LTS; SDK oficial do MCP **linha 2**
+  (HTTP com streaming, sem sessão); SQLite em modo WAL com camada única de dados; passkey (WebAuthn) com Windows
+  Hello para o dono. **Versões exatas e cada dependência: item F-07**, com justificativa (regra R09). OAuth fora da v1.
+- **Onde roda (decidido na D3, ainda não existe):** no notebook do usuário, **só em `127.0.0.1`** (nunca
+  `0.0.0.0`), faixa de portas sugerida 3070–3079 (registrar em `~/.claude/portas.md` quando houver porta); painel em
+  `http://localhost`. Cópia de segurança obrigatória fora do notebook. Internet (servidor próprio com HTTPS) só com
+  nova decisão do usuário.
 - **Branches:** repositório local, branch `master`, **sem remoto**. Fluxo de branches e deploy: ainda não existe.
 - **Decisões que não se revertem:**
   - O UAH é **infraestrutura própria e independente**: não importa, não copia e não depende de código do
