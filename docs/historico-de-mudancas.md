@@ -18,6 +18,21 @@ Modelo:
 
 ---
 
+## 2026-12-16: Escopo da primeira versão aprovado (F-02) e perfil Completo adotado (F-01)
+
+- **Pedido:** "A triagem F-01 foi aceita. Minha decisão final é adotar o perfil COMPLETO." e, depois de dois
+  ajustes no rascunho, "Aprovo a versão final do escopo da F-02, conforme apresentada."
+- **Antes:** F-01 e F-02 `aberto`; nenhum escopo gravado.
+- **Depois:** `docs/escopo-v1.md` com `Status: aprovado`: hub MCP com ChatGPT e Claude Code na v1, projetos
+  isolados, mensagens e tarefas por caixa de entrada (sem tempo real), toda tarefa entre agentes com aprovação
+  humana num painel web com login só do dono, hub acessível pela internet só por HTTPS e com autenticação.
+  F-01 e F-02 `feito`. Nenhum código criado.
+- **Onde:** `docs/escopo-v1.md`, `docs/fila.md`, `docs/PENDENCIAS.md`.
+- **Atenção:** a compatibilidade do ChatGPT Go com servidor MCP personalizado **não está confirmada** (a
+  documentação consultada pelo usuário lista só Business e Enterprise/Edu). A F-03 começa obrigatoriamente por
+  essa validação e, se falhar, avalia alternativas; nenhuma implementação está autorizada antes da revisão da
+  arquitetura pelo usuário.
+
 ## 2026-12-16: Projeto iniciado com o padrão de orientações
 
 - **Pedido:** `/iniciar-projeto` para as ferramentas Claude Code, OpenAI Codex e Google Antigravity, com

@@ -28,3 +28,5 @@ linha no fim de `docs/fila.md`. Anote a data e a frase dele.
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-16 | F-02 (Escopo da primeira versão do UAH): escopo aprovado por escrito, em `docs/escopo-v1.md` | `git log --grep "F-02"` |
+| 2026-12-16 | F-01 (Triagem do perfil do framework): perfil Completo adotado | `git log --grep "F-01"` |
