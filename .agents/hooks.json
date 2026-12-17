@@ -1,0 +1,17 @@
+{
+  "bloquear-segredos": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\nome-seu-usuario-do-pc\\Documents\\Projetos\\universal-agent-hub\\.agents\\hooks\\bloquear-segredos.ps1\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

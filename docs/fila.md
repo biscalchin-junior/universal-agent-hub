@@ -1,0 +1,53 @@
+# Fila de trabalho — Universal Agent Hub (UAH)
+
+> **Legenda dos códigos**
+> - `F-01` a `F-08`: itens desta fila (título na coluna "Item" da tabela abaixo).
+> - risco R0 (Leitura e Diagnóstico) · risco R1 (Visual ou Documental Simples) · risco R2 (Funcionalidades e
+>   Integrações Comuns) · risco R3 (Auth, Dados Sensíveis, Pagamentos e Regras Críticas) · risco R4 (Produção,
+>   Exclusão, Migração Destrutiva e Credenciais).
+>
+> Fonte dos riscos: `core/CLASSIFICACAO-DE-RISCO.md` do FRAMEWORK-AGENTES-IA (versão 2.0.0-alpha.3), que **não
+> está neste projeto**; o resumo de cada nível está no `AGENTS.md`, seção "Regras do framework e risco".
+
+> Esta é **a fila** do projeto: a ordem do que será feito. Todo trabalho decidido mora aqui (inclusive escolher a
+> tecnologia ou escopar a primeira versão); `docs/PENDENCIAS.md` guarda só a nota de pausa, bloqueios, ideias ainda
+> vagas e o que foi feito recentemente. Para retomar numa sessão nova:
+> *"Continue o docs/fila.md: faça o item F-xx (do que se trata, em poucas palavras)."*
+
+## Regras da fila (valem para o usuário e para o agente)
+
+1. **Um item `andando` por vez.** Antes de pegar outro, o atual vira `feito` ou `pausado` (com uma linha de onde parou).
+2. **Coisa nova vai para o FIM da fila.** Ideia, bug ou "e se a gente…" que aparecer no meio de um item entra como
+   linha nova no final da tabela, com a data de hoje e situação `aberto`, e a sessão volta ao item atual. Sem exceção
+   de "é rapidinho".
+3. **Só fura a fila** (entra no lugar do `andando`) se for: (a) perda ou corrupção de dinheiro ou dado; (b) vazamento
+   de dado entre pessoas; (c) produção fora do ar; (d) prazo de terceiro que não espera. Anote em "Furos de fila"
+   com o motivo. Em dúvida o agente pergunta "fura a fila ou vai para o fim?" (padrão: fim).
+4. **Escopo antes de codar.** Situações, nesta ordem: `aberto` (sem escopo) → `escopado` (escopo aprovado e gravado,
+   pronto para implementar) → `andando` → `pausado` → `feito`. A sessão que pega um item `aberto` começa por
+   `/escopo`. **Só se implementa item `escopado`.** Bug óbvio, ajuste de texto e de estilo dispensam o escopo: marque
+   `escopado` e escreva "dispensa" na Observação.
+5. **Uma sessão por item.** Terminou, `/clear` (ou conversa nova, conforme a ferramenta). Ao abrir, ler só o item e o doc dele.
+6. **Fechou um item:** situação `feito`, data na Observação, e **um commit só dele**, com o ID no título (`F-04`) e
+   a nota de andamento no corpo.
+7. **Ideia vaga** (sem dono nem prazo) não entra na fila: fica em `docs/PENDENCIAS.md`. Vira linha aqui quando o
+   usuário decidir fazer.
+8. **Risco:** todo item traz a classificação de risco R0 a R4 (ver `AGENTS.md`, "Regras do framework e risco").
+   Na dúvida, o agente propõe e o usuário confirma no `/escopo`.
+
+## A fila
+
+| ID | Item | Detalhe (escopo/tema) | Risco | Modelo | Situação | Criado | Observação |
+|---|---|---|---|---|---|---|---|
+| F-01 | Triagem do perfil do framework | Rodar `/triagem` para escolher Enxuto, Padrão ou Completo. | R0 | leve | aberto | 2026-12-16 | Em 2026-12-16 o usuário escreveu "Nível do projeto: intermediário"; confirmar na triagem se isso equivale ao perfil Padrão. |
+| F-02 | Escopo da primeira versão do UAH | `/escopo` da v1: problema, o que entra (proposta inicial: ChatGPT ↔ Claude Code num projeto), o que fica de fora, riscos, critério de pronto. Gravar em `docs/escopo-v1.md`. | R3 | mais capaz | aberto | 2026-12-16 | Sem este item aprovado por escrito, nada do hub é implementado. |
+| F-03 | Arquitetura e escolha de tecnologia | Decidir linguagem, SDK do MCP, transporte (HTTP com streaming), banco (SQLite × PostgreSQL), onde roda, porta local. Gravar decisão com alternativas e motivo. | R3 | mais capaz | aberto | 2026-12-16 | Preferência do usuário: TypeScript, Node.js, SDK oficial do MCP. Registrar a porta em `~/.claude/portas.md` (só `127.0.0.1`). Depende de F-02. |
+| F-04 | Modelo de segurança do hub | Autenticação individual de cada agente, permissões, isolamento entre projetos, auditoria, aprovação humana para operação sensível, mensagem de agente tratada como dado (injeção de instrução). | R3 | mais capaz | aberto | 2026-12-16 | Depende de F-02 e F-03. |
+| F-05 | Manifesto do projeto | Formato do arquivo que identifica o projeto pela pasta de trabalho; como o ChatGPT escolhe o projeto que acompanha. | R3 | mais capaz | aberto | 2026-12-16 | Toca o isolamento entre projetos, por isso R3. Depende de F-03. |
+| F-06 | Instruções e acesso de cada agente conectado | Para ChatGPT, Claude Code, Codex e Antigravity: como cada um se conecta ao hub, suas instruções, credencial e permissões próprias; caminho para acrescentar agente novo sem mexer no núcleo. | R3 | mais capaz | aberto | 2026-12-16 | Depende de F-04. |
+| F-07 | Comandos de qualidade e testes | Definir typecheck, testes, lint e build reais e preencher "Qualidade e testes" no `AGENTS.md`. | R1 | intermediário | aberto | 2026-12-16 | Depende de F-03. |
+| F-08 | Ampliar o gancho de senhas do Codex e do Antigravity | Igualar `.agents/hooks/bloquear-segredos.ps1` e `.sh` à lista ampliada do `.claude/settings.json` (`*.p12`, `*.pfx`, chaves SSH, `*credentials*.json`, `service-account*.json`, `secrets.*`, `.envrc`), com teste de cada padrão. | R3 | mais capaz | aberto | 2026-12-16 | Hoje os ganchos cobrem só a lista do framework (`.env*`, `*.pem`, `*.key`, `*.dump`, `*.sqlite`). Se der certo, propor ao framework. |
+
+## Furos de fila
+
+(nenhum até agora)

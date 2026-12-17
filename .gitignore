@@ -1,0 +1,21 @@
+# --- padrão de projeto do framework (templates/projeto-novo) ---
+/.local/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite
+*.dump
+.claude/settings.local.json
+scratch/
+
+# --- credenciais e segredos (acréscimo do UAH) ---
+.envrc
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*credentials*.json
+service-account*.json
+secrets.*

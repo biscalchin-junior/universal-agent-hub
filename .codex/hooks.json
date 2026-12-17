@@ -1,0 +1,19 @@
+{
+  "description": "Gancho de senhas do framework: barra comandos que leem .env, chaves e dumps ou apagam volumes do Docker (mesma lista do .claude/settings.json).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.agents/hooks/bloquear-segredos.sh\"",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File .agents/hooks/bloquear-segredos.ps1",
+            "timeout": 10,
+            "statusMessage": "Conferindo se o comando mexe em arquivo de senha"
+          }
+        ]
+      }
+    ]
+  }
+}
