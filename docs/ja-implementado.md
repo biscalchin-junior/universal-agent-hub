@@ -7,7 +7,7 @@ fim de toda sessão que mude comportamento.
 
 ## Hub MCP
 
-v1 implementada em 18/12/2026 (como usar: `docs/operacao.md`). Testes: `npm run verificar` (51 testes, só com
+v1 implementada em 18/12/2026 (como usar: `docs/operacao.md`). Testes: `npm run verificar` (52 testes, só com
 dados fictícios). **Ainda não pronta para dados reais:** ver `docs/PENDENCIAS.md`.
 
 | Funcionalidade | Situação | Onde (arquivo/rota/tela) | Observação |

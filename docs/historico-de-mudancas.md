@@ -24,6 +24,22 @@ Modelo:
 
 ---
 
+## 2026-12-20: ajustes simples achados na conferência (F-12, F-13, F-14)
+
+- **Pedido:** "ajusta as pendencias simples".
+- **Antes:** no painel, trocar o agente ou o projeto descartava sem aviso as caixinhas marcadas (F-12); concluir uma
+  tarefa sem "iniciar" só dizia "Não é possível..." (F-13); tarefa concluída saía com `aprovacao.conferida: false`,
+  que parecia aprovação inválida (F-14).
+- **Depois:** o painel avisa em amarelo quando descarta marcações não salvas; a recusa de mudança de estado lista as
+  ações possíveis do papel de quem chamou, e a descrição de `uah_atualizar_tarefa` diz a ordem aceitar → iniciar →
+  concluir; `conferida` só aparece nos estados executáveis. Regras de acesso, de estados e de reconferência não mudaram.
+- **Onde:** `src/painel/app.js`, `src/dominio/tarefas.ts`, `src/http/mcp.ts`, `test/tarefas.test.ts` (teste novo),
+  `docs/operacao.md`.
+- **Atenção:** agentes que liam `conferida: false` em tarefa concluída agora não recebem o campo (ele some, não vira
+  `true`). `executavel` continua sendo o único sinal para trabalhar numa tarefa.
+
+---
+
 ## 2026-12-20: ChatGPT Desktop e ciclo de tarefa conferidos no hub da v1
 
 - **Pedido:** "vamos conferir o ChatGPT no hub novo" e depois "bora continuar os testes".

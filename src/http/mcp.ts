@@ -136,7 +136,7 @@ export function criarAdaptadorMcp(op: OpcoesMcp) {
     }, (a) => executar('uah_listar_tarefas', a.projeto, () => listarTarefas(ctx, agenteId, a), false));
 
     servidor.registerTool('uah_atualizar_tarefa', {
-      description: 'Atualiza uma tarefa: o destinatário aceita, inicia, conclui (nota = resultado), bloqueia (nota = motivo) ou retoma; quem pediu pode cancelar antes da execução.',
+      description: 'Atualiza uma tarefa: o destinatário aceita, inicia, conclui (nota = resultado), bloqueia (nota = motivo) ou retoma; quem pediu pode cancelar antes da execução. Ordem: aceitar → iniciar → concluir.',
       inputSchema: z.strictObject({
         projeto,
         tarefa_id: z.string().regex(RE_ID_TAREFA),

@@ -94,7 +94,8 @@ function resumo(ctx: Contexto, t: Tarefa, agenteId: string) {
   return {
     id: t.id, titulo: t.titulo, descricao: t.descricao, de: t.de_agente, para: t.para_agente, estado: t.estado,
     executavel: conf.valida && t.para_agente === agenteId && t.estado !== 'bloqueada',
-    aprovacao: aprov ? { decisao: aprov.decisao, motivo: aprov.motivo, em: aprov.criado_em, conferida: t.estado === 'recusada' ? undefined : conf.valida } : { decisao: 'pendente' },
+    // "conferida" só existe onde a aprovação é reconferida (estados executáveis); fora deles, false pareceria "inválida".
+    aprovacao: aprov ? { decisao: aprov.decisao, motivo: aprov.motivo, em: aprov.criado_em, conferida: ESTADOS_EXECUTAVEIS.includes(t.estado) ? conf.valida : undefined } : { decisao: 'pendente' },
     ultima_nota: ultima?.nota ?? null,
     criada_em: t.criado_em, atualizada_em: t.atualizado_em,
   };
@@ -143,7 +144,13 @@ export function atualizarTarefa(ctx: Contexto, agenteId: string, q: { projeto: s
   const t = tarefaDoProjeto(ctx, q.projeto, q.tarefa_id);
   const dono = regra.quem === 'destinatario' ? t.para_agente : t.de_agente;
   if (dono !== agenteId) throw new ErroUAH('nao_e_seu', regra.quem === 'destinatario' ? 'Só o destinatário pode fazer isso.' : 'Só quem pediu pode cancelar.', 403);
-  if (!regra.de.includes(t.estado)) throw new ErroUAH('estado', `Não é possível "${q.acao}" uma tarefa no estado "${t.estado}".`, 409);
+  if (!regra.de.includes(t.estado)) {
+    const possiveis = (Object.keys(TRANSICOES) as AcaoAgente[])
+      .filter((a) => TRANSICOES[a].quem === regra.quem && TRANSICOES[a].de.includes(t.estado))
+      .map((a) => `"${a}"`);
+    const dica = possiveis.length ? ` Ações possíveis agora: ${possiveis.join(', ')}.` : ' Nenhuma ação sua é possível neste estado.';
+    throw new ErroUAH('estado', `Não é possível "${q.acao}" uma tarefa no estado "${t.estado}".${dica}`, 409);
+  }
   if (regra.exigeAprovacao) {
     const conf = conferirAprovacao(ctx, t);
     if (!conf.valida) {

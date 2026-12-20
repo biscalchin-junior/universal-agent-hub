@@ -253,10 +253,19 @@ async function projetos() {
   const caps = ['ler', 'enviar_mensagem', 'pedir_tarefa', 'executar_tarefa', 'ativo'];
   const nomesCaps = { ler: 'ler', enviar_mensagem: 'enviar mensagem', pedir_tarefa: 'pedir tarefa', executar_tarefa: 'executar tarefa', ativo: 'acesso ativo' };
   const marcas = Object.fromEntries(caps.map((c) => [c, el('input', { type: 'checkbox' })]));
+  // Trocar agente ou projeto recarrega as marcações; se havia mudança não salva, avisa em vez de descartar calado (F-12).
+  const avisoMarcas = el('p', { class: 'aviso', hidden: true });
+  let alterado = false;
+  for (const c of caps) marcas[c].addEventListener('change', () => { alterado = true; });
   const preencher = () => {
     const atual = p.acessos.find((x) => x.agente_id === selAg.value && x.projeto_id === selPr.value);
     const padrao = { ler: 1, enviar_mensagem: 1, pedir_tarefa: 0, executar_tarefa: 0, ativo: 1 };
     for (const c of caps) marcas[c].checked = !!(atual ?? padrao)[c];
+    avisoMarcas.hidden = !alterado;
+    avisoMarcas.textContent = alterado
+      ? `As marcações foram recarregadas com o acesso ${atual ? 'atual' : 'padrão'} de ${selAg.value} em ${selPr.value}. O que você tinha marcado não foi salvo: marque de novo.`
+      : '';
+    alterado = false;
   };
   selAg.addEventListener('change', preencher);
   selPr.addEventListener('change', preencher);
@@ -273,6 +282,7 @@ async function projetos() {
       el('p', { class: 'mudo' }, 'Sem acesso global: cada agente só vê os projetos marcados aqui. Padrão mínimo: ler e enviar mensagem.'),
       el('label', {}, 'Agente', selAg), el('label', {}, 'Projeto', selPr),
       el('div', {}, caps.map((c) => el('label', { class: 'caixa' }, marcas[c], nomesCaps[c]))),
+      avisoMarcas,
       el('button', { class: 'principal', onclick: () => executar('definir_acesso',
         { agente: selAg.value, projeto: selPr.value, ...Object.fromEntries(caps.map((c) => [c, marcas[c].checked])) }, 'Definir acesso') }, 'Salvar acesso'),
       el('table', {}, el('tr', {}, el('th', {}, 'Projeto'), el('th', {}, 'Agente'), el('th', {}, 'Capacidades'), el('th', {}, 'Ativo')),

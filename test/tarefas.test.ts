@@ -51,6 +51,35 @@ test('critério 4: ChatGPT cria tarefa → dono aprova com a senha → Claude co
   assert.equal(sit.dados.tarefa.ultima_nota, 'README revisado: 3 ajustes.');
 });
 
+test('concluir sem "iniciar" diz o próximo passo; "conferida" só aparece nos estados executáveis (F-13, F-14)', async () => {
+  const chatgpt = new ClienteMcp(amb.porta, cen.tokens.chatgpt!, 'legacy');
+  const claude = new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern');
+  const t = await chatgpt.chamar('uah_criar_tarefa', { projeto: 'proj-a', para: 'claude', titulo: 'Contar arquivos', descricao: 'Conte os arquivos fictícios.' });
+  assert.ok(t.ok, t.texto);
+  assert.equal((await dono.acao('decidir_tarefa', { tarefa: t.dados.id, decisao: 'aprovar' })).status, 200);
+  const vista = async (cliente: ClienteMcp) =>
+    (await cliente.chamar('uah_listar_tarefas', { projeto: 'proj-a', papel: 'todas' })).dados.tarefas.find((x: { id: string }) => x.id === t.dados.id);
+  assert.ok((await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t.dados.id, acao: 'aceitar' })).ok);
+
+  const cedo = await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t.dados.id, acao: 'concluir', nota: 'pronto' });
+  assert.equal(cedo.ok, false);
+  assert.match(cedo.texto, /Ações possíveis agora: "iniciar", "bloquear"\./);
+  assert.ok(!cedo.texto.includes('"cancelar"'), 'a dica só lista ações do papel de quem chamou');
+
+  assert.ok((await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t.dados.id, acao: 'iniciar' })).ok);
+  assert.equal((await vista(claude)).aprovacao.conferida, true);
+  assert.ok((await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t.dados.id, acao: 'concluir', nota: '3 arquivos.' })).ok);
+
+  const concluida = await vista(chatgpt);
+  assert.equal(concluida.estado, 'concluida');
+  assert.equal(concluida.aprovacao.decisao, 'aprovar');
+  assert.ok(!('conferida' in concluida.aprovacao), 'tarefa concluída não leva "conferida": false');
+  assert.equal(concluida.executavel, false);
+
+  const depois = await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t.dados.id, acao: 'iniciar' });
+  assert.match(depois.texto, /Nenhuma ação sua é possível neste estado\./);
+});
+
 test('critério 5: Claude envia mensagem → ChatGPT lê e responde → Claude lê a resposta', async () => {
   const chatgpt = new ClienteMcp(amb.porta, cen.tokens.chatgpt!, 'legacy');
   const claude = new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern');

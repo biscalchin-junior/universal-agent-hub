@@ -17,9 +17,10 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   no painel; **só no modo Work**). Ciclo real de tarefa conferido: ChatGPT pediu, o dono aprovou no navegador, Claude
   Code (pasta `.local/teste-claude`) executou e o ChatGPT leu o resultado; a recusa com motivo também. Histórico com
   corrente íntegra. Base de teste em `.local/dados-dev` (projeto `teste-chatgpt`, agentes `chatgpt-desktop` e
-  `claude-code`; tokens nas variáveis `UAH_TOKEN_CHATGPT` e `UAH_TOKEN_CLAUDE`). Achados foram para a fila (F-12 a
-  F-14). O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
-- **O que falta:** resolver os "Bloqueios para dados reais" abaixo; F-12 a F-14 na fila.
+  `claude-code`; tokens nas variáveis `UAH_TOKEN_CHATGPT` e `UAH_TOKEN_CLAUDE`). Os três achados (F-12 a F-14)
+  foram corrigidos no mesmo dia, sem commit. O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
+- **O que falta:** usuário confere o aviso amarelo da F-12 no painel; resolver os "Bloqueios para dados reais"
+  abaixo.
 - **Não mexer:** não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço
   do Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar
   (fica fora do repositório).

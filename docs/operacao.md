@@ -15,7 +15,7 @@ Precisa do Node.js 24.15 ou mais novo. Na pasta do repositório:
 
 ```powershell
 npm ci --ignore-scripts
-npm run verificar      # typecheck + 51 testes + varredura de segredos
+npm run verificar      # typecheck + 52 testes + varredura de segredos
 ```
 
 ## 2. Configurar
@@ -74,9 +74,10 @@ Outros comandos (`npm run uah -- <comando>`):
    Agentes, sem queda: o token antigo vale até o primeiro uso do novo ou por 24 horas.
 3. **Projetos e acessos**: dê a cada agente as capacidades no projeto (ler, enviar mensagem, pedir tarefa,
    executar tarefa). **Escolha primeiro o agente e o projeto e só depois marque as caixinhas:** trocar o agente ou o
-   projeto recarrega as marcações e apaga o que você tinha marcado. Confira a coluna Capacidades da tabela depois
-   de salvar. O agente sem acesso recebe "Projeto não encontrado ou sem acesso.", a mesma resposta dada
-   para um projeto inexistente.
+   projeto recarrega as marcações com o acesso atual daquele par. Se você já tinha mexido nelas, o painel avisa em
+   amarelo que o que estava marcado não foi salvo. Confira a coluna Capacidades da tabela depois de salvar. O
+   agente sem acesso recebe "Projeto não encontrado ou sem acesso.", a mesma resposta dada para um projeto
+   inexistente.
 4. **Aprovações**: as tarefas pedidas entre agentes chegam aqui. Leia o texto inteiro e aprove ou recuse (a
    recusa exige motivo). O agente só trabalha numa tarefa que chega com `executavel: true`.
 
@@ -138,8 +139,9 @@ Conferido em 20/12/2026 (pasta de teste `.local/teste-claude`):
   herda as variáveis de quando o VS Code abriu e não enxerga uma variável nova.
 - Na primeira vez ele pergunta, em inglês, se você confia na pasta ("Yes, proceed") e se pode usar o servidor do
   `.mcp.json` ("Use this MCP server"). Não escolha a opção que aprova todos os servidores futuros.
-- Uma tarefa passa por **aceitar → iniciar → concluir**. Concluir direto de "aceita" é recusado ("Não é possível
-  concluir uma tarefa no estado aceita"); o agente tenta de novo com "iniciar" e a recusa fica no Histórico.
+- Uma tarefa passa por **aceitar → iniciar → concluir**. Concluir direto de "aceita" é recusado, e a mensagem diz
+  as ações possíveis naquele estado (por exemplo: `Ações possíveis agora: "iniciar", "bloquear".`). A recusa fica no
+  Histórico.
 
 ### O que os agentes podem fazer
 

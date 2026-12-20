@@ -48,7 +48,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   `http://127.0.0.1:3070/painel/` e recusa `localhost` (P-9). Os dados de desenvolvimento ficam em
   `.local/dados-dev`. Em produção: `%LOCALAPPDATA%\UAH`, só na conta `uah-servico` (DS1). As cópias cifradas vão
   para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário.
-- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (51 testes) e
+- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (52 testes) e
   `scripts/buscar-segredos.ts`.
 - **Branches:** repositório local, branch `master`, **sem remoto**. Fluxo de branches e deploy: ainda não existe.
 - **Decisões que não se revertem:**
