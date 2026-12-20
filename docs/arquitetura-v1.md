@@ -26,7 +26,7 @@ Risco: R3 · Base: `docs/escopo-v1.md` (aprovado)
 
 ```text
  ChatGPT Desktop (Go)            Claude Code              Dono (navegador)
- token por variável de ambiente   token no cabeçalho        passkey + Windows Hello
+ token por variável de ambiente   token no cabeçalho        senha que assina (D5 revista)
           \                          |                         /
            \_________  http://127.0.0.1:<3070–3079>  _________/    (painel em http://localhost)
                                      |
@@ -41,7 +41,7 @@ Risco: R3 · Base: `docs/escopo-v1.md` (aprovado)
    +-------------------------------------------------------------------+
    | Autenticação (no núcleo, ANTES das ferramentas)                    |
    |  token -> Agente (só hash, revogação imediata)                     |
-   |  passkey -> Dono (só chave pública; Windows Hello a cada aprovação)|
+   |  senha -> Dono (só chave pública; senha digitada a cada aprovação)|
    +-------------------------------------------------------------------+
    | Núcleo de domínio (não sabe o que é "ChatGPT")                     |
    |  projetos · agentes · acessos · mensagens · tarefas · aprovações   |
@@ -60,12 +60,13 @@ Risco: R3 · Base: `docs/escopo-v1.md` (aprovado)
 | D2 | Contingência: ponte manual A3, sem implementação nesta fase; gatilho: perda do recurso ou falha por mais de 7 dias consecutivos sem perspectiva de correção; A1 só com nova decisão; A2, A4 e A5 descartadas. |
 | D3 | Hub local no notebook, só em `127.0.0.1` (nunca `0.0.0.0`); decisão 1 da F-02 revista; H2 só com nova decisão; cópia fora do notebook desde o início. |
 | D4 | SQLite em modo WAL; camada única de dados; testes de isolamento; cópia automática externa; restauração testada. |
-| D5 | Passkey com Windows Hello para o dono; só chave pública no hub; códigos de recuperação; sessão curta; confirmação a cada aprovação ou recusa; painel em `localhost`. |
+| D5 | ~~Passkey com Windows Hello para o dono~~ **Revista em 17/12/2026 (F-04, DS3):** senha exclusiva do painel, de no mínimo 14 caracteres, que assina no navegador (A2); só chave pública no hub; a mesma senha no login e a cada aprovação ou recusa; códigos de recuperação; sessão curta; painel em `localhost`. |
 | D6 | Núcleo próprio em TypeScript sobre o SDK oficial do MCP, linha 2; autenticação e autorização no núcleo; origens exatas; limites; SDK atualizável sem afetar o núcleo. |
 
 **Tecnologia:** TypeScript e Node.js LTS; SDK oficial do MCP linha 2 (HTTP com streaming, sem sessão; atende a
 revisão 2026-07-28 e anteriores; o ChatGPT Desktop pediu a 2025-06-18); SQLite WAL (`node:sqlite` ou
-`better-sqlite3`); biblioteca madura de WebAuthn; zod (já vem com o SDK); Vitest proposto. **Versões exatas e
+`better-sqlite3`); ~~biblioteca madura de WebAuthn~~ (dispensada pela D5 revista: a "senha que assina" usa só
+recursos criptográficos nativos do navegador, viabilidade a confirmar na F-07); zod (já vem com o SDK); Vitest proposto. **Versões exatas e
 dependências: F-07** (regra R09). **OAuth fora da v1** (só se houver H2, decisão da F-04).
 
 **Obrigações que a F-04 recebe:** (1) processos do próprio notebook como ameaça principal: avaliar hub com usuário
@@ -82,7 +83,8 @@ ativo aos agentes; vários humanos; Codex e Antigravity como clientes reais (o n
 **Condições do usuário para as próximas etapas (aprovação de 17/12/2026):**
 1. A **F-04 deve resolver as vulnerabilidades ligadas aos processos locais e ao acesso direto ao banco antes da
    implementação**.
-2. **Nenhum agente poderá aprovar tarefas, nem mesmo indiretamente.**
+2. **Nenhum agente poderá aprovar tarefas, nem mesmo indiretamente.** (Limite aceito por escrito em 17/12/2026, na
+   revisão da D5: captura da senha do painel na digitação; ver D5 em 9.1 e a DS3 em `docs/seguranca-v1.md`.)
 3. Os testes **S2, S3 e S4 devem ser executados e documentados** (nas primeiras etapas da construção; seção 10).
 4. Versões exatas e dependências continuam sujeitas à **F-07**.
 5. **Nenhuma implementação está autorizada por esta aprovação.** Sequência: F-03 (arquitetura) → F-04 (segurança) →
@@ -428,7 +430,21 @@ Nenhum exige mudança no núcleo: só cadastro, credencial e instruções (F-06)
   7. **Reavaliar PostgreSQL** se houver mais de um usuário humano ou se a infraestrutura futura exigir concorrência
      que o SQLite não suporte adequadamente.
 
-**D5 — Login do dono no painel: aprovada em 17/12/2026 (alternativa D, passkey com Windows Hello).**
+**D5 — Login do dono no painel: aprovada em 17/12/2026 (alternativa D, passkey com Windows Hello); REVISTA em
+17/12/2026 na F-04 (senha exclusiva do painel, "senha que assina").**
+- **Revisão (decisão do usuário na revisão da DS3, `docs/seguranca-v1.md`):** o Windows Hello sai; entra uma **senha
+  exclusiva do painel**, de no mínimo 14 caracteres, **a mesma para o login e para cada aprovação ou recusa**. O
+  navegador transforma a senha num par de chaves (recursos criptográficos nativos do navegador, viabilidade a
+  confirmar na F-07) e **assina** os desafios do hub; o hub guarda **só a chave pública** e o sal, e a senha nunca
+  é enviada a ele. Mantidas da D5 original: códigos de recuperação de uso único fora do notebook (condição 3), sessão
+  curta (4) e painel em `localhost` (7). Trocar a senha invalida todas as sessões; código de recuperação nunca aprova;
+  todos os códigos perdidos → ferramenta de redefinição com a janela de permissão do Windows. A dependência de
+  WebAuthn deixa de existir; a verificação da assinatura no hub usa o `crypto` nativo do Node, nunca algoritmo escrito
+  à mão. **Risco aceito por escrito pelo usuário:** um agente na mesma conta Windows pode, em certas circunstâncias,
+  capturar a senha na digitação e usá-la depois para aprovar (texto integral na DS3 revista). Esse limite fica
+  registrado ao lado da condição 2 da seção 0 ("nenhum agente poderá aprovar tarefas, nem mesmo indiretamente"), que
+  continua valendo como objetivo, com as medidas compensatórias da DS3.
+- O texto abaixo é o da aprovação original e fica como registro; vale a revisão acima onde houver conflito.
 - **Motivo do usuário:** "oferece uma camada de autenticação humana sem armazenar senha ou segredo de autenticação
   no próprio Hub".
 - **Contexto da decisão:** com o hub local (D3), agentes que rodam comandos com o mesmo usuário do Windows (Claude
