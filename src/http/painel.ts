@@ -1,0 +1,227 @@
+// Painel do dono (P-9: http://127.0.0.1:<porta>, Host e Origin exatos, GET só leitura, cookie HttpOnly e
+// SameSite=Strict, CSP que impede incorporação, conteúdo de agente como texto puro). Sem token de agente aqui.
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CABECALHOS_SEGURANCA, CorpoGrande, json, lerCorpo } from './borda.ts';
+import { ErroUAH } from '../dominio/erros.ts';
+import { motivoSomenteLeitura, type Contexto } from '../dominio/contexto.ts';
+import {
+  chaveAtual, conferirSessao, criarDesafio, definirSenhaComCodigoDeAcesso, encerrarSessao, ErroSenhaErrada, login,
+  redefinirSenhaComRecuperacao,
+} from '../dominio/dono.ts';
+import { executarAcao, prepararAcao } from '../dominio/acoes.ts';
+import { listarProjetos, listarAcessos } from '../dominio/projetos.ts';
+import { listarAgentes, AVISO_VENCIMENTO_MS } from '../dominio/agentes.ts';
+import { mensagensDoProjeto } from '../dominio/mensagens.ts';
+import { tarefasDoProjeto } from '../dominio/tarefas.ts';
+import { verificarCorrente } from '../dominio/auditoria.ts';
+import { situacaoDasCopias } from '../copias/copias.ts';
+import { LimitadorDeTaxa } from '../dominio/limites.ts';
+import { RE_SLUG } from '../dominio/filtro.ts';
+
+const PASTA_PAINEL = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'painel');
+const ESTATICOS: Record<string, { arquivo: string; tipo: string }> = {
+  '/painel/': { arquivo: 'index.html', tipo: 'text/html; charset=utf-8' },
+  '/painel/app.js': { arquivo: 'app.js', tipo: 'text/javascript; charset=utf-8' },
+  '/painel/senha-que-assina.js': { arquivo: 'senha-que-assina.js', tipo: 'text/javascript; charset=utf-8' },
+  '/painel/estilo.css': { arquivo: 'estilo.css', tipo: 'text/css; charset=utf-8' },
+};
+
+const COOKIE = 'uahs';
+
+function lerCookie(req: IncomingMessage): string | undefined {
+  const c = req.headers.cookie;
+  if (!c) return undefined;
+  for (const parte of c.split(';')) {
+    const [k, v] = parte.trim().split('=');
+    if (k === COOKIE) return v;
+  }
+  return undefined;
+}
+
+export class Painel {
+  private readonly ctx: Contexto;
+  private readonly inundacao = new LimitadorDeTaxa();
+  private alertouInundacao = 0;
+
+  constructor(ctx: Contexto) {
+    this.ctx = ctx;
+  }
+
+  private get origem(): string {
+    return `http://127.0.0.1:${this.ctx.config.porta}`;
+  }
+
+  async atender(req: IncomingMessage, res: ServerResponse, caminho: string, consulta: URLSearchParams): Promise<void> {
+    const ctx = this.ctx;
+    const metodo = req.method ?? 'GET';
+    // Inundação de pedidos (muito acima do uso humano): recusa rápida e alerta, sem bloqueio longo (P-8 revisto).
+    if (!this.inundacao.permitir('painel', ctx.config.limites.pedidosPainelPorMinuto, 60_000, ctx.agora())) {
+      if (ctx.agora() - this.alertouInundacao > 300_000) {
+        this.alertouInundacao = ctx.agora();
+        ctx.banco.executar('INSERT INTO alertas (tipo, texto, criado_em) VALUES (?, ?, ?)', 'inundacao_painel', 'Pedidos ao painel muito acima do uso humano: algum programa local está insistindo.', new Date(ctx.agora()).toISOString());
+      }
+      return json(res, 429, { erro: 'Pedidos demais. Aguarde um minuto.' });
+    }
+    // Origin exato (P-9 controle 2); POST sempre exige Origin do próprio painel.
+    const origin = req.headers.origin;
+    if (origin !== undefined && origin !== this.origem) return json(res, 403, { erro: 'Origem recusada.' });
+    if (metodo === 'POST' && origin !== this.origem) return json(res, 403, { erro: 'Origem recusada.' });
+    const site = req.headers['sec-fetch-site'];
+    if (metodo === 'POST' && site !== undefined && site !== 'same-origin') return json(res, 403, { erro: 'Origem recusada.' });
+
+    if (metodo === 'GET' && ESTATICOS[caminho]) {
+      const e = ESTATICOS[caminho]!;
+      res.writeHead(200, { 'Content-Type': e.tipo, ...CABECALHOS_SEGURANCA });
+      res.end(readFileSync(join(PASTA_PAINEL, e.arquivo)));
+      return;
+    }
+    if (metodo === 'GET' && caminho === '/painel') {
+      res.writeHead(302, { Location: '/painel/', ...CABECALHOS_SEGURANCA });
+      res.end();
+      return;
+    }
+    if (!caminho.startsWith('/painel/api/')) return json(res, 404, { erro: 'Não encontrado.' });
+    if (req.headers.authorization) return json(res, 403, { erro: 'O painel não aceita credencial de agente.' }); // DS3 regra 1
+    const rota = caminho.slice('/painel/api/'.length);
+
+    try {
+      if (metodo === 'GET') return this.consultar(req, res, rota, consulta);
+      if (metodo !== 'POST') return json(res, 405, { erro: 'Método não permitido.' });
+      let corpo: Record<string, unknown> = {};
+      try {
+        const bruto = await lerCorpo(req, ctx.config.limites.bytesCorpo);
+        corpo = bruto.length ? JSON.parse(bruto.toString('utf8')) : {};
+        if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) throw new Error();
+      } catch (e) {
+        if (e instanceof CorpoGrande) return json(res, 413, { erro: 'Pedido grande demais.' });
+        return json(res, 400, { erro: 'Pedido inválido.' });
+      }
+      return await this.alterar(req, res, rota, corpo);
+    } catch (e) {
+      if (e instanceof ErroSenhaErrada) {
+        // Atraso só nesta resposta (P-8 revisto): nunca para a próxima tentativa nem para a conta.
+        await new Promise((r) => setTimeout(r, process.env.UAH_TESTE === '1' ? 5 : 1000));
+        return json(res, 401, { erro: e.publico });
+      }
+      if (e instanceof ErroUAH) return json(res, e.status, { erro: e.publico });
+      console.error('[uah] erro no painel:', (e as Error).message);
+      return json(res, 500, { erro: 'Erro interno do hub.' });
+    }
+  }
+
+  private sessao(req: IncomingMessage): string {
+    const s = conferirSessao(this.ctx, lerCookie(req));
+    if (!s) throw new ErroUAH('sem_sessao', 'Sessão vencida. Entre de novo.', 401);
+    return s;
+  }
+
+  private consultar(req: IncomingMessage, res: ServerResponse, rota: string, q: URLSearchParams): void {
+    const ctx = this.ctx;
+    if (rota === 'estado') {
+      return json(res, 200, {
+        configurado: !!chaveAtual(ctx), sessao: !!conferirSessao(ctx, lerCookie(req)), modo: ctx.config.modo,
+        somente_leitura: motivoSomenteLeitura(ctx),
+      });
+    }
+    this.sessao(req);
+    switch (rota) {
+      case 'inicio': {
+        const anterior = ctx.banco.meta('visita_anterior') || null;
+        const desde = anterior ?? '0000';
+        const tentativas = ctx.banco.um<{ n: number }>("SELECT COUNT(*) AS n FROM eventos WHERE resultado = 'recusado' AND ator_tipo IN ('dono','anonimo') AND criado_em > ?", desde)!.n;
+        const decisoes = ctx.banco.todos("SELECT a.tarefa_id, a.decisao, a.motivo, a.criado_em, t.titulo, t.projeto_id FROM aprovacoes a JOIN tarefas t ON t.id = a.tarefa_id WHERE a.criado_em > ? ORDER BY a.criado_em DESC LIMIT 50", desde);
+        const trocada = ctx.banco.meta('senha_trocada_em');
+        const agora = ctx.agora();
+        const vencendo = ctx.banco.todos(
+          'SELECT id, agente_id, expira_em FROM tokens WHERE revogado_em IS NULL AND expira_em > ? AND expira_em <= ? ORDER BY expira_em',
+          new Date(agora).toISOString(), new Date(agora + AVISO_VENCIMENTO_MS).toISOString(),
+        );
+        return json(res, 200, {
+          visita_anterior: anterior,
+          desde_a_ultima_visita: { decisoes, tentativas_recusadas: Number(tentativas) },
+          senha_trocada_recentemente: trocada && agora - Date.parse(trocada) < 7 * 24 * 3600_000 ? trocada : null,
+          alertas: ctx.banco.todos('SELECT id, tipo, texto, criado_em FROM alertas WHERE visto_em IS NULL ORDER BY id DESC'),
+          pendentes: Number(ctx.banco.um<{ n: number }>("SELECT COUNT(*) AS n FROM tarefas WHERE estado = 'proposta'")!.n),
+          somente_leitura: motivoSomenteLeitura(ctx),
+          restauracao_pendente: ctx.banco.meta('restauracao_pendente') ? JSON.parse(ctx.banco.meta('restauracao_pendente')!) : null,
+          tokens_vencendo: vencendo,
+          modo: ctx.config.modo,
+        });
+      }
+      case 'aprovacoes':
+        return json(res, 200, { tarefas: tarefasDoProjeto(ctx, null, 'proposta') });
+      case 'projetos':
+        return json(res, 200, { projetos: listarProjetos(ctx), acessos: listarAcessos(ctx) });
+      case 'agentes':
+        return json(res, 200, { agentes: listarAgentes(ctx) });
+      case 'projeto': {
+        const id = q.get('id') ?? '';
+        if (!RE_SLUG.test(id)) return json(res, 400, { erro: 'Projeto inválido.' });
+        return json(res, 200, { mensagens: mensagensDoProjeto(ctx, id), tarefas: tarefasDoProjeto(ctx, id) });
+      }
+      case 'historico': {
+        const projeto = q.get('projeto') || null;
+        const antes = Number(q.get('antes_de') ?? '0') || null;
+        const eventos = ctx.banco.todos(
+          'SELECT seq, criado_em, ator_tipo, ator_id, projeto_id, acao, resultado, seguranca, detalhe, hash FROM eventos WHERE (? IS NULL OR projeto_id = ?) AND (? IS NULL OR seq < ?) ORDER BY seq DESC LIMIT 200',
+          projeto, projeto, antes, antes,
+        );
+        return json(res, 200, { eventos });
+      }
+      case 'corrente':
+        return json(res, 200, verificarCorrente(ctx.banco));
+      case 'copias':
+        return json(res, 200, situacaoDasCopias(ctx));
+      default:
+        return json(res, 404, { erro: 'Não encontrado.' });
+    }
+  }
+
+  private async alterar(req: IncomingMessage, res: ServerResponse, rota: string, c: Record<string, unknown>): Promise<void> {
+    const ctx = this.ctx;
+    const str = (v: unknown) => (typeof v === 'string' ? v : '');
+    switch (rota) {
+      case 'login/desafio': {
+        const chave = chaveAtual(ctx);
+        if (!chave) return json(res, 409, { erro: 'A senha ainda não foi definida.' });
+        const d = criarDesafio(ctx, 'login', null);
+        return json(res, 200, { desafio: d.id, texto: d.texto, sal: chave.sal, iteracoes: chave.iteracoes });
+      }
+      case 'login': {
+        const r = login(ctx, str(c.desafio), str(c.assinatura));
+        const maxAge = ctx.config.limites.sessaoMaximaMin * 60;
+        return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=${r.cookie}; HttpOnly; SameSite=Strict; Path=/painel; Max-Age=${maxAge}` });
+      }
+      case 'sair': {
+        const s = conferirSessao(ctx, lerCookie(req));
+        if (s) encerrarSessao(ctx, s);
+        return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/painel; Max-Age=0` });
+      }
+      case 'configurar': {
+        const codigos = definirSenhaComCodigoDeAcesso(ctx, str(c.codigo), str(c.chave_publica), str(c.sal), Number(c.iteracoes));
+        return json(res, 200, { codigos_recuperacao: codigos, aviso: 'Anote estes códigos no papel. Eles aparecem só agora, redefinem a senha e nunca aprovam tarefas.' });
+      }
+      case 'recuperar': {
+        const restantes = redefinirSenhaComRecuperacao(ctx, str(c.codigo), str(c.chave_publica), str(c.sal), Number(c.iteracoes));
+        return json(res, 200, { ok: true, codigos_restantes: restantes });
+      }
+      case 'acao/preparar': {
+        const s = this.sessao(req);
+        const entrada = c.entrada && typeof c.entrada === 'object' ? (c.entrada as Record<string, unknown>) : {};
+        const r = prepararAcao(ctx, s, str(c.acao), entrada);
+        const chave = chaveAtual(ctx)!;
+        return json(res, 200, { ...r, sal: chave.sal, iteracoes: chave.iteracoes });
+      }
+      case 'acao/executar': {
+        const s = this.sessao(req);
+        const r = await executarAcao(ctx, s, str(c.desafio), str(c.assinatura));
+        return json(res, 200, r);
+      }
+      default:
+        return json(res, 404, { erro: 'Não encontrado.' });
+    }
+  }
+}

@@ -27,17 +27,29 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   tarefas por caixa de entrada (sem tempo real), autenticação individual de cada agente, permissões por projeto,
   histórico só-acréscimo, aprovação humana de toda tarefa entre agentes num painel do dono, núcleo que aceita
   agente novo só com cadastro e credencial. **Arquitetura da v1 aprovada** em 17/12/2026 (`docs/arquitetura-v1.md`,
-  seção 0, item F-03): ChatGPT Desktop (Go) por MCP direto, hub local só em `127.0.0.1`, SQLite, passkey com
-  Windows Hello para o dono, núcleo próprio sobre o SDK oficial do MCP linha 2. **Próximo: F-04 (segurança), que
-  precisa resolver o risco de processos locais e de acesso direto ao banco antes de qualquer implementação.**
-- **Estado atual:** só orientações e documentação. **Ainda não há código.**
-- **Stack (decidida na F-03, ainda sem código):** TypeScript e Node.js LTS; SDK oficial do MCP **linha 2**
-  (HTTP com streaming, sem sessão); SQLite em modo WAL com camada única de dados; passkey (WebAuthn) com Windows
-  Hello para o dono. **Versões exatas e cada dependência: item F-07**, com justificativa (regra R09). OAuth fora da v1.
-- **Onde roda (decidido na D3, ainda não existe):** no notebook do usuário, **só em `127.0.0.1`** (nunca
-  `0.0.0.0`), faixa de portas sugerida 3070–3079 (registrar em `~/.claude/portas.md` quando houver porta); painel em
-  `http://localhost`. Cópia de segurança obrigatória fora do notebook. Internet (servidor próprio com HTTPS) só com
-  nova decisão do usuário.
+  seção 0, item F-03): ChatGPT Desktop (Go) por MCP direto, hub local só em `127.0.0.1`, SQLite, login do dono por
+  senha exclusiva do painel que assina no navegador (D5 revista em 17/12/2026 na F-04; era passkey com Windows
+  Hello), núcleo próprio sobre o SDK oficial do MCP linha 2. **F-04 (segurança):** DS1 a DS7 aprovadas uma a uma,
+  com P-1, P-6 e P-9 aprovados (`docs/seguranca-v1.md`). A consolidação aguarda aprovação formal. A implementação
+  foi pedida expressamente pelo usuário em 18/12/2026.
+- **Estado atual (18/12/2026):** **v1 implementada e testada com dados fictícios**, a pedido expresso do usuário
+  ("Missão: entregar o Universal Agent Hub funcional"), sobre F-02, F-03, DS1 a DS7, P-1, P-6 e P-9. A consolidação
+  da F-04 como um todo continua **aguardando aprovação formal**; P-8 (limites) e P-11 entram como padrões
+  configuráveis provisórios. **Ainda não está pronta para dados reais:** ver "Bloqueios para dados reais" em
+  `docs/PENDENCIAS.md`. Como usar: `docs/operacao.md`.
+- **Stack:** Node.js 24.15 ou mais novo, rodando TypeScript direto (só sintaxe apagável, imports com `.ts`);
+  `node:sqlite` em modo WAL e defensivo, com camada única em `src/db/banco.ts`; SDK oficial do MCP linha 2
+  (`@modelcontextprotocol/server` 2.5.0 e `@modelcontextprotocol/node` 2.1.2, legado sem sessão para o ChatGPT e
+  era 2026-07-28 para o Claude Code); `zod` 4.6.7, exigido pelo SDK para descrever as ferramentas; criptografia só
+  nativa (WebCrypto Ed25519 no painel, `node:crypto` nas cópias). Testes com `node:test`, typecheck com `tsc`.
+  Sem framework web. OAuth fora da v1.
+- **Onde roda:** no notebook do usuário, **só em `127.0.0.1`** (nunca `0.0.0.0`), porta 3070 por padrão (faixa
+  sugerida 3070–3079, **ainda não registrada** em `~/.claude/portas.md`). O painel fica em
+  `http://127.0.0.1:3070/painel/` e recusa `localhost` (P-9). Os dados de desenvolvimento ficam em
+  `.local/dados-dev`. Em produção: `%LOCALAPPDATA%\UAH`, só na conta `uah-servico` (DS1). As cópias cifradas vão
+  para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário.
+- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (51 testes) e
+  `scripts/buscar-segredos.ts`.
 - **Branches:** repositório local, branch `master`, **sem remoto**. Fluxo de branches e deploy: ainda não existe.
 - **Decisões que não se revertem:**
   - O UAH é **infraestrutura própria e independente**: não importa, não copia e não depende de código do
@@ -180,10 +192,13 @@ Código gerado por IA só é aceito depois de verificação automatizada ("loop 
 
 | Quando | Rode |
 |---|---|
-| Sempre, antes de dizer que terminou | {{ainda não existe: definir no item F-07 da fila (typecheck + testes)}} |
-| Mexeu em domínio crítico | {{ainda não existe: testes de autorização e de isolamento entre projetos}} |
-| Mexeu em tela | {{ainda não existe}}; a conferência visual é do usuário (ver `CLAUDE.md`) |
-| Antes de pedir push | {{ainda não existe: o mesmo build do deploy}} |
+| Sempre, antes de dizer que terminou | `npm run verificar` (typecheck + todos os testes + varredura de segredos) |
+| Mexeu em domínio crítico | o mesmo; os testes do tema ficam em `test/isolamento`, `autenticacao`, `tarefas`, `painel`, `auditoria`, `copias` e `operacao` (`.test.ts`) |
+| Mexeu em tela | `npm run typecheck`; a conferência visual em `http://127.0.0.1:3070/painel/` é do usuário (ver `CLAUDE.md`) |
+| Antes de pedir commit | `npm run verificar` (inclui `scripts/buscar-segredos.ts`, DS5). Push e deploy: não existem |
+
+Os testes usam só dados fictícios em pastas temporárias, com a porta sorteada e um relógio simulado
+(`test/ajuda.ts`). `UAH_TESTE=1` só encurta o atraso depois de uma senha errada.
 
 - **Regra de teste:** toda mudança de comportamento em **domínio crítico** vem com teste novo ou atualizado
   **no mesmo commit**. Domínio crítico aqui: autenticação de agentes, permissões, isolamento entre projetos,

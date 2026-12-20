@@ -10,6 +10,13 @@
 .claude/settings.local.json
 scratch/
 
+# --- código do hub (acréscimo do UAH) ---
+node_modules/
+*.uahbk
+*.db
+*.db-wal
+*.db-shm
+
 # --- credenciais e segredos (acréscimo do UAH) ---
 .envrc
 *.p12

@@ -4,6 +4,12 @@ Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nun
 
 > **Legenda dos códigos**
 > - `F-01` a `F-08`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
+> - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
+>   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
+>   continuidade).
+> - `I-n`, `L-n`, `P-n`: inconsistência, lacuna e ponto para aprovação da seção "Consolidação da F-04" de
+>   `docs/seguranca-v1.md`.
 
 Modelo:
 
@@ -17,6 +23,75 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-20: ChatGPT Desktop e ciclo de tarefa conferidos no hub da v1
+
+- **Pedido:** "vamos conferir o ChatGPT no hub novo" e depois "bora continuar os testes".
+- **Antes:** o ChatGPT Desktop só tinha sido provado no servidor de teste S1, e o ciclo de tarefa com aprovação só
+  nos testes automáticos. As instruções não diziam o caminho do cadastro nem o modo da conversa.
+- **Depois:** conferido com dados de teste: 11 ferramentas, identidade, projeto permitido, mensagem vista no painel;
+  tarefa pedida pelo ChatGPT, aprovada no navegador, executada pelo Claude Code e lida pelo ChatGPT; tarefa recusada
+  com motivo visto pelo ChatGPT; corrente íntegra. As instruções passam a dizer o caminho do cadastro, como sair de
+  verdade do aplicativo, que é preciso usar o modo **Work**, a ordem certa no formulário de acesso e os detalhes do
+  Claude Code (terminal novo, perguntas da primeira vez, aceitar → iniciar → concluir). O código não mudou. Três
+  achados foram para a fila (F-12 a F-14).
+- **Onde:** `docs/operacao.md` seções 5 e 6, `docs/ja-implementado.md`, `docs/PENDENCIAS.md`,
+  `docs/licoes-aprendidas.md`, `docs/fila.md`.
+- **Atenção:** no modo Chat, tudo parece conectado (configurações e log do hub), mas a conversa não vê as ferramentas.
+
+---
+
+## 2026-12-18: v1 do hub implementada
+
+- **Pedido:** "MISSÃO: ENTREGAR O UNIVERSAL AGENT HUB FUNCIONAL", com "Não enfraqueça as decisões de segurança para
+  acelerar a entrega" e "Não faça commit ou push".
+- **Antes:** só documentação, sem código.
+- **Depois:** o hub roda em `127.0.0.1:3070`. Tem servidor MCP com 11 ferramentas para agentes; cadastro e token
+  por agente; isolamento entre projetos; mensagens e tarefas; aprovação humana assinada no painel; histórico com
+  corrente de hashes; cópias cifradas com chave de papel; e restauração com quarentena. São 51 testes com dados
+  fictícios, e o Claude Code real foi validado.
+- **Onde:** `package.json`, `tsconfig.json`, `src/`, `test/`, `scripts/buscar-segredos.ts`, `docs/operacao.md`,
+  `.gitignore` (`node_modules/`, `*.db`, `*.uahbk`).
+- **Atenção:** dependências novas (R09): o SDK do MCP linha 2 (`@modelcontextprotocol/server` e `/node`), o `zod`
+  (exigido pelo SDK) e, só para desenvolvimento, `typescript` e `@types/node`. A instalação foi feita com
+  `--ignore-scripts`, com as versões exatas travadas no `package-lock.json`. A consolidação da F-04 continua
+  aguardando aprovação formal. P-8 e P-11 entram como padrões provisórios. Uma restauração move as cópias
+  posteriores à restaurada para uma subpasta `quarentena-<data>` da pasta de entrega, e nada é apagado.
+
+---
+
+## 2026-12-17: DS7 aprovada (destino pendente) e consolidação da F-04
+
+- **Pedido:** registrar as decisões da DS7 ("deixando explicitamente pendente apenas a escolha do destino"), revisar a
+  consistência entre DS1 a DS7, D5, F-03, F-07, arquitetura e `AGENTS.md`, e apresentar tudo num relatório único para
+  aprovação formal.
+- **Antes:** DS7 como proposta; `docs/seguranca-v1.md` como rascunho; F-04 `aberto` na fila; `docs/PENDENCIAS.md`
+  desatualizado (F-04 não iniciada, commit da F-03 "aguardando").
+- **Depois:** DS7 aprovada com cifra nativa, frequência, retenção 48/30/12, verificações e as seis condições do
+  usuário; destino pendente. Seção "Consolidação" com resumo, inconsistências I-1 a I-5, lacunas L-1 a L-9, riscos
+  que permanecem, pontos P-1 a P-15 e a lista de testes obrigatórios. F-04 `andando`; pendências atualizadas. Ainda
+  sem código.
+- **Onde:** `docs/seguranca-v1.md` (DS7 e Consolidação); `docs/fila.md` (F-04); `docs/PENDENCIAS.md`.
+- **Atenção:** I-1 (grave): a condição 2 da DS7 (chave fora do notebook) contradiz a proposta original (chave na
+  conta do serviço); as regras 3, 6 e 8 da DS7 ficam condicionadas ao P-1.
+
+## 2026-12-17: Login e aprovação do dono por senha que assina (D5 e DS3 revistas, F-04)
+
+- **Pedido:** "Substituir o Windows Hello (passkey) pela alternativa A: senha exclusiva do painel do UAH"; decisão
+  do usuário: "Aprovo substituir o Windows Hello pela senha exclusiva do painel", "Escolho a alternativa A2 — senha
+  que assina", mesma senha no login e nas aprovações, ferramenta de redefinição com a janela de permissão do Windows,
+  e aceite expresso do risco de captura da senha na digitação.
+- **Antes:** D5 (F-03) e DS3 (F-04): passkey com Windows Hello no login e em cada aprovação ou recusa; biblioteca de
+  WebAuthn prevista na F-07.
+- **Depois:** senha exclusiva de no mínimo 14 caracteres, digitada a cada decisão, que o navegador transforma num par
+  de chaves e usa para assinar o desafio (conteúdo da tarefa + ponta da corrente da DS6); o hub guarda só a chave
+  pública e o sal; a senha nunca vai ao hub. DS3 com 12 regras e testes revistos; DS1, DS5, DS6 e a proposta da DS7
+  ajustadas; F-07 passa a confirmar a viabilidade no navegador, sem WebAuthn. Ainda sem código.
+- **Onde:** `docs/seguranca-v1.md` (DS1 complemento 4, DS3, DS5 inventário, DS6, DS7); `docs/arquitetura-v1.md`
+  (seção 0 e D5 em 9.1); `AGENTS.md` (identidade e stack); `docs/fila.md` (F-07).
+- **Atenção:** risco aceito por escrito: um agente na mesma conta Windows pode capturar a senha e aprovar depois. A
+  condição 2 da aprovação da F-03 continua como objetivo, com esse limite registrado. O texto original do Windows
+  Hello foi mantido como registro nos dois documentos.
 
 ## 2026-12-17: Arquitetura da v1 aprovada (F-03 feita)
 

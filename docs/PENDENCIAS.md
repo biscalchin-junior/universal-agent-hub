@@ -8,17 +8,34 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **Onde parou (17/12/2026):** **F-03 feita**: arquitetura da v1 **aprovada** pelo usuário (`docs/arquitetura-v1.md`
-  seções 0 e 9.1, D1 a D6), documentos atualizados, **commit aguardando autorização do usuário**. Nenhum bloco em
-  andamento.
-- **O que falta:** 1) usuário autoriza o commit da F-03; 2) usuário apaga o cadastro `uah-s1-teste` no ChatGPT
-  Desktop (pendente desde o encerramento do S1); 3) **F-04 (segurança), só quando o usuário pedir**, começando por
-  `/escopo` e pelas obrigações da seção 0 de `docs/arquitetura-v1.md`. Cadastro do hub de verdade no ChatGPT (nome
-  curto sugerido: `uah`) só quando o hub existir.
-- **Não mexer:** **nenhuma implementação autorizada** (condição 5 da aprovação da F-03); F-04 não começa sozinha;
-  versões e dependências só na F-07.
-- **Como verificar:** `git log --grep "F-03"` mostra o commit; `docs/fila.md` com F-03 `feito`.
-- **Modelo recomendado:** mais capaz para a F-04 (segurança, risco R3).
+- **Onde parou (18/12/2026):** **v1 do hub implementada** a pedido expresso do usuário ("Missão: entregar o
+  Universal Agent Hub funcional"): `src/`, `test/`, `scripts/`, `docs/operacao.md`. `npm run verificar` verde: 51
+  testes, typecheck limpo, varredura de segredos limpa. Claude Code real validado contra um hub fictício. **Nada
+  commitado** (o usuário pediu "Não faça commit ou push"). A F-04 continua aguardando a aprovação formal da
+  consolidação.
+- **Atualização (20/12/2026):** ChatGPT Desktop conferido no hub da v1 (11 ferramentas, mensagem gravada e vista
+  no painel; **só no modo Work**). Ciclo real de tarefa conferido: ChatGPT pediu, o dono aprovou no navegador, Claude
+  Code (pasta `.local/teste-claude`) executou e o ChatGPT leu o resultado; a recusa com motivo também. Histórico com
+  corrente íntegra. Base de teste em `.local/dados-dev` (projeto `teste-chatgpt`, agentes `chatgpt-desktop` e
+  `claude-code`; tokens nas variáveis `UAH_TOKEN_CHATGPT` e `UAH_TOKEN_CLAUDE`). Achados foram para a fila (F-12 a
+  F-14). O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
+- **O que falta:** resolver os "Bloqueios para dados reais" abaixo; F-12 a F-14 na fila.
+- **Não mexer:** não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço
+  do Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar
+  (fica fora do repositório).
+- **Como verificar:** `npm run verificar`; depois `npm start` e `http://127.0.0.1:3070/painel/`.
+- **Modelo recomendado:** mais capaz para a instalação em produção (DS1, R3/R4); intermediário para ajustes de tela.
+
+## Bloqueios para dados reais (classe 2: não impedem o uso com dados de teste)
+
+| # | O que falta | Decisão/origem | Quem |
+|---|---|---|---|
+| 1 | Criar a conta `uah-servico`, a pasta de dados protegida e o início automático (Agendador de Tarefas), deixar o UAC em "Sempre notificar" e fazer o teste manual de "acesso negado" da conta pessoal | DS1, DS2 | Usuário (exige autorização específica) |
+| 2 | Escolher o destino das cópias fora do notebook e apontar `pastaEntregaCopias` para ele | DS7, F-10 (proposto na consolidação da F-04, ainda fora da fila) | Usuário |
+| 3 | Gerar a chave de papel no painel, guardar as duas vias e fazer um ensaio de restauração com ela | P-1, P-2 | Usuário |
+| 4 | Conferir no navegador real do painel a "senha que assina" (Ed25519 no WebCrypto). Os testes provam isso no Node, não no navegador. **Feito em 20/12/2026 para o uso diário:** senha, login, ações assinadas (criar projeto, cadastrar agente, definir acesso), aprovar e recusar tarefa funcionaram no navegador. Ainda não usados lá: troca de senha, chave de papel e restauração (ver item 3) | T4, DS3 | Usuário |
+| 5 | Usar um perfil do navegador só para o painel, sem extensões | DS3 (risco aceito) | Usuário |
+| 6 | ~~Conferir o ChatGPT Desktop no hub da v1~~ **Feito em 20/12/2026:** 11 ferramentas visíveis, `chatgpt-desktop` reconhecido, mensagem gravada e vista no painel; só funciona no modo Work (`docs/operacao.md` seção 6). Texto original: Conferir o ChatGPT Desktop no hub da v1: ver as 11 ferramentas e mandar uma mensagem (cerca de 5 minutos). A conexão, o token próprio, a gravação e a troca de mensagens com o Claude Code **já foram provados em 17/12/2026** no servidor de teste S1 (E4 e E10: 8 mensagens nos dois sentidos; `docs/arquitetura-v1.md` 1.4.5 e `docs/plano-s1.md` 12.8). Falta só conferir as ferramentas novas da v1, porque o S1 era outro servidor | D1 | Usuário |
 
 ## Bloqueios e dúvidas
 
@@ -44,6 +61,6 @@ linha no fim de `docs/fila.md`. Anote a data e a frase dele.
 
 | Data | Item | Commit |
 |---|---|---|
-| 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`; testes do S1 em `docs/plano-s1.md` | `git log --grep "F-03"` (aguardando autorização) |
+| 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`; testes do S1 em `docs/plano-s1.md` | `0f24202` (`git log --grep "F-03"`) |
 | 2026-12-16 | F-02 (Escopo da primeira versão do UAH): escopo aprovado por escrito, em `docs/escopo-v1.md` | `git log --grep "F-02"` |
 | 2026-12-16 | F-01 (Triagem do perfil do framework): perfil Completo adotado | `git log --grep "F-01"` |
