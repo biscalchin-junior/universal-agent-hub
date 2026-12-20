@@ -752,7 +752,7 @@ aprovação).
 - **I-4: F-07 com risco errado.** A F-07 é R1 (visual ou documental simples), modelo intermediário, mas passou a
   carregar a viabilidade criptográfica da "senha que assina" e da cifra das cópias, que é R3. Resolução: P-5.
 - **I-5 (corrigida nesta sessão, só arrumação):** `docs/fila.md` mostrava a F-04 como `aberto` e `docs/PENDENCIAS.md`
-  dizia que a F-04 não tinha começado e que o commit da F-03 aguardava autorização (o commit `0f24202` existe).
+  dizia que a F-04 não tinha começado e que o commit da F-03 aguardava autorização (o commit da F-03 existe: `git log --grep "F-03"`).
 - **Conferido, sem contradição:** os códigos de recuperação vão ao hub (comparados por `scrypt`, DS5 regra 7) e a senha
   não vai (DS3 revista), o que é coerente; as menções a Windows Hello que sobraram nos textos originais da DS3 e da
   DS6 estão marcadas como substituídas; DS1 complemento 3 e DS7 regra 12 (cópia antes de versão nova) se somam; a

@@ -25,8 +25,8 @@ despeje a lista inteira**:
 ## Verificação visual: por padrão, é do usuário
 
 Navegar no app e tirar screenshot é caro (imagem gasta muito mais token que texto). Depois de mudar tela, rode
-só o typecheck e os testes e **devolva ao usuário** para conferir no navegador local ({{ainda não existe: comando
-e URL locais, definidos com a arquitetura}}). Só use verificação visual automatizada (skill `run`) se ele pedir
+só o typecheck e os testes e **devolva ao usuário** para conferir no navegador local (`npm start` e
+`http://127.0.0.1:3070/painel/`). Só use verificação visual automatizada (skill `run`) se ele pedir
 ou não puder checar naquele momento.
 
 ## Sessão e contexto

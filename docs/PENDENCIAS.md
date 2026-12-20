@@ -18,9 +18,9 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   Code (pasta `.local/teste-claude`) executou e o ChatGPT leu o resultado; a recusa com motivo também. Histórico com
   corrente íntegra. Base de teste em `.local/dados-dev` (projeto `teste-chatgpt`, agentes `chatgpt-desktop` e
   `claude-code`; tokens nas variáveis `UAH_TOKEN_CHATGPT` e `UAH_TOKEN_CLAUDE`). Os três achados (F-12 a F-14)
-  foram corrigidos no mesmo dia, sem commit. O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
-- **O que falta:** usuário confere o aviso amarelo da F-12 no painel; resolver os "Bloqueios para dados reais"
-  abaixo.
+  foram corrigidos no mesmo dia (commit `7ddc2b9`). O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
+- **O que falta:** usuário confere o aviso amarelo da F-12 no painel; convidar o colega no GitHub quando o
+  usuário souber o login dele (F-15); resolver os "Bloqueios para dados reais" abaixo.
 - **Não mexer:** não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço
   do Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar
   (fica fora do repositório).
@@ -62,6 +62,7 @@ linha no fim de `docs/fila.md`. Anote a data e a frase dele.
 
 | Data | Item | Commit |
 |---|---|---|
-| 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`; testes do S1 em `docs/plano-s1.md` | `0f24202` (`git log --grep "F-03"`) |
+| 2026-12-20 | F-12, F-13, F-14 (aviso no painel, dica de próxima ação, "conferida" só onde vale) | `7ddc2b9` |
+| 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`; testes do S1 em `docs/plano-s1.md` | `bc22fae` (`git log --grep "F-03"`) |
 | 2026-12-16 | F-02 (Escopo da primeira versão do UAH): escopo aprovado por escrito, em `docs/escopo-v1.md` | `git log --grep "F-02"` |
 | 2026-12-16 | F-01 (Triagem do perfil do framework): perfil Completo adotado | `git log --grep "F-01"` |

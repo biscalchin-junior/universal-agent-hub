@@ -24,6 +24,26 @@ Modelo:
 
 ---
 
+## 2026-12-20: manual de uso e repositório público no GitHub (F-15)
+
+- **Pedido:** "Comitar e subir tudo para um github compartilhado a ser criado por vc mesmo na minha conta" e "criar
+  um manual de uso pois um colega já quer testar e usar".
+- **Antes:** repositório só local, sem manual para quem não participou do projeto; dois caminhos de pasta e um
+  exemplo do painel tinham o nome do usuário.
+- **Depois:** `README.md` vira o manual passo a passo (instalar, ligar, senha, projetos, agentes, tokens, acessos,
+  Claude Code por repositório, ChatGPT no modo Work, uso diário, problemas comuns, limites). Repositório público
+  `biscalchin-junior/universal-agent-hub`. Caminhos pessoais trocados por `<usuário>` em `docs/plano-s1.md` e
+  exemplo do painel genérico. `AGENTS.md` registra o remoto e as regras de repositório público; `CLAUDE.md` ganhou
+  o comando e a URL locais.
+- **Onde:** `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/operacao.md`, `docs/plano-s1.md`, `src/painel/app.js`,
+  `docs/fila.md`, `docs/ja-implementado.md`, `docs/PENDENCIAS.md`.
+- **Atenção:** a pedido do usuário, nenhum arquivo publicado leva o nome dele, nem no histórico de commits (reescrito
+  antes do primeiro envio). `.agents/hooks.json` vai com o exemplo `C:\Users\nome-seu-usuario-do-pc\...`: cada
+  máquina ajusta o caminho real e marca `git update-index --skip-worktree .agents/hooks.json` (feito na máquina do
+  dono). Os commits passaram a usar o e-mail privado do GitHub.
+
+---
+
 ## 2026-12-20: ajustes simples achados na conferência (F-12, F-13, F-14)
 
 - **Pedido:** "ajusta as pendencias simples".

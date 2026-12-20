@@ -50,7 +50,9 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário.
 - **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (52 testes) e
   `scripts/buscar-segredos.ts`.
-- **Branches:** repositório local, branch `master`, **sem remoto**. Fluxo de branches e deploy: ainda não existe.
+- **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`
+  (`origin`, desde 20/12/2026). O `README.md` é o manual de uso para quem baixa o projeto. Fluxo de branches e
+  deploy: ainda não existe.
 - **Decisões que não se revertem:**
   - O UAH é **infraestrutura própria e independente**: não importa, não copia e não depende de código do
     Financhin nem de qualquer outro produto. Projetos conectados são clientes do hub, nunca parte dele.
@@ -70,6 +72,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
 ## Estrutura (resumo)
 
 ```text
+README.md         manual de uso (quem baixa o projeto do GitHub para testar)
 AGENTS.md         esta memória (todos os agentes)
 CLAUDE.md         fluxo combinado com o usuário + detalhes do Claude Code
 docs/             fila, pendências, histórico, o que já existe, lições
@@ -87,7 +90,7 @@ Onde fica cada coisa, com atalhos de busca: skill `mapa-do-codigo` (crie quando 
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` (que importa este arquivo) | `.claude/skills/`, chamadas com `/nome` | `.claude/settings.json` (lista de leitura proibida); vale na hora |
 | OpenAI Codex | este `AGENTS.md` | `.agents/skills/`, chamadas com `$nome` ou pela lista `/skills` | `.codex/hooks.json` → `.agents/hooks/bloquear-segredos.*`; **só vale depois que o usuário confia no gancho** (Codex de terminal: `/hooks`; extensão do VS Code: Codex Settings → Hooks → Trust). Abra o Codex na raiz do projeto |
-| Google Antigravity | este `AGENTS.md` | `.agents/skills/`, chamadas com `/nome` | `.agents/hooks.json` → `.agents/hooks/bloquear-segredos.ps1`, com o **caminho completo** do projeto. Pasta mudou de lugar ou projeto clonado em outro caminho? Ajuste o `command`, senão o Antigravity barra todas as ações |
+| Google Antigravity | este `AGENTS.md` | `.agents/skills/`, chamadas com `/nome` | `.agents/hooks.json` → `.agents/hooks/bloquear-segredos.ps1`, com o **caminho completo** do projeto. O repositório (público) traz o exemplo `C:\Users\nome-seu-usuario-do-pc\...`: em cada máquina, ajuste o `command` para o caminho real e marque `git update-index --skip-worktree .agents/hooks.json`, para o caminho pessoal nunca ser commitado. Sem o ajuste, o Antigravity barra todas as ações |
 
 - O **Codex e o Antigravity** não leem o `CLAUDE.md` sozinhos: leiam-no assim mesmo, porque o fluxo combinado com
   o usuário (resumo final, aviso de autorização em português, um passo por vez) vale para todos.
@@ -227,6 +230,10 @@ Os testes usam só dados fictícios em pastas temporárias, com a porta sorteada
 
 - **Nunca faça `git push` sem o usuário pedir explicitamente.** Commitar localmente é o padrão, e só quando
   ele pedir. Publicar é decisão dele. Também não conecte repositório remoto sem autorização.
+- **O repositório é público:** tudo que é commitado fica visível na internet. Nunca commite dado real, token,
+  código de recuperação, banco, log de uso nem caminho de pasta pessoal (use `C:\Users\<usuário>\...`). Antes de
+  pedir o push, rode `npm run verificar` (inclui a varredura de segredos).
+- Mudou como instalar, ligar, conectar ou usar? Atualize o `README.md` (manual) no mesmo commit.
 - Deploy automático: ainda não existe.
 - Carimbo de versão: ainda não existe.
 - Depois do push, confirme de verdade que o deploy pegou: CI verde não garante que o servidor atualizou.

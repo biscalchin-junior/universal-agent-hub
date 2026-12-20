@@ -1,6 +1,8 @@
 # Operação do hub (v1)
 
-Como instalar, iniciar, usar e conectar os agentes. Vale para o código como ele é hoje.
+Como instalar, iniciar, usar e conectar os agentes. Vale para o código como ele é hoje. **Quem vai só usar o hub**
+(baixou do GitHub para testar nos próprios projetos) começa pelo manual passo a passo no [`README.md`](../README.md);
+este documento é a referência técnica.
 
 > **Legenda dos códigos**
 > - `DS1` (isolamento do hub numa conta própria do Windows), `DS5` (proteção das credenciais), `DS7` (cópias e

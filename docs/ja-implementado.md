@@ -28,6 +28,7 @@ dados fictícios). **Ainda não pronta para dados reais:** ver `docs/PENDENCIAS.
 
 | Funcionalidade | Situação | Onde (arquivo/rota/tela) | Observação |
 |---|---|---|---|
+| Manual de uso para quem baixa do GitHub | 🟡 | `README.md` | Escrito em 20/12/2026 a partir do que foi conferido no mesmo dia; ainda não seguido por outra pessoa do zero |
 | Bloqueio de leitura de arquivos de senha no Claude Code | 🟡 | `.claude/settings.json` | Vale na hora; não testado nesta pasta. |
 | Bloqueio de arquivos de senha no Codex | 🔌 | `.codex/hooks.json`, `.agents/hooks/bloquear-segredos.*` | Só vale depois que o usuário confia no gancho no Codex. |
 | Bloqueio de arquivos de senha no Antigravity | 🔌 | `.agents/hooks.json`, `.agents/hooks/bloquear-segredos.ps1` | Usa o caminho completo da pasta; conferir uma vez pedindo para mostrar o `.env`. |
