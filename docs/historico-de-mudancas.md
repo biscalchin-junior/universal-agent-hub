@@ -24,6 +24,14 @@ Modelo:
 
 ---
 
+## 2026-12-21: seção "O que vem por aí" no README
+- **Pedido:** "adiciona a seção no readme e sobe", para quem baixa o projeto saber o que vem pela frente.
+- **Antes:** a lista de próximos trabalhos só existia em `docs/fila.md`, que o `README.md` não citava.
+- **Depois:** o `README.md` tem a seção "O que vem por aí", com os itens abertos da fila em linguagem simples e o link
+  para a fila; o `AGENTS.md` manda manter essa seção junto com a fila.
+- **Onde:** `README.md`, `AGENTS.md`.
+- **Atenção:** a ordem da seção acompanha a da fila; mudou a fila, mude a seção no mesmo commit.
+
 ## 2026-12-21: passo a passo para atualizar (F-16)
 - **Pedido:** "adiciona essas orientações no readme e no manual" (as instruções de atualização mandadas ao colega).
 - **Antes:** o `README.md` dizia numa frase só como atualizar; `docs/operacao.md` não falava de atualização.

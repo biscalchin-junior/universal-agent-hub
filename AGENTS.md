@@ -234,6 +234,8 @@ Os testes usam só dados fictícios em pastas temporárias, com a porta sorteada
   código de recuperação, banco, log de uso nem caminho de pasta pessoal (use `C:\Users\<usuário>\...`). Antes de
   pedir o push, rode `npm run verificar` (inclui a varredura de segredos).
 - Mudou como instalar, ligar, conectar ou usar? Atualize o `README.md` (manual) no mesmo commit.
+- Entrou, saiu ou mudou de ordem um item `aberto` da fila? Atualize a seção "O que vem por aí" do `README.md` no
+  mesmo commit (linguagem simples, sem data prometida).
 - Deploy automático: ainda não existe.
 - **Versão (F-16):** o número mora só em `src/versao.ts` e é igual ao `version` do `package.json` e do
   `package-lock.json` (o teste confere). Todo push que mude algo que quem testa vê sobe o número e ganha uma entrada

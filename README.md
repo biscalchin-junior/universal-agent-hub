@@ -29,6 +29,7 @@ sujeitos às condições da licença, incluindo preservação dos avisos e entre
 12. [Limites desta versão](#12-limites-desta-versão)
 13. [Atualizar, desligar e dar retorno](#13-atualizar-desligar-e-dar-retorno)
 14. [Novidades](#novidades)
+15. [O que vem por aí](#o-que-vem-por-aí)
 
 ## 1. Como funciona, em uma figura
 
@@ -311,6 +312,26 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 ### 0.1.0 (18/12/2026)
 
 - Primeira versão de teste: mensagens e tarefas entre ChatGPT e Claude Code, aprovação no painel, histórico e cópias.
+
+## O que vem por aí
+
+Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
+atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
+
+1. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
+   clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
+   perigoso.
+2. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
+3. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
+4. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
+5. **Atualização automática do banco** (F-20): atualizar de versão sem nunca precisar apagar os dados.
+6. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
+7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
+8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
+9. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
+
+Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
+hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.
 
 ## Para quem vai mexer no código do hub
 
