@@ -335,6 +335,11 @@ Cloudflare R2, com camada gratuita) ou cópia noturna com `.backup`; **restaura�
 dono para atualizar o servidor.
 
 ## 7. Autenticação, autorização, auditoria (resumo; detalhe na F-04)
+
+> **Superada em 21/12/2026 (F-04, ponto P-4).** O texto abaixo é o resumo original e fica só como histórico. Vale
+> `docs/seguranca-v1.md`. Principais diferenças: OAuth e as rotas de descoberta ficaram fora da v1; o hub atende por
+> HTTP só em `127.0.0.1`, sem HTTPS.
+
 - Autenticação individual: token por agente (hash SHA-256 de 256 bits aleatórios, validade, revogação) e OAuth
   com tokens de vida curta e renovação (`offline_access`, exigido pelo ChatGPT para não perder o acesso).
 - Autorização por projeto: decidida no núcleo em toda chamada; resposta igual para "não existe" e "sem acesso".

@@ -6,7 +6,10 @@ Perfil do framework: Completo
 > **Legenda dos códigos**
 > - F-01 (Triagem do perfil do framework), F-02 (Escopo da primeira versão do UAH), F-03 (Arquitetura e escolha de
 >   tecnologia), F-04 (Modelo de segurança do hub), F-05 (Manifesto do projeto), F-06 (Instruções e acesso de cada
->   agente conectado), F-07 (Comandos de qualidade e testes): itens de `docs/fila.md`.
+>   agente conectado), F-07 (Comandos de qualidade e testes), F-17 (Senha só no login e limites novos): itens de
+>   `docs/fila.md`.
+> - P-2 (ensaio com a chave de papel), P-3 (atualização deste escopo), P-6 (assinatura das ações do painel), P-8
+>   (limites e tempos), P-9 (endereço do painel): pontos da F-04, em `docs/seguranca-v1.md`.
 > - risco R3 (Auth, Dados Sensíveis, Pagamentos e Regras Críticas): `core/CLASSIFICACAO-DE-RISCO.md` do
 >   FRAMEWORK-AGENTES-IA (versão 2.0.0-alpha.3), que não está neste projeto.
 
@@ -54,6 +57,10 @@ login só do dono** (agentes não têm essa credencial).
 ## Fluxos de utilização
 1. **Configuração inicial (dono, uma vez):** cria projeto → cadastra agentes ChatGPT e Claude Code → concede
    acesso → coloca manifesto no repositório → configura credencial no Claude Code e conector no ChatGPT.
+   **Atualização 21/12/2026 (F-04, P-3):** para uso com dados reais, vêm antes: criar a conta Windows exclusiva do hub
+   (`uah-servico`), deixar o aviso de permissão do Windows (UAC) em "Sempre notificar", definir a senha do painel e
+   anotar no papel os códigos de recuperação e a chave das cópias, com um ensaio de restauração (P-2). O painel é
+   aberto em `http://127.0.0.1:<porta>/painel/`, sem HTTPS local (P-9).
 2. **ChatGPT pede, Claude Code executa:** usuário discute no ChatGPT → ChatGPT seleciona o projeto e cria tarefa
    (nasce "proposta") → dono aprova → na sessão do repositório, Claude Code lê a caixa, aceita, executa, conclui
    com resultado → quando o usuário pergunta, ChatGPT lê o resultado.
@@ -112,7 +119,9 @@ login só do dono** (agentes não têm essa credencial).
 4. **Fadiga de aprovação** (com toda tarefa pedindo aprovação, o usuário passa a aprovar sem ler). Plano B: a regra
    da v1 se mantém (toda tarefa entre agentes pede aprovação; mensagens informativas não); o pedido mostra a tarefa
    inteira, quem pediu e para quem; aprovar e recusar com um clique; acompanhar o volume no uso real e, se pesar,
-   rever a regra num escopo futuro, nunca por conta do agente.
+   rever a regra num escopo futuro, nunca por conta do agente. **Atualização 21/12/2026 (F-04, P-3):** a senha é
+   digitada só no login e cada decisão continua assinada, pela chave da sessão (P-6 revista, `docs/seguranca-v1.md`).
+   Cota de 30 pedidos de tarefa por hora por agente (P-8). As duas mudanças foram implementadas na F-17.
 5. **Pré-mortem (3 meses, ninguém usa):** copiar/colar continuou mais rápido. Plano B: o uso diário tem que caber
    em uma frase ("veja o que chegou", "mande isso para o Claude").
 

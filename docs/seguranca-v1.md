@@ -1,10 +1,10 @@
 # Modelo de segurança da v1 do Universal Agent Hub (F-04)
 
-Data: 17/12/2026 · Status: **consolidado, aguardando aprovação formal** (DS1 a DS7 aprovadas uma a uma pelo usuário;
-destino da cópia pendente; pontos P-1 a P-15 na forma da seção "Revisão técnica final", aguardando decisão; duas
-contas Windows na v1, P-6, P-9 e P-1 aprovadas em 18/12/2026; P-7 e P-10 aprovadas e P-6 revista decidida em
-20/12/2026, ver as seis últimas seções) · Risco: R3 · Base: `docs/arquitetura-v1.md` seção 0 (aprovada) e `docs/escopo-v1.md` (aprovado).
-**Nenhuma implementação autorizada** até a aprovação formal da F-04.
+Data: 17/12/2026 · Status: **APROVADO em 21/12/2026** pelo usuário ("aprovo o escopo da F-17 e aprovo a F-04"), com o
+destino das cópias pendente (F-10, bloqueia o uso com dados reais). DS1 a DS7 aprovadas uma a uma; P-1 a P-15 aprovadas
+entre 18 e 21/12/2026. **Vale o que está nas nove últimas seções** onde elas mudam o texto anterior; a última, "Aprovação
+formal da F-04", diz como cada ponto final ficou · Risco: R3 · Base: `docs/arquitetura-v1.md` seção 0 (aprovada) e
+`docs/escopo-v1.md` (aprovado).
 
 > **Legenda dos códigos**
 > - F-03 (Arquitetura e escolha de tecnologia), F-04 (Modelo de segurança do hub), F-07 (Comandos de qualidade e
@@ -22,8 +22,9 @@ contas Windows na v1, P-6, P-9 e P-1 aprovadas em 18/12/2026; P-7 e P-10 aprovad
 > - DS1 a DS7: decisões de segurança desta F-04 (DS1 isolamento dos processos locais, DS2 proteção do banco, DS3
 >   aprovação só humana, DS4 autenticação e autorização dos agentes, DS5 proteção das credenciais, DS6 auditoria
 >   resistente a adulteração, DS7 recuperação e continuidade).
-> - F-09 (viabilidade criptográfica no navegador e no Node, e do painel em HTTPS local) e F-10 (destino das cópias):
->   itens **propostos** (P-5 e P-15), ainda não estão na fila.
+> - F-09 (Porta do hub e senha na memória; no texto original, viabilidade criptográfica no navegador e no Node), F-10
+>   (Destino das cópias), F-11 (Implementação da v1 do hub), F-17 (Senha só no login e limites novos), F-18 (Banco antigo
+>   só para leitura depois da restauração), F-19 (Conferir a lista de testes de segurança): itens de `docs/fila.md`.
 > - RFC 9180 (HPKE): norma pública da combinação de troca de chaves e cifra usada como modelo no P-1.
 > - I-n, L-n, P-n: inconsistência, lacuna e ponto para aprovação da seção "Consolidação da F-04".
 > - R0 a R4: níveis de risco do framework (R1 visual ou documental simples; R3 login, dado sensível, dinheiro ou regra
@@ -1354,8 +1355,7 @@ de qualquer uso real do hub.
 > Registro de decisão do usuário. **Substitui** a regra 1 e a regra 3 da "P-6 — Assinatura em toda ação que altera o
 > estado" (18/12/2026), que fica como histórico. Não altera DS1 a DS7, F-02 nem F-03. Não aprova os demais pontos P
 > nem a F-04 como um todo. **Situação formal:** decidida pelo usuário ("quero por a senha uma vez só para logar e não
-> mais" e, ao pedido de gravação, "sim prossiga"); a palavra "aprovo" ainda não foi escrita para este ponto e fica
-> para a aprovação formal da F-04 (P-15).
+> mais" e, ao pedido de gravação, "sim prossiga"); **aprovada em 21/12/2026** junto com a F-04 (última seção).
 
 - **Pedido do usuário:** "logar no painel uma única vez e todas as movimentações valerem por esse login".
 - **Decisão (alternativa B, sem exceções):**
@@ -1367,7 +1367,7 @@ de qualquer uso real do hub.
      conteúdo exato da ação e com desafio de uso único (regras 2, 4 e 5 da P-6 de 18/12 continuam valendo). Cada ação
      aceita gera evento na corrente da DS6, que indica que foi assinada pela chave da sessão.
   4. **Sem exceções:** nenhuma ação pede a senha de novo, nem trocar a senha, restaurar, reancorar a corrente, mudar
-     limites, gerar a chave de papel ou o código de acesso.
+     limites ou gerar a chave de papel. (O código de acesso não entra: ele é gerado no terminal, fora do painel.)
   5. A chave da sessão morre quando o dono sai, fecha ou recarrega a aba (F5 pede a senha de novo), quando a sessão
      fica parada além do tempo ou chega ao tempo máximo (P-8). Sessão encerrada no hub torna a chave inútil.
 - **Alternativas avaliadas e não adotadas:** A (manter a senha em toda ação, com aprovação em lote); C (guardar na aba
@@ -1383,11 +1383,83 @@ de qualquer uso real do hub.
   uma restauração (ainda barrada pela chave de papel). Atenuações: tempo de sessão parada (P-8), perfil do navegador
   só para o painel sem extensões (bloqueio para dados reais nº 5), política de conteúdo da página (`src/http/borda.ts`)
   e as últimas decisões mostradas ao entrar (DS3 regra 12).
-- **Situação no código (v1, 18/12/2026):** **ainda não implementada.** Hoje o painel pede a senha a cada ação
-  (`src/painel/app.js`, função de executar ação) e o hub confere a assinatura com a chave da senha
-  (`src/dominio/dono.ts`, `conferirDesafio`). A mudança é um item R3 próprio (login, sessões e painel), com testes.
-- **Testes obrigatórios da implementação (somam-se ao P-14, nenhum executado agora):** ação assinada pela chave de uma
+- **Situação no código (21/12/2026):** **implementada na F-17** (`docs/escopo-f17-senha-so-no-login.md`):
+  `src/dominio/dono.ts` (`criarDesafioDeLogin`, `chaveQueAssinou`), `src/painel/senha-que-assina.js`
+  (`criarChaveDaSessao`, `ehDesafioDeLogin`), tabela `chaves_sessao`. Detalhe decidido no `/escopo`: uma aba por vez
+  (login novo encerra as outras sessões). Desde a revisão de 21/12/2026, a aba também confere o texto de cada ação antes
+  de assinar (`assinarAcao`): ação clicada, sessão e dados iguais aos da tela, com a impressão digital da tarefa
+  calculada no navegador.
+- **Testes obrigatórios da implementação (somam-se ao P-14; em `test/painel.test.ts` e `test/tarefas.test.ts`):** ação assinada pela chave de uma
   sessão encerrada, vencida ou de outra sessão é recusada; chave de sessão sem a assinatura da senha no login é
   recusada; desafio reaproveitado continua recusado; cookie sem a chave da sessão não altera nada; trocar a senha
   encerra as demais sessões e invalida as chaves delas; cada ação aceita gera evento com a origem "chave da sessão".
-- **Nada executado:** nenhuma implementação, teste ou mudança de configuração.
+
+## P-8 — Limites e tempos: aprovada em parte em 21/12/2026
+
+> Registro de decisão do usuário. **Substitui** os valores iniciais do "P-8 revisto" listados abaixo; o resto daquela
+> seção continua aguardando decisão. Não aprova os demais pontos P nem a F-04 como um todo.
+
+- **Decisão do usuário (palavras dele):** "aprovo 30 minutos parada, 8 horas máximo, cotas maiores" ("cotas maiores"
+  lido como os valores recomendados na pergunta).
+
+| Parâmetro (`src/config.ts`) | Antes | Aprovado |
+|---|---|---|
+| Sessão parada (`sessaoOciosaMin`) | 15 minutos | 30 minutos |
+| Sessão máxima (`sessaoMaximaMin`) | 2 horas | 8 horas (igual ao teto rígido) |
+| Chamadas por agente (`chamadasPorMinuto`) | 60 por minuto | 120 por minuto |
+| Pedidos de tarefa por agente (`tarefasPorHora`) | 10 por hora | 30 por hora |
+| Tamanho da mensagem ou tarefa (`bytesConteudo`) | 32 KB | 64 KB |
+
+- **Sem resposta do usuário naquele momento:** desafio de 3 minutos; atraso só na resposta da senha errada; limites
+  ajustáveis, mas nunca desligados. **Aprovados em 21/12/2026, no bloco da seção seguinte.**
+- **Correção de informação dada na pergunta:** o agente disse que muitas tarefas gerariam alerta no painel e que os
+  limites podem ser mudados pelo painel. **Nenhum dos dois existe no código.** O pedido acima da cota é recusado e a
+  recusa vai para o histórico (`src/http/servidor.ts`), sem alerta; os limites só mudam no arquivo de configuração
+  (`src/config.ts`), sem assinatura nem registro do valor antigo e do novo, ao contrário do que o "P-8 revisto" pede.
+- **Ao implementar:** o corpo do pedido (`bytesCorpo`, hoje 64 KB) precisa subir junto, porque leva a mensagem e mais
+  os outros campos (sugestão: 128 KB); atualizar os testes de limite e `docs/ja-implementado.md` (cita 32 KB).
+- **Situação no código (21/12/2026):** valores aplicados na F-17, com o corpo do pedido em 128 KB. O hub grava no
+  histórico, ao ligar, os limites que mudaram (antes e depois).
+
+## Resto do P-8, P-2, P-3, P-4 e P-5: aprovados em 21/12/2026
+
+> Registro de decisão do usuário. **Não altera** DS1 a DS7, F-02 nem F-03 além das notas da P-3 e da P-4. Não aprova
+> P-11 a P-15, a P-6 revista nem a F-04 como um todo.
+
+- **Decisão do usuário (palavras dele):** "aprovo os quatro" (os quatro itens do bloco, na forma recomendada).
+- **P-8 (resto), aprovado:** desafio de decisão válido por 3 minutos; senha errada só atrasa a resposta daquela
+  tentativa, nunca a seguinte; limites ajustáveis, mas nunca desligados. Continua aberto **onde** se ajustam: o "P-8
+  revisto" pede painel com assinatura e registro; hoje é só no arquivo de configuração. **Decidido no `/escopo` da F-17:**
+  fica no arquivo, com registro no histórico ao ligar o hub.
+- **P-2, aprovada:** ensaio com a chave de papel antes do uso com dados reais e a cada 6 meses, com troca da chave de
+  cifra depois de cada ensaio. O papel antigo fica guardado até a última cópia feita com ele sair pela retenção.
+  **Nenhum ensaio feito** (bloqueio para dados reais nº 3 em `docs/PENDENCIAS.md`).
+- **P-3, aprovada com o texto corrigido:** a "senha a cada decisão" e o HTTPS local do texto original não valem mais
+  (P-6 revista e P-9). `docs/escopo-v1.md` atualizado no fluxo 1 e no risco 4.
+- **P-4, aprovada:** nota de "superada" posta na seção 7 de `docs/arquitetura-v1.md`, com o texto original mantido.
+- **P-5, aprovada em versão reduzida:** a F-09 entra na fila só com o que sobrou: exclusividade da porta no Windows e
+  despejo de memória do processo do hub. **Saem dela:** a senha que assina (provada nos testes e no navegador real,
+  F-07 e F-11), o formato da chave de papel e a cifra das cópias (já no código, com testes; o uso real é o ensaio da
+  P-2) e o certificado com a política do navegador (sem HTTPS local, P-9).
+- **Só documentos foram alterados:** nenhum código, teste ou configuração.
+
+## Aprovação formal da F-04: 21/12/2026
+
+> Registro de decisão do usuário. Aprova a F-04 como um todo, a P-6 revista e os pontos que faltavam (P-11 a P-15), na
+> forma recomendada abaixo. Não altera F-02 nem F-03.
+
+- **Decisão do usuário (palavras dele):** "aprovo o escopo da F-17 e aprovo a F-04".
+- **P-6 revista (senha só no login), aprovada** e implementada na F-17.
+- **P-11 (restauração), aprovada como está no código.** Diferenças do procedimento de 15 passos, aceitas: ela começa
+  pelo terminal, não pelo painel, e a confirmação do dono vem depois da troca do banco (o hub fica em somente leitura
+  até lá). Falta deixar o banco antigo só para leitura na quarentena: item F-18.
+- **P-12 (alertas), aprovada com as limitações escritas.** Ficam os alertas atuais; novos ficam para depois. Sem
+  notificação fora do painel na v1. Com o hub parado, nenhum alerta sai.
+- **P-13 (atualizações), aprovada:** rotina mensal em quatro fases. Nada se instala nos componentes do hub sem
+  autorização escrita. O Windows e o navegador continuam se atualizando sozinhos.
+- **P-14 (testes obrigatórios), aprovada.** Falta conferir a lista, item por item, contra os testes que existem: item
+  F-19.
+- **P-15 (aprovação com o destino pendente), aprovada:** o destino das cópias vira o item F-10 da fila e **bloqueia o
+  uso com dados reais**.
+- **O que esta aprovação não faz:** não libera dados reais (ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`),
+  não autoriza criar a conta `uah-servico` nem instalar nada, e não escolhe o destino das cópias.
