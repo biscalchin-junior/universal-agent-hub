@@ -60,6 +60,10 @@ variável `UAH_CONFIG`):
 npm start                          # ou: npm run uah -- iniciar --config C:\...\uah.json
 ```
 
+Sem terminal: dois cliques em `iniciar-uah.cmd`, na raiz do projeto. Ele confere se o Node e a pasta `node_modules`
+existem, roda o mesmo `node src/cli.ts iniciar` (repassando argumentos como `--config`) e abre o painel na porta
+3070 uns 3 segundos depois. Fechar a janela no X desliga o hub sem a cópia final; prefira Ctrl+C.
+
 O hub escuta só em `127.0.0.1`. Ele mostra três endereços: os agentes usam `http://127.0.0.1:3070/mcp` e o dono usa
 o painel em `http://127.0.0.1:3070/painel/`. Use exatamente `127.0.0.1`: o painel recusa `localhost`. Para parar,
 use Ctrl+C. O hub faz uma cópia final se algo mudou.

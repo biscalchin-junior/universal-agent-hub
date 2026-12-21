@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-20`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-22`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,16 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-21: atalho iniciar-uah.cmd (F-22)
+- **Pedido:** "preciso de um executável" e, depois, "sim, cria o atalho iniciar-uah.cmd".
+- **Antes:** o hub só ligava pelo terminal, com `npm start`.
+- **Depois:** dois cliques em `iniciar-uah.cmd` ligam o hub numa janela própria e abrem o painel no navegador uns 3
+  segundos depois. Se faltar o Node ou a pasta `node_modules`, o atalho diz o que fazer e espera uma tecla.
+- **Onde:** `iniciar-uah.cmd`, `README.md` (seções 4 e 13), `docs/operacao.md` (seção 3).
+- **Atenção:** o navegador abre sempre na porta 3070; com outra porta na configuração, use o endereço que a janela
+  mostra. Fechar a janela no X desliga sem a cópia final (o hub só trata Ctrl+C). Um `.exe` com o Node embutido
+  não foi feito: pediria escopo próprio.
 
 ## 2026-12-21: seção "O que vem por aí" no README
 - **Pedido:** "adiciona a seção no readme e sobe", para quem baixa o projeto saber o que vem pela frente.

@@ -18,6 +18,7 @@ divergir do código, o código vence: corrija o mapa no mesmo commit.
 agente  → /mcp            → src/http/servidor.ts (Host, Origin, token, limites) → src/http/mcp.ts    → src/dominio/*
 dono    → /painel/api/... → src/http/servidor.ts (Host) → src/http/painel.ts (Origin, sessão)        → src/dominio/*
 terminal → npm run uah    → src/cli.ts                                                  → src/dominio/*, src/copias/*
+dois cliques → iniciar-uah.cmd (raiz) → node src/cli.ts iniciar
                                                       todos gravam por → src/db/banco.ts → SQLite
 ```
 

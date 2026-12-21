@@ -71,6 +71,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
 
 ```text
 README.md         manual de uso (quem baixa o projeto do GitHub para testar)
+iniciar-uah.cmd   atalho de dois cliques: liga o hub e abre o painel
 AGENTS.md         esta memória (todos os agentes)
 CLAUDE.md         fluxo combinado com o usuário + detalhes do Claude Code
 docs/             fila, pendências, histórico, o que já existe, lições

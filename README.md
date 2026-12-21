@@ -75,7 +75,9 @@ npm run verificar
 
 ## 4. Ligar o hub e criar a senha do painel
 
-1. Na pasta do hub, rode `npm start`. **Deixe esse terminal aberto**: fechar o terminal desliga o hub. Ele mostra:
+1. Na pasta do hub, dê **dois cliques em `iniciar-uah.cmd`** (ou rode `npm start` num terminal). O atalho abre uma
+   janela preta e, uns 3 segundos depois, o painel no navegador. **Deixe essa janela aberta**: fechá-la desliga o hub.
+   Ela mostra:
    - `Agentes (MCP): http://127.0.0.1:3070/mcp` (o endereço que as IAs usam);
    - `Painel do dono: http://127.0.0.1:3070/painel/` (o seu endereço);
    - um aviso de que as cópias estão desligadas. Em teste, tudo bem.
@@ -271,7 +273,9 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 
 ## 13. Atualizar, desligar e dar retorno
 
-- **Desligar:** `Ctrl+C` no terminal do `npm start`.
+- **Desligar:** `Ctrl+C` na janela do hub (a do `iniciar-uah.cmd` ou o terminal do `npm start`). Se perguntar
+  "Deseja finalizar o arquivo em lotes (S/N)?", responda `S`. O `Ctrl+C` faz a cópia final; fechar a janela no X
+  também desliga, mas sem essa cópia.
 - **Saber se há versão nova:** a sua versão aparece no topo do painel (ex.: `v0.2.0`) e na primeira linha do
   terminal ao ligar. Compare com a primeira entrada das [Novidades](#novidades) no GitHub. O hub não usa a internet,
   então ele não avisa sozinho.
@@ -295,6 +299,12 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.2.1 (21/12/2026)
+
+- Atalho **`iniciar-uah.cmd`**: dois cliques nele ligam o hub e abrem o painel no navegador, sem precisar do terminal.
+  Para desligar, use **Ctrl+C** na janela e responda `S`.
+- **Ao atualizar:** nada a mais. Siga os passos de sempre (seção 13).
 
 ### 0.2.0 (21/12/2026)
 
