@@ -28,6 +28,7 @@ sujeitos às condições da licença, incluindo preservação dos avisos e entre
 11. [Problemas comuns](#11-problemas-comuns)
 12. [Limites desta versão](#12-limites-desta-versão)
 13. [Atualizar, desligar e dar retorno](#13-atualizar-desligar-e-dar-retorno)
+14. [Novidades](#novidades)
 
 ## 1. Como funciona, em uma figura
 
@@ -270,12 +271,37 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## 13. Atualizar, desligar e dar retorno
 
 - **Desligar:** `Ctrl+C` no terminal do `npm start`.
-- **Atualizar:** com o hub desligado, na pasta do hub, rode `git pull`, depois `npm ci --ignore-scripts` e
-  `npm run verificar`, e ligue de novo. Os seus dados em `.local/` continuam.
+- **Saber se há versão nova:** a sua versão aparece no topo do painel (ex.: `v0.2.0`) e na primeira linha do
+  terminal ao ligar. Compare com a primeira entrada das [Novidades](#novidades) no GitHub. O hub não usa a internet,
+  então ele não avisa sozinho.
+- **Atualizar:** leia nas [Novidades](#novidades) se a versão nova pede algo a mais. Com o hub desligado, na pasta do
+  hub, rode `git pull`, depois `npm ci --ignore-scripts` e `npm run verificar`, e ligue de novo. Os seus dados em
+  `.local/` continuam.
 - **Começar do zero** (apaga senha, projetos, agentes e histórico de teste): com o hub desligado, apague a pasta
   `.local/dados-dev` e refaça a partir da seção 4. As variáveis antigas deixam de valer.
 - **Retorno:** abra uma *issue* no GitHub do projeto contando o que fez, o que esperava e o que apareceu. Prints
   ajudam. **Nunca** inclua tokens, senhas ou códigos de recuperação.
+
+## Novidades
+
+O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.2.0 (21/12/2026)
+
+- A senha do painel é pedida **só ao entrar**. Depois, cada botão vale no primeiro clique, sem janela de confirmação.
+  Ao terminar, clique em **Sair**.
+- O painel funciona em **uma aba por vez**: abrir em outra aba, ou recarregar a página (F5), pede a senha de novo.
+- O painel só assina uma ação se o texto dela for o mesmo da tela, e avisa quando um clique não foi executado porque
+  outra ação ainda estava em andamento.
+- Limites maiores: painel parado por 30 minutos (antes 15), aberto por no máximo 8 horas (antes 2), 120 chamadas por
+  minuto e 30 tarefas por hora por IA, mensagens de até 64 KB.
+- A versão aparece no topo do painel e no terminal.
+- **Ao atualizar:** entre de novo no painel. Se você tem um arquivo de configuração com `limites`, os valores precisam
+  ser números inteiros, sem aspas nem unidade: senão o hub não liga e diz qual limite corrigir.
+
+### 0.1.0 (18/12/2026)
+
+- Primeira versão de teste: mensagens e tarefas entre ChatGPT e Claude Code, aprovação no painel, histórico e cópias.
 
 ## Para quem vai mexer no código do hub
 

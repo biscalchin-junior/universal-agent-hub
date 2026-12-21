@@ -8,7 +8,8 @@ import { verificarCorrente, ponta } from './dominio/auditoria.ts';
 import { AVISO_VENCIMENTO_MS } from './dominio/agentes.ts';
 import { ServidorHttp } from './http/servidor.ts';
 import { LogTecnico } from './http/borda.ts';
-import { caminhos, conferirCopiaAnterior, ensaioDeRestauracao, fazerCopia, garantirChaveDeAssinatura, VERSAO_HUB } from './copias/copias.ts';
+import { caminhos, conferirCopiaAnterior, ensaioDeRestauracao, fazerCopia, garantirChaveDeAssinatura } from './copias/copias.ts';
+import { VERSAO_HUB } from './versao.ts';
 import { isoDe } from './util.ts';
 
 const HORA = 3600_000;

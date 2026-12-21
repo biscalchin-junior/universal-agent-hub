@@ -67,6 +67,7 @@ linha no fim de `docs/fila.md`. Anote a data e a frase dele.
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-21 | F-16 (versão 0.2.0 no painel e Novidades no `README.md`); a atualização do banco virou a F-20 | `git log --grep "F-16"` |
 | 2026-12-21 | F-17 (senha só no login e limites novos), com as quatro correções da revisão | `git log --grep "F-17"` |
 | 2026-12-21 | F-04 (modelo de segurança do hub): aprovada pelo usuário, em `docs/seguranca-v1.md` | `git log --grep "F-04"` |
 | 2026-12-20 | F-15 (manual de uso no `README.md` e repositório público no GitHub) | `bfff3b6` |

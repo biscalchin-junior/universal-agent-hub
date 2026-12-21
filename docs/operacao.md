@@ -17,7 +17,7 @@ Precisa do Node.js 24.15 ou mais novo. Na pasta do repositório:
 
 ```powershell
 npm ci --ignore-scripts
-npm run verificar      # typecheck + 68 testes + varredura de segredos
+npm run verificar      # typecheck + 69 testes + varredura de segredos
 ```
 
 ## 2. Configurar

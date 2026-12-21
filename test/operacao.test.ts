@@ -14,6 +14,25 @@ import { LIMITES_PADRAO, carregarConfig, conferirContaDoServico, validarLimites,
 import { criarAgente } from '../src/dominio/agentes.ts';
 import { criarProjeto, definirAcesso } from '../src/dominio/projetos.ts';
 import { criarContexto } from '../src/dominio/contexto.ts';
+import { VERSAO_HUB } from '../src/versao.ts';
+
+test('versão: um número só, igual ao package.json, com Novidades no README e visível no painel sem entrar', async () => {
+  const raiz = join(import.meta.dirname, '..');
+  const ler = (arquivo: string) => readFileSync(join(raiz, arquivo), 'utf8');
+  const lock = JSON.parse(ler('package-lock.json'));
+  assert.match(VERSAO_HUB, /^\d+\.\d+\.\d+$/);
+  assert.deepEqual([JSON.parse(ler('package.json')).version, lock.version, lock.packages[''].version], [VERSAO_HUB, VERSAO_HUB, VERSAO_HUB]);
+  const novidades = ler('README.md').split(/^## /m).find((s) => s.startsWith('Novidades'));
+  assert.ok(novidades, 'README.md sem a seção "Novidades"');
+  assert.match(novidades!, new RegExp(`^### ${VERSAO_HUB.replaceAll('.', '\\.')} `, 'm'), 'subiu a versão? Escreva a linha dela nas Novidades');
+  const amb = await criarAmbiente();
+  try {
+    assert.equal((await http(amb.porta, 'GET', '/painel/api/estado')).json.versao, VERSAO_HUB);
+  } finally {
+    await amb.fechar();
+    apagarPasta(amb.pasta);
+  }
+});
 
 test('reinício do hub mantém projetos, agentes, tokens, mensagens, tarefas aprovadas e a senha do painel', async () => {
   let amb = await criarAmbiente();

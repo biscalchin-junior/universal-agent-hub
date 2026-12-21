@@ -20,6 +20,7 @@ import { verificarCorrente } from '../dominio/auditoria.ts';
 import { situacaoDasCopias } from '../copias/copias.ts';
 import { LimitadorDeTaxa } from '../dominio/limites.ts';
 import { RE_SLUG } from '../dominio/filtro.ts';
+import { VERSAO_HUB } from '../versao.ts';
 
 const PASTA_PAINEL = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'painel');
 const ESTATICOS: Record<string, { arquivo: string; tipo: string }> = {
@@ -137,7 +138,7 @@ export class Painel {
     if (rota === 'estado') {
       return json(res, 200, {
         configurado: !!chaveAtual(ctx), sessao: !!this.sessaoOuNull(req), modo: ctx.config.modo,
-        somente_leitura: motivoSomenteLeitura(ctx),
+        somente_leitura: motivoSomenteLeitura(ctx), versao: VERSAO_HUB,
       });
     }
     this.sessao(req);

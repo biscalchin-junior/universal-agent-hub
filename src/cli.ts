@@ -10,6 +10,7 @@ import { gerarCodigoDeAcesso } from './dominio/dono.ts';
 import { verificarCorrente } from './dominio/auditoria.ts';
 import { fazerCopia, infoChaves } from './copias/copias.ts';
 import { restaurar } from './copias/restauracao.ts';
+import { VERSAO_HUB } from './versao.ts';
 
 function argumento(nome: string): string | undefined {
   const i = process.argv.indexOf(`--${nome}`);
@@ -48,7 +49,7 @@ async function principal(): Promise<void> {
   switch (comando) {
     case 'iniciar': {
       const { hub, porta } = await Hub.iniciar({ config });
-      console.log(`UAH ${config.modo === 'producao' ? 'PRODUÇÃO' : 'desenvolvimento (dados de teste)'} em http://127.0.0.1:${porta}`);
+      console.log(`UAH v${VERSAO_HUB}, ${config.modo === 'producao' ? 'PRODUÇÃO' : 'desenvolvimento (dados de teste)'} em http://127.0.0.1:${porta}`);
       console.log(`  Agentes (MCP): http://127.0.0.1:${porta}/mcp`);
       console.log(`  Painel do dono: http://127.0.0.1:${porta}/painel/`);
       console.log(`  Dados: ${config.pastaDados}`);

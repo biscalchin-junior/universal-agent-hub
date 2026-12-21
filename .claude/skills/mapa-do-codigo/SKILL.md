@@ -73,6 +73,7 @@ O manifesto `uah-projeto.json` só é citado na descrição das ferramentas: o h
 | Funcionalidade | Onde | Buscar por |
 |---|---|---|
 | Ligar, desligar e impedir dois hubs no mesmo banco | `src/hub.ts` | `iniciar`, `parar`, `conferirTrava` |
+| Versão do hub (um lugar só; subiu? escreva nas Novidades do `README.md`) | `src/versao.ts` | `VERSAO_HUB` |
 | Agendador, a cada minuto (cópias, ensaio, alertas, corrente) | `src/hub.ts` | `tique` |
 | Porta, pastas, modo, limites padrão e limites rígidos | `src/config.ts` | `carregarConfig`, `LIMITES_PADRAO`, `validarLimites` |
 | Comandos: `iniciar`, `codigo-acesso`, `verificar`, `copia-agora`, `restaurar` | `src/cli.ts` | `case '` |

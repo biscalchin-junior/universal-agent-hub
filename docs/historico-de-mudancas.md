@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-19`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-20`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,19 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-21: versão no painel e Novidades no README (F-16)
+- **Pedido:** "aplique a 3" (mostrar a versão do hub no painel); escopo aprovado com "1 aceito aprovo" a "5 aceito
+  aprovo" e "agora faça preciso disso agora mesmo e publicar no final".
+- **Antes:** o número `0.1.0` estava escrito no `package.json` e em `src/copias/copias.ts`, sem aparecer para ninguém;
+  o `README.md` não dizia o que mudou entre versões.
+- **Depois:** versão **0.2.0**, num lugar só (`src/versao.ts`), no topo do painel (inclusive na tela de entrar), na
+  primeira linha do terminal e na rota `estado`; seção "Novidades" no `README.md`, com o que cada atualização pede.
+  A atualização automática do banco saiu deste item e virou a F-20.
+- **Onde:** `src/versao.ts`, `src/http/painel.ts`, `src/painel/app.js`, `src/painel/estilo.css`, `src/cli.ts`,
+  `src/hub.ts`, `src/http/mcp.ts`, `src/copias/copias.ts`, `package.json`, `package-lock.json`, `README.md`, `AGENTS.md`;
+  teste em `test/operacao.test.ts`.
+- **Atenção:** subiu a versão? Escreva a entrada nas Novidades, senão o teste falha.
 
 ## 2026-12-21: quatro correções da revisão da F-17
 - **Pedido:** "aprovo", para conferir e corrigir os quatro pontos da revisão do código, sem commit.

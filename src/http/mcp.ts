@@ -10,7 +10,7 @@ import { obterAgente } from '../dominio/agentes.ts';
 import { agentesDoProjeto, exigirAcesso, projetosDoAgente } from '../dominio/projetos.ts';
 import { enviarMensagem, lerCaixa, marcarLida } from '../dominio/mensagens.ts';
 import { atualizarTarefa, criarTarefa, listarTarefas, situacaoDaAprovacao } from '../dominio/tarefas.ts';
-import { VERSAO_HUB } from '../copias/copias.ts';
+import { VERSAO_HUB } from '../versao.ts';
 
 export const NOMES_DAS_FERRAMENTAS = [
   'uah_quem_sou_eu', 'uah_listar_projetos', 'uah_agentes_do_projeto', 'uah_enviar_mensagem', 'uah_ler_caixa',

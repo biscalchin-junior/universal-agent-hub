@@ -85,7 +85,8 @@ async function executar(acao, entrada, titulo, depois, naTela) {
 
 async function iniciar() {
   const estado = await api('GET', 'estado');
-  $('faixa-modo').replaceChildren(el('span', { class: `selo ${estado.modo === 'producao' ? 'prod' : 'dev'}` }, estado.modo === 'producao' ? 'produção' : 'desenvolvimento — dados de teste'));
+  $('faixa-modo').replaceChildren(el('span', { class: `selo ${estado.modo === 'producao' ? 'prod' : 'dev'}` }, estado.modo === 'producao' ? 'produção' : 'desenvolvimento — dados de teste'),
+    el('span', { class: 'versao', title: 'Versão do hub. Compare com as Novidades do README no GitHub.' }, `v${estado.versao}`));
   const leitura = $('faixa-leitura');
   leitura.hidden = !estado.somente_leitura;
   leitura.textContent = estado.somente_leitura ? `Modo somente leitura: ${estado.somente_leitura}` : '';

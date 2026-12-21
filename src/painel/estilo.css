@@ -24,6 +24,7 @@ button.perigo { color: var(--perigo); border-color: var(--perigo); }
 .selo { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--borda); }
 .selo.dev { background: #fff4d6; color: var(--aviso); border-color: #f0d48a; }
 .selo.prod { background: #e3f4e8; color: var(--ok); border-color: #a6dcb5; }
+.versao { margin-left: 8px; color: #5b6573; font-size: 12px; }
 .erro { color: var(--perigo); } .ok { color: var(--ok); } .aviso { color: var(--aviso); }
 .segredo { font: 15px ui-monospace, Consolas, monospace; background: #fff4d6; border: 2px dashed var(--aviso); padding: 10px; border-radius: 6px; word-break: break-all; user-select: all; }
 .mudo { color: #5b6573; font-size: 13px; }

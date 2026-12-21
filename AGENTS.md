@@ -46,7 +46,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   `http://127.0.0.1:3070/painel/` e recusa `localhost` (P-9). Os dados de desenvolvimento ficam em
   `.local/dados-dev`. Em produção: `%LOCALAPPDATA%\UAH`, só na conta `uah-servico` (DS1). As cópias cifradas vão
   para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário.
-- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (68 testes) e
+- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (69 testes) e
   `scripts/buscar-segredos.ts`.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`
   (`origin`, desde 20/12/2026). O `README.md` é o manual de uso para quem baixa o projeto. Fluxo de branches e
@@ -235,7 +235,10 @@ Os testes usam só dados fictícios em pastas temporárias, com a porta sorteada
   pedir o push, rode `npm run verificar` (inclui a varredura de segredos).
 - Mudou como instalar, ligar, conectar ou usar? Atualize o `README.md` (manual) no mesmo commit.
 - Deploy automático: ainda não existe.
-- Carimbo de versão: ainda não existe.
+- **Versão (F-16):** o número mora só em `src/versao.ts` e é igual ao `version` do `package.json` e do
+  `package-lock.json` (o teste confere). Todo push que mude algo que quem testa vê sobe o número e ganha uma entrada
+  nas "Novidades" do `README.md`, no mesmo commit, dizendo se a atualização pede algo a mais. Correção sobe o último
+  dígito; funcionalidade nova, o do meio. O teste falha se a versão atual não tiver entrada nas Novidades.
 - Depois do push, confirme de verdade que o deploy pegou: CI verde não garante que o servidor atualizou.
 
 ## Economia de tokens e escolha de modelo

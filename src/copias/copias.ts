@@ -9,8 +9,8 @@ import { agoraIso, criarAlerta, entrarSomenteLeitura, evento, type Contexto } fr
 import { ErroUAH } from '../dominio/erros.ts';
 import { cifrarCopia, conferirCopia, gerarParDeAssinatura, gerarParDeCifra, impressaoDigitalDaAssinatura } from './cifra.ts';
 import { isoDe, sha256Hex } from '../util.ts';
+import { VERSAO_HUB } from '../versao.ts';
 
-export const VERSAO_HUB = '0.1.0';
 export const RE_ARQUIVO_COPIA = /^uah-copia-(\d{6})-(\d{8}T\d{6}Z)\.uahbk$/;
 const RE_ARQUIVO = RE_ARQUIVO_COPIA;
 
