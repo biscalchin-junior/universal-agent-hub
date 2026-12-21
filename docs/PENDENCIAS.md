@@ -12,6 +12,8 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   novos) implementada**; `npm run verificar` verde. A F-17 foi conferida pelo usuário no navegador real.
   Depois disso, a revisão do código (`/code-review`) achou quatro pontos, corrigidos no mesmo dia e com testes
   (`docs/historico-de-mudancas.md`), e conferidos pelo usuário no navegador (inclusive a troca de senha). **F-17 feita.**
+  No mesmo dia, **F-16 feita** (versão 0.2.0 no painel, Novidades e passo a passo de atualização no `README.md`).
+  F-04, F-16 e F-17 commitadas e enviadas ao GitHub (último commit da F-16: `33d8111`). Próximo da fila: F-10.
 - **Antes (18/12/2026):** v1 do hub implementada a pedido expresso do usuário ("Missão: entregar o Universal Agent Hub
   funcional"): `src/`, `test/`, `scripts/`, `docs/operacao.md`. Claude Code real validado contra um hub fictício.
 - **Atualização (20/12/2026):** ChatGPT Desktop conferido no hub da v1 (11 ferramentas, mensagem gravada e vista
@@ -22,10 +24,9 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   foram corrigidos no mesmo dia (commit `7ddc2b9`). O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
 - **Fila arrumada (20/12/2026):** F-07 e F-15 feitos; F-11 pausado (para a F-04 andar). Aprovação formal da F-04
   retomada ponto a ponto a pedido do usuário; decisões gravadas em `docs/seguranca-v1.md`.
-- **O que falta:** (1) ~~conferir no navegador as correções da revisão da F-17~~ feito em 21/12/2026; (2) commits da F-04 e da F-17, só com autorização do
-  usuário; (3) usuário confere o aviso amarelo da F-12 (trocar o agente não
-  apaga as caixinhas sem aviso); (4) convidar o colega no GitHub quando o usuário souber o login dele (F-15, manual e
-  repositório); (5) resolver os "Bloqueios para dados reais" abaixo.
+- **O que falta:** (1) `/escopo` da F-10 (destino das cópias), decisão do usuário; (2) usuário confere o aviso
+  amarelo da F-12 (trocar o agente não apaga as caixinhas sem aviso); (3) convidar o colega no GitHub quando o usuário
+  souber o login dele (F-15, manual e repositório); (4) resolver os "Bloqueios para dados reais" abaixo.
 - **Não mexer:** não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço
   do Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar
   (fica fora do repositório).
@@ -39,7 +40,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
 | 1 | Criar a conta `uah-servico`, a pasta de dados protegida e o início automático (Agendador de Tarefas), deixar o UAC em "Sempre notificar" e fazer o teste manual de "acesso negado" da conta pessoal | DS1, DS2 | Usuário (exige autorização específica) |
 | 2 | Escolher o destino das cópias fora do notebook e apontar `pastaEntregaCopias` para ele | DS7, F-10 (destino das cópias, na fila) | Usuário |
 | 3 | Gerar a chave de papel no painel, guardar as duas vias e fazer um ensaio de restauração com ela | P-1, P-2 | Usuário |
-| 4 | Conferir no navegador real do painel a "senha que assina" (Ed25519 no WebCrypto). Os testes provam isso no Node, não no navegador. **Feito em 20/12/2026 para o uso diário:** senha, login, ações assinadas (criar projeto, cadastrar agente, definir acesso), aprovar e recusar tarefa funcionaram no navegador. Ainda não usados lá: troca de senha, chave de papel e restauração (ver item 3). **Refeito com a F-17 em 21/12/2026:** login, criar projeto e aprovar tarefa com a chave da sessão | T4, DS3 | Usuário |
+| 4 | Conferir no navegador real do painel a "senha que assina" (Ed25519 no WebCrypto). Os testes provam isso no Node, não no navegador. **Feito em 20/12/2026 para o uso diário:** senha, login, ações assinadas (criar projeto, cadastrar agente, definir acesso), aprovar e recusar tarefa funcionaram no navegador. Ainda não usados lá: chave de papel e restauração (ver item 3). **Refeito com a F-17 em 21/12/2026:** login, criar projeto, aprovar e recusar tarefa com a chave da sessão, e troca de senha | T4, DS3 | Usuário |
 | 5 | Usar um perfil do navegador só para o painel, sem extensões | DS3 (risco aceito) | Usuário |
 | 6 | ~~Conferir o ChatGPT Desktop no hub da v1~~ **Feito em 20/12/2026:** 11 ferramentas visíveis, `chatgpt-desktop` reconhecido, mensagem gravada e vista no painel; só funciona no modo Work (`docs/operacao.md` seção 6). Texto original: Conferir o ChatGPT Desktop no hub da v1: ver as 11 ferramentas e mandar uma mensagem (cerca de 5 minutos). A conexão, o token próprio, a gravação e a troca de mensagens com o Claude Code **já foram provados em 17/12/2026** no servidor de teste S1 (E4 e E10: 8 mensagens nos dois sentidos; `docs/arquitetura-v1.md` 1.4.5 e `docs/plano-s1.md` 12.8). Falta só conferir as ferramentas novas da v1, porque o S1 era outro servidor | D1 | Usuário |
 
