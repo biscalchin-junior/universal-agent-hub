@@ -28,6 +28,7 @@ dados fictícios). **Ainda não pronta para dados reais:** ver `docs/PENDENCIAS.
 
 | Funcionalidade | Situação | Onde (arquivo/rota/tela) | Observação |
 |---|---|---|---|
+| Licença do código | ✅ | `LICENSE`, `README.md` | Apache License 2.0; permite uso, modificação e distribuição sob suas condições, incluindo avisos e cópia da licença |
 | Manual de uso para quem baixa do GitHub | 🟡 | `README.md` | Escrito em 20/12/2026 a partir do que foi conferido no mesmo dia; ainda não seguido por outra pessoa do zero |
 | Bloqueio de leitura de arquivos de senha no Claude Code | 🟡 | `.claude/settings.json` | Vale na hora; não testado nesta pasta. |
 | Bloqueio de arquivos de senha no Codex | 🔌 | `.codex/hooks.json`, `.agents/hooks/bloquear-segredos.*` | Só vale depois que o usuário confia no gancho no Codex. |

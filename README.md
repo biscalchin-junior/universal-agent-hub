@@ -10,6 +10,8 @@ num painel protegido por senha. Tudo fica registrado num histórico que não se 
 > colega, sem senhas, chaves ou dados de clientes nas mensagens. Testada só no **Windows 11**.
 
 Este arquivo é o **manual de uso**. Os detalhes técnicos estão em [`docs/operacao.md`](docs/operacao.md).
+O código deste repositório está sob a licença [Apache 2.0](LICENSE), que permite uso, modificação e redistribuição
+sujeitos às condições da licença, incluindo preservação dos avisos e entrega de uma cópia da licença.
 
 ## Sumário
 
