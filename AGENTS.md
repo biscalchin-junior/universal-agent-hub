@@ -29,14 +29,12 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   agente novo só com cadastro e credencial. **Arquitetura da v1 aprovada** em 17/12/2026 (`docs/arquitetura-v1.md`,
   seção 0, item F-03): ChatGPT Desktop (Go) por MCP direto, hub local só em `127.0.0.1`, SQLite, login do dono por
   senha exclusiva do painel que assina no navegador (D5 revista em 17/12/2026 na F-04; era passkey com Windows
-  Hello), núcleo próprio sobre o SDK oficial do MCP linha 2. **F-04 (segurança):** DS1 a DS7 aprovadas uma a uma,
-  com P-1, P-6 e P-9 aprovados (`docs/seguranca-v1.md`). A consolidação aguarda aprovação formal. A implementação
-  foi pedida expressamente pelo usuário em 18/12/2026.
-- **Estado atual (18/12/2026):** **v1 implementada e testada com dados fictícios**, a pedido expresso do usuário
-  ("Missão: entregar o Universal Agent Hub funcional"), sobre F-02, F-03, DS1 a DS7, P-1, P-6 e P-9. A consolidação
-  da F-04 como um todo continua **aguardando aprovação formal**; P-8 (limites) e P-11 entram como padrões
-  configuráveis provisórios. **Ainda não está pronta para dados reais:** ver "Bloqueios para dados reais" em
-  `docs/PENDENCIAS.md`. Como usar: `docs/operacao.md`.
+  Hello), núcleo próprio sobre o SDK oficial do MCP linha 2. **Modelo de segurança da v1 aprovado** em
+  21/12/2026 (`docs/seguranca-v1.md`, item F-04), com o destino das cópias pendente (F-10).
+- **Estado atual (21/12/2026):** **v1 implementada e testada com dados fictícios** (pedido expresso do usuário em
+  18/12/2026). Desde a F-17, a senha do painel é digitada só no login: ela autoriza uma chave temporária da sessão,
+  que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
+  ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`. Como usar: `docs/operacao.md`.
 - **Stack:** Node.js 24.15 ou mais novo, rodando TypeScript direto (só sintaxe apagável, imports com `.ts`);
   `node:sqlite` em modo WAL e defensivo, com camada única em `src/db/banco.ts`; SDK oficial do MCP linha 2
   (`@modelcontextprotocol/server` 2.5.0 e `@modelcontextprotocol/node` 2.1.2, legado sem sessão para o ChatGPT e
@@ -48,7 +46,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   `http://127.0.0.1:3070/painel/` e recusa `localhost` (P-9). Os dados de desenvolvimento ficam em
   `.local/dados-dev`. Em produção: `%LOCALAPPDATA%\UAH`, só na conta `uah-servico` (DS1). As cópias cifradas vão
   para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário.
-- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (52 testes) e
+- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (68 testes) e
   `scripts/buscar-segredos.ts`.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`
   (`origin`, desde 20/12/2026). O `README.md` é o manual de uso para quem baixa o projeto. Fluxo de branches e
@@ -83,7 +81,8 @@ docs/             fila, pendências, histórico, o que já existe, lições
 ```
 
 Onde fica cada coisa, com atalhos de busca: `.claude/skills/mapa-do-codigo/SKILL.md` (no
-Claude Code, `/mapa-do-codigo`). Mudou de lugar, criou ou removeu arquivo do código? Atualize o mapa no mesmo commit.
+Claude Code, `/mapa-do-codigo`). Mudou de lugar, criou ou removeu arquivo do código? Atualize o mapa no mesmo commit
+(`test/mapa.test.ts` acusa o que ficou para trás).
 
 ## Instruções por ferramenta
 

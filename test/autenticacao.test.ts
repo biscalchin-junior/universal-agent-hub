@@ -98,13 +98,14 @@ test('lote grande e corpo acima do limite são recusados', async () => {
   const c = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${cen.tokens.claude}` };
   const lote = JSON.stringify(Array.from({ length: 5 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'tools/list' })));
   assert.equal((await http(amb.porta, 'POST', '/mcp', c, lote)).status, 400);
-  const grande = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { x: 'a'.repeat(70 * 1024) } });
+  const grande = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { x: 'a'.repeat(130 * 1024) } });
   assert.equal((await http(amb.porta, 'POST', '/mcp', c, grande)).status, 413);
 });
 
-test('mensagem de 32 KB passa; 32 KB + 1 byte é recusada', async () => {
+test('mensagem de 64 KB passa; 64 KB + 1 byte é recusada', async () => {
   const claude = new ClienteMcp(amb.porta, cen.tokens.claude!);
   const limite = amb.config.limites.bytesConteudo;
+  assert.equal(limite, 64 * 1024);
   assert.ok((await claude.chamar('uah_enviar_mensagem', { projeto: 'proj-a', para: 'chatgpt', tipo: 'aviso', conteudo: 'a'.repeat(limite) })).ok);
   assert.equal((await claude.chamar('uah_enviar_mensagem', { projeto: 'proj-a', para: 'chatgpt', tipo: 'aviso', conteudo: 'a'.repeat(limite) + 'b' })).ok, false);
 });

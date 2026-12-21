@@ -36,7 +36,7 @@ sujeitos às condições da licença, incluindo preservação dos avisos e entre
  "pense e planeje"         ──────▶   127.0.0.1:3070   ◀──────     "faça no código"
                                          │
                                  painel do dono (você)
-                          aprova ou recusa cada tarefa, com senha
+                          entra com senha; aprova ou recusa cada tarefa
 ```
 
 1. Você conversa com o ChatGPT e ele **pede uma tarefa** ao Claude Code pelo hub. A tarefa nasce "proposta".
@@ -69,7 +69,7 @@ npm ci --ignore-scripts
 npm run verificar
 ```
 
-**Deu certo quando** o último comando terminar com `pass 52`, `fail 0` e `Nenhum segredo encontrado`.
+**Deu certo quando** o último comando terminar com `pass 60`, `fail 0` e `Nenhum segredo encontrado`.
 
 ## 4. Ligar o hub e criar a senha do painel
 
@@ -90,8 +90,13 @@ npm run verificar
    papel: cada um cria uma senha nova se você esquecer a atual.
 6. Clique em **"Já anotei no papel — entrar"** e entre com a senha.
 
-Toda ação que muda algo no painel (criar, aprovar, recusar, revogar) pede a senha de novo. A senha nunca sai do
-navegador: ela vira uma chave que **assina** a ação, e o hub guarda só a parte pública.
+A senha é pedida **só ao entrar**. Depois disso, cada botão (criar, aprovar, recusar, revogar) **vale no primeiro
+clique**, sem janela de confirmação: leia antes de clicar. Ao terminar, clique em **"Sair"**.
+
+- O painel pede a senha de novo se você recarregar a página (F5), ficar 30 minutos sem usar ou passar de 8 horas.
+- Só uma aba por vez: entrar numa segunda aba encerra a primeira.
+- A senha nunca sai do navegador. Ela autoriza uma chave temporária, que **assina** cada ação; o hub guarda só as
+  partes públicas.
 
 ## 5. Cadastrar um projeto seu
 
@@ -102,7 +107,7 @@ Cada repositório que vai usar o hub vira um **projeto** no painel. O que aconte
    - **Identificador**: curto, em minúsculas, números e hífen. Por exemplo `meu-app`. É o que vai no arquivo do
      repositório (seção 8).
    - **Nome**: o nome legível, por exemplo `Meu App`.
-3. Clique em **"Criar projeto"** e confirme com a senha.
+3. Clique em **"Criar projeto"**.
 
 Repita para cada repositório.
 
@@ -118,7 +123,7 @@ repositórios: quem diz o projeto é o arquivo de cada repositório, e o hub con
    | `claude-code` | Claude Code | `claude-code` |
    | `chatgpt-desktop` | ChatGPT Desktop | `chatgpt` |
 
-2. Ao clicar em **"Cadastrar e gerar token"** e confirmar com a senha, o token aparece **uma única vez**. Não cole
+2. Ao clicar em **"Cadastrar e gerar token"**, o token aparece **uma única vez**. Não cole
    o token em arquivo, chat ou mensagem. Guarde direto numa **variável de ambiente do Windows**:
    1. Menu Iniciar → digite `variáveis de ambiente` → **"Editar as variáveis de ambiente para sua conta"**.
    2. Na parte de cima, **"Novo..."**:
@@ -145,7 +150,7 @@ Nenhuma IA vê projeto nenhum até você liberar. Em **"Projetos e acessos"**, b
    | `chatgpt-desktop` (quem planeja) | ✔ | ✔ | ✔ | |
    | `claude-code` (quem faz) | ✔ | ✔ | | ✔ |
 
-3. Deixe **"acesso ativo"** marcado, clique em **"Salvar acesso"** e confirme com a senha.
+3. Deixe **"acesso ativo"** marcado, clique em **"Salvar acesso"**.
 4. Confira na tabela de baixo, coluna **Capacidades**. Mudou uma permissão? Vale no pedido seguinte, sem reiniciar
    nada.
 
@@ -210,7 +215,7 @@ Com o hub ligado (`npm start`):
 > Use o servidor uah. No projeto meu-app, crie uma tarefa para o claude-code com o título "..." e a descrição "...".
 
 **Aprovar (no painel):** **"Aprovações"** → leia o texto inteiro → **"Aprovar"** ou escreva o motivo e
-**"Recusar"** → senha. O texto aprovado fica congelado: se alguém mudar depois, a tarefa deixa de ser executável.
+**"Recusar"**. Vale no primeiro clique. O texto aprovado fica congelado: se alguém mudar depois, a tarefa deixa de ser executável.
 
 **Executar (no Claude Code, dentro do repositório):**
 
@@ -243,6 +248,7 @@ ação, com a frase **"Corrente íntegra"** quando nada foi adulterado.
 | "Não é possível "concluir" uma tarefa no estado "aceita"" | Falta "iniciar" | A mensagem diz as ações possíveis; a ordem é aceitar → iniciar → concluir |
 | Painel recusa o endereço | Abriu `localhost` | Use `http://127.0.0.1:3070/painel/` |
 | `npm start` termina com erro `EADDRINUSE` ou diz que o hub já está rodando | Outro programa na 3070, ou o hub já ligado em outro terminal | Feche o outro hub, ou mude a porta (abaixo) |
+| "O painel foi aberto em outra aba" | Você entrou no painel numa segunda aba | Use a aba nova, ou entre de novo nesta |
 | Esqueceu a senha do painel | — | Na tela de entrar, **"Esqueci a senha"**, e use um código de recuperação |
 
 **Mudar a porta:** crie um arquivo fora do repositório, por exemplo `C:\uah\uah.json`, com

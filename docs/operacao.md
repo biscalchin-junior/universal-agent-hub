@@ -17,7 +17,7 @@ Precisa do Node.js 24.15 ou mais novo. Na pasta do repositório:
 
 ```powershell
 npm ci --ignore-scripts
-npm run verificar      # typecheck + 52 testes + varredura de segredos
+npm run verificar      # typecheck + 68 testes + varredura de segredos
 ```
 
 ## 2. Configurar
@@ -39,6 +39,20 @@ variável `UAH_CONFIG`):
   num modo nunca abre no outro.
 - `pastaEntregaCopias`: pasta onde o hub entrega as cópias cifradas. O destino final (nuvem, disco externo) ainda
   está pendente (DS7, item F-10). O painel diz "entregue à pasta local" e não confirma a chegada na nuvem.
+- `limites` (opcional): muda só os valores que você escrever, por exemplo `"limites": { "tarefasPorHora": 50 }`. Os
+  limites não mudam pelo painel e nunca se desligam. Ao ligar, o hub grava no Histórico o que mudou (antes e depois).
+  Escreva só números inteiros, sem aspas nem unidade (`30`, não `"30 minutos"`): com texto ou com um nome de limite
+  desconhecido, o hub não liga e diz qual é. Se você baixar só `sessaoMaximaMin` ou só `bytesCorpo`, o tempo parado
+  ou o tamanho da mensagem desce junto quando o padrão não couber.
+
+| Limite | Padrão | Nome no arquivo |
+|---|---|---|
+| Painel parado até pedir a senha | 30 minutos | `sessaoOciosaMin` |
+| Painel aberto, no máximo (não passa de 8 horas) | 8 horas | `sessaoMaximaMin` (em minutos) |
+| Chamadas por agente | 120 por minuto | `chamadasPorMinuto` |
+| Tarefas pedidas por agente | 30 por hora | `tarefasPorHora` |
+| Tamanho de uma mensagem ou tarefa | 64 KB | `bytesConteudo` (em bytes) |
+| Tamanho do pedido inteiro | 128 KB | `bytesCorpo` (em bytes) |
 
 ## 3. Iniciar
 
@@ -66,7 +80,10 @@ Outros comandos (`npm run uah -- <comando>`):
    14 caracteres. A senha nunca sai do navegador: o hub guarda só uma chave pública.
 3. **Anote os 10 códigos de recuperação** mostrados uma única vez. Cada um redefine a senha uma vez, mas não
    aprova nada.
-4. Toda ação que muda algo (aprovar, criar, revogar, copiar) pede a senha de novo e é assinada.
+4. A senha é pedida **só ao entrar**. Ela autoriza uma chave temporária, que fica na memória da aba e assina cada ação
+   (aprovar, criar, revogar, copiar). O clique vale na hora, sem janela de confirmação. Recarregar a página (F5), sair
+   ou passar do tempo limite pede a senha de novo.
+5. **Uma aba por vez:** entrar numa segunda aba encerra a primeira, que avisa "O painel foi aberto em outra aba".
 
 ## 5. Projetos, agentes e acessos (no painel)
 
@@ -162,7 +179,7 @@ no painel.
    cópia por 24 horas.
 4. **Restaurar:** pare o hub e rode `npm run uah -- restaurar --arquivo <cópia .uahbk>`. Depois digite a chave de
    papel (ela não aparece na tela). O banco atual vai para `quarentena/` e nada é apagado. Inicie o hub. Ele sobe
-   em somente leitura até você entrar no painel e confirmar a restauração com a senha. Se for um computador novo,
+   em somente leitura até você entrar no painel e confirmar a restauração. Se for um computador novo,
    use `--computador-novo`: ao confirmar, todos os tokens são revogados e é preciso gerar novos. Se o banco atual
    não abrir, informe também `--impressao-digital` (anotada junto da chave de papel).
 
@@ -170,5 +187,5 @@ no painel.
 
 O hub entra em somente leitura quando o histórico foi alterado ou apagado, quando uma cópia anterior não confere
 ou depois de uma restauração. Os agentes recebem só "verifique o painel do hub". No painel, o Início mostra o
-motivo. Em **Histórico** você pode verificar a corrente e, se reconhecer a alteração, reancorá-la com a senha. Um
+motivo. Em **Histórico** você pode verificar a corrente e, se reconhecer a alteração, reancorá-la. Um
 evento apagado no meio do histórico só se resolve com restauração.

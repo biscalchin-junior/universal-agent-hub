@@ -1,8 +1,9 @@
-// Ações do painel (P-6 aprovada): TODA ação que altera o estado exige assinatura nova com a senha,
-// vinculada ao conteúdo exato da ação. O que executa é o que foi assinado (os "dados" do texto assinado).
+// Ações do painel (P-6 revista): TODA ação que altera o estado exige assinatura nova, feita pela chave da sessão
+// que a senha autorizou no login e vinculada ao conteúdo exato da ação. O que executa é o que foi assinado
+// (os "dados" do texto assinado).
 import { ErroUAH } from './erros.ts';
 import { evento, motivoSomenteLeitura, sairSomenteLeitura, type Contexto } from './contexto.ts';
-import { conferirDesafio, criarDesafio, trocarSenha, chaveAtual } from './dono.ts';
+import { conferirDesafio, criarDesafioDeAcao, trocarSenha, chaveAtual } from './dono.ts';
 import { criarProjeto, arquivarProjeto, definirAcesso } from './projetos.ts';
 import { criarAgente, trocarToken, revogarToken, revogarTodosDoAgente, arquivarAgente } from './agentes.ts';
 import { dadosDaDecisao, gravarDecisao } from './tarefas.ts';
@@ -92,7 +93,7 @@ export function prepararAcao(ctx: Contexto, sessaoHash: string, acao: string, en
     throw new ErroUAH('somente_leitura', 'Hub em modo somente leitura: só verificação, reancoragem e confirmação de restauração.', 423);
   }
   const dados = dadosDaAcao(ctx, acao, entrada);
-  const d = criarDesafio(ctx, 'acao', sessaoHash, acao, dados);
+  const d = criarDesafioDeAcao(ctx, sessaoHash, acao, dados);
   return { desafio: d.id, texto: d.texto };
 }
 
@@ -105,7 +106,7 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
   const d = a.dados as Record<string, any>;
   const registro = (extra: Record<string, unknown> = {}, projetoId?: string) =>
     evento(ctx, { atorTipo: 'dono', projetoId: projetoId ?? null, acao: `painel_${acao}`, resultado: 'ok', seguranca: true,
-      detalhe: { desafio: desafioId, assinatura: a.assinatura, chave_versao: a.chaveVersao, ...extra } });
+      detalhe: { desafio: desafioId, assinatura: a.assinatura, origem: 'chave_da_sessao', sessao: a.sessao, chave_versao: a.chaveVersao, ...extra } });
 
   switch (acao) {
     case 'decidir_tarefa':

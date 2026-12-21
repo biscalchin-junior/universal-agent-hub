@@ -8,7 +8,7 @@ import { CABECALHOS_SEGURANCA, CorpoGrande, json, lerCorpo } from './borda.ts';
 import { ErroUAH } from '../dominio/erros.ts';
 import { motivoSomenteLeitura, type Contexto } from '../dominio/contexto.ts';
 import {
-  chaveAtual, conferirSessao, criarDesafio, definirSenhaComCodigoDeAcesso, encerrarSessao, ErroSenhaErrada, login,
+  chaveAtual, criarDesafioDeLogin, definirSenhaComCodigoDeAcesso, encerrarSessao, ErroSenhaErrada, exigirSessao, login,
   redefinirSenhaComRecuperacao,
 } from '../dominio/dono.ts';
 import { executarAcao, prepararAcao } from '../dominio/acoes.ts';
@@ -26,6 +26,7 @@ const ESTATICOS: Record<string, { arquivo: string; tipo: string }> = {
   '/painel/': { arquivo: 'index.html', tipo: 'text/html; charset=utf-8' },
   '/painel/app.js': { arquivo: 'app.js', tipo: 'text/javascript; charset=utf-8' },
   '/painel/senha-que-assina.js': { arquivo: 'senha-que-assina.js', tipo: 'text/javascript; charset=utf-8' },
+  '/painel/uma-por-vez.js': { arquivo: 'uma-por-vez.js', tipo: 'text/javascript; charset=utf-8' },
   '/painel/estilo.css': { arquivo: 'estilo.css', tipo: 'text/css; charset=utf-8' },
 };
 
@@ -106,23 +107,36 @@ export class Painel {
         await new Promise((r) => setTimeout(r, process.env.UAH_TESTE === '1' ? 5 : 1000));
         return json(res, 401, { erro: e.publico });
       }
-      if (e instanceof ErroUAH) return json(res, e.status, { erro: e.publico });
+      if (e instanceof ErroUAH) {
+        const semSessao = e.codigo === 'sem_sessao' || e.codigo === 'outra_aba';
+        return json(res, e.status, { erro: e.publico, ...(semSessao ? { sem_sessao: true } : {}) });
+      }
       console.error('[uah] erro no painel:', (e as Error).message);
       return json(res, 500, { erro: 'Erro interno do hub.' });
     }
   }
 
+  /** Cookie + id público da sessão (cabeçalho X-UAH-Sessao), que só a aba que entrou conhece. */
   private sessao(req: IncomingMessage): string {
-    const s = conferirSessao(this.ctx, lerCookie(req));
-    if (!s) throw new ErroUAH('sem_sessao', 'Sessão vencida. Entre de novo.', 401);
-    return s;
+    const id = req.headers['x-uah-sessao'];
+    return exigirSessao(this.ctx, lerCookie(req), typeof id === 'string' ? id : undefined);
+  }
+
+  /** Como sessao(), mas devolve null em vez de recusar. */
+  private sessaoOuNull(req: IncomingMessage): string | null {
+    try {
+      return this.sessao(req);
+    } catch (e) {
+      if (e instanceof ErroUAH) return null;
+      throw e;
+    }
   }
 
   private consultar(req: IncomingMessage, res: ServerResponse, rota: string, q: URLSearchParams): void {
     const ctx = this.ctx;
     if (rota === 'estado') {
       return json(res, 200, {
-        configurado: !!chaveAtual(ctx), sessao: !!conferirSessao(ctx, lerCookie(req)), modo: ctx.config.modo,
+        configurado: !!chaveAtual(ctx), sessao: !!this.sessaoOuNull(req), modo: ctx.config.modo,
         somente_leitura: motivoSomenteLeitura(ctx),
       });
     }
@@ -187,17 +201,19 @@ export class Painel {
       case 'login/desafio': {
         const chave = chaveAtual(ctx);
         if (!chave) return json(res, 409, { erro: 'A senha ainda não foi definida.' });
-        const d = criarDesafio(ctx, 'login', null);
+        const d = criarDesafioDeLogin(ctx, str(c.chave_sessao));
         return json(res, 200, { desafio: d.id, texto: d.texto, sal: chave.sal, iteracoes: chave.iteracoes });
       }
       case 'login': {
         const r = login(ctx, str(c.desafio), str(c.assinatura));
         const maxAge = ctx.config.limites.sessaoMaximaMin * 60;
-        return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=${r.cookie}; HttpOnly; SameSite=Strict; Path=/painel; Max-Age=${maxAge}` });
+        return json(res, 200, { ok: true, sessao: r.sessao }, { 'Set-Cookie': `${COOKIE}=${r.cookie}; HttpOnly; SameSite=Strict; Path=/painel; Max-Age=${maxAge}` });
       }
       case 'sair': {
-        const s = conferirSessao(ctx, lerCookie(req));
-        if (s) encerrarSessao(ctx, s);
+        // Aba antiga saindo não derruba a sessão da aba nova (o cookie é o mesmo).
+        const s = this.sessaoOuNull(req);
+        if (!s) return json(res, 200, { ok: true });
+        encerrarSessao(ctx, s);
         return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/painel; Max-Age=0` });
       }
       case 'configurar': {
@@ -211,9 +227,7 @@ export class Painel {
       case 'acao/preparar': {
         const s = this.sessao(req);
         const entrada = c.entrada && typeof c.entrada === 'object' ? (c.entrada as Record<string, unknown>) : {};
-        const r = prepararAcao(ctx, s, str(c.acao), entrada);
-        const chave = chaveAtual(ctx)!;
-        return json(res, 200, { ...r, sal: chave.sal, iteracoes: chave.iteracoes });
+        return json(res, 200, prepararAcao(ctx, s, str(c.acao), entrada));
       }
       case 'acao/executar': {
         const s = this.sessao(req);

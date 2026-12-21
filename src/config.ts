@@ -30,14 +30,14 @@ export interface Config {
   limites: Limites;
 }
 
-/** Valores iniciais do P-8 (proposta), com os limites rígidos do "P-8 revisto". */
+/** Valores do P-8 aprovados em 21/12/2026, com os limites rígidos do "P-8 revisto". */
 export const LIMITES_PADRAO: Limites = {
-  chamadasPorMinuto: 60,
-  tarefasPorHora: 10,
-  bytesConteudo: 32 * 1024,
-  bytesCorpo: 64 * 1024,
-  sessaoOciosaMin: 15,
-  sessaoMaximaMin: 120,
+  chamadasPorMinuto: 120,
+  tarefasPorHora: 30,
+  bytesConteudo: 64 * 1024,
+  bytesCorpo: 128 * 1024,
+  sessaoOciosaMin: 30,
+  sessaoMaximaMin: 480,
   desafioMin: 3,
   janelaRecusasMin: 5,
   pedidosPainelPorMinuto: 240,
@@ -66,7 +66,7 @@ export function carregarConfig(caminho?: string): Config {
     pastaDados: resolve(bruto.pastaDados ?? pastaPadrao),
     pastaEntregaCopias: bruto.pastaEntregaCopias ? resolve(bruto.pastaEntregaCopias) : null,
     contaServico: bruto.contaServico ?? 'uah-servico',
-    limites: { ...LIMITES_PADRAO, ...(bruto.limites ?? {}) },
+    limites: completarLimites(bruto.limites ?? {}),
   };
   validarLimites(config.limites);
   if (!Number.isInteger(config.porta) || config.porta < 1024 || config.porta > 65535) {
@@ -75,8 +75,28 @@ export function carregarConfig(caminho?: string): Config {
   return config;
 }
 
+/**
+ * Junta o que o dono escreveu com o padrão. Um limite que ele NÃO escreveu se ajusta ao teto que ele escreveu: um
+ * padrão novo do hub não pode invalidar um arquivo que já funcionava.
+ */
+function completarLimites(escritos: Partial<Limites>): Limites {
+  const l: Limites = { ...LIMITES_PADRAO, ...escritos };
+  const ajustar = (campo: keyof Limites, teto: keyof Limites) => {
+    if (!Object.hasOwn(escritos, campo) && Number.isInteger(l[teto])) l[campo] = Math.min(l[campo], l[teto]);
+  };
+  ajustar('sessaoOciosaMin', 'sessaoMaximaMin');
+  ajustar('bytesConteudo', 'bytesCorpo');
+  return l;
+}
+
 /** Limites rígidos que nem o dono ultrapassa (P-8 revisto). */
 export function validarLimites(l: Limites): void {
+  // Texto no lugar de número ("30 minutos") desligaria o limite em silêncio: toda comparação com ele é falsa.
+  for (const [nome, valor] of Object.entries(l)) {
+    if (!Object.hasOwn(LIMITES_PADRAO, nome)) throw new Error(`Limite desconhecido na configuração: "${nome}".`);
+    if (!Number.isInteger(valor)) throw new Error(`O limite "${nome}" precisa ser um número inteiro, sem aspas nem unidade.`);
+  }
+  if (l.janelaRecusasMin < 1 || l.pedidosPainelPorMinuto < 1) throw new Error('Limites de recusas e de pedidos ao painel não podem ser desligados.');
   if (l.sessaoMaximaMin > 480 || l.sessaoMaximaMin < 1) throw new Error('Sessão máxima fora do limite (até 8 horas).');
   if (l.sessaoOciosaMin < 1 || l.sessaoOciosaMin > l.sessaoMaximaMin) throw new Error('Sessão ociosa inválida.');
   if (l.desafioMin < 1 || l.desafioMin > 10) throw new Error('Validade do desafio fora do limite (1 a 10 minutos).');

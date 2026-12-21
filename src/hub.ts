@@ -22,6 +22,21 @@ export interface OpcoesHub {
   semTrava?: boolean;
 }
 
+/** Os limites só mudam no arquivo de configuração: ao ligar, o histórico registra o que mudou desde a última vez (P-8). */
+function registrarLimites(ctx: Contexto): void {
+  const atuais: Record<string, number> = { ...ctx.config.limites };
+  ctx.banco.transacao(() => {
+    const guardados = ctx.banco.meta('limites_vigentes');
+    const anteriores: Record<string, number> | null = guardados ? JSON.parse(guardados) : null;
+    const mudou = Object.keys({ ...anteriores, ...atuais }).filter((c) => anteriores?.[c] !== atuais[c]);
+    if (!mudou.length) return;
+    const recorte = (de: Record<string, number>) => Object.fromEntries(mudou.filter((c) => c in de).map((c) => [c, de[c]]));
+    ctx.banco.definirMeta('limites_vigentes', JSON.stringify(atuais));
+    evento(ctx, { atorTipo: 'hub', acao: anteriores ? 'limites_alterados' : 'limites_registrados', resultado: 'ok', seguranca: true,
+      detalhe: { ...(anteriores ? { antes: recorte(anteriores) } : {}), depois: recorte(atuais) } });
+  });
+}
+
 export class Hub {
   readonly ctx: Contexto;
   readonly servidor: ServidorHttp;
@@ -52,6 +67,7 @@ export class Hub {
     else conferirCopiaAnterior(ctx);
     garantirChaveDeAssinatura(ctx);
     evento(ctx, { atorTipo: 'hub', acao: 'hub_iniciado', resultado: 'ok', detalhe: { versao: VERSAO_HUB, modo: op.config.modo, eventos: v.total, corrente_ok: v.ok } });
+    registrarLimites(ctx);
     const servidor = new ServidorHttp(ctx, log);
     const porta = await servidor.escutar();
     if (!op.semTrava) writeFileSync(trava, String(process.pid));

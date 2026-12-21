@@ -104,7 +104,7 @@ async function principal(): Promise<void> {
         impressaoDigitalPapel: argumento('impressao-digital'), aceitarDivergencia: bandeira('aceitar-divergencia'),
       });
       console.log(JSON.stringify(r, null, 2));
-      console.log('\nRestauração aplicada. Inicie o hub e confirme no painel com a senha (o hub fica em somente leitura até lá).');
+      console.log('\nRestauração aplicada. Inicie o hub, entre no painel e confirme a restauração (o hub fica em somente leitura até lá).');
       return;
     }
     default:

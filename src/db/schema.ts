@@ -244,6 +244,22 @@ CREATE TABLE IF NOT EXISTS sessoes (
   encerrada_em TEXT
 ) STRICT;
 
+-- Chave pública de cada sessão do painel (P-6 revista). A senha assina o texto do login, que traz esta chave;
+-- a chave da sessão assina as ações. Fica para sempre: as aprovações são reconferidas por esta cadeia.
+CREATE TABLE IF NOT EXISTS chaves_sessao (
+  id TEXT PRIMARY KEY,
+  sessao_hash TEXT NOT NULL UNIQUE,
+  chave_publica TEXT NOT NULL,
+  texto_login TEXT NOT NULL,
+  assinatura_login TEXT NOT NULL,
+  chave_versao INTEGER NOT NULL,
+  criada_em TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS chaves_sessao_sem_update BEFORE UPDATE ON chaves_sessao
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TRIGGER IF NOT EXISTS chaves_sessao_sem_delete BEFORE DELETE ON chaves_sessao
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+
 CREATE TABLE IF NOT EXISTS desafios (
   id TEXT PRIMARY KEY,
   tipo TEXT NOT NULL,

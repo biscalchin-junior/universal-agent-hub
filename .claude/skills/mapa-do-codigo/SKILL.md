@@ -51,8 +51,10 @@ O manifesto `uah-projeto.json` só é citado na descrição das ferramentas: o h
 | Transformar a senha em assinatura (navegador; a senha não sai dele) | `src/painel/senha-que-assina.js` | `derivarChaves`, `assinar` |
 | **Ações que alteram o estado**: o que é assinado e o que é executado | `src/dominio/acoes.ts` | `dadosDaAcao`, `prepararAcao`, `executarAcao` |
 | Rotas do painel: leitura (GET) e alteração (POST) | `src/http/painel.ts` | `consultar`, `alterar` |
-| Telas do painel, uma função por aba (aparência em `src/painel/estilo.css`) | `src/painel/app.js` | `ABAS`, depois `async function <aba>` |
-| Janela que pede a senha e envia a ação | `src/painel/app.js`, `src/painel/index.html` | `pedirSenha`, `acaoAssinada` |
+| Telas do painel, uma função por aba (página em `src/painel/index.html`, aparência em `src/painel/estilo.css`) | `src/painel/app.js` | `ABAS`, depois `async function <aba>` |
+| **Chave da sessão**, criada no login, que assina cada ação (a senha é pedida só ao entrar) | `src/dominio/dono.ts`; no navegador, `src/painel/senha-que-assina.js` e `src/painel/app.js` | `chaveQueAssinou`, `exigirSessao`; `criarChaveDaSessao`, `telaLogin`, `acaoAssinada` |
+| **Conferência antes de assinar**: a aba só assina o que a tela mostra (mudou `dadosDaAcao` ou `hashDaTarefa` no hub? mude aqui também) | `src/painel/senha-que-assina.js`; no hub, `src/dominio/acoes.ts` e `src/dominio/tarefas.ts` | `assinarAcao`, `dadosEsperados`, `ehDesafioDeAcao`, `impressaoDaTarefa`; `dadosDaAcao`, `hashDaTarefa` |
+| Uma ação por vez no painel (clique duplo e aviso de "não executada") | `src/painel/uma-por-vez.js` | `criarUmaPorVez` |
 
 ### Histórico, banco e cópias
 
@@ -92,6 +94,7 @@ O manifesto `uah-projeto.json` só é citado na descrição das ferramentas: o h
 | Histórico, corrente e somente leitura | `test/auditoria.test.ts` |
 | Cópias, retenção e restauração | `test/copias.test.ts` |
 | Reinício, modo produção, configuração e trava | `test/operacao.test.ts` |
+| Este mapa: arquivo ou nome citado que sumiu, arquivo novo fora do mapa | `test/mapa.test.ts` |
 
 `test/ajuda.ts` traz o ambiente temporário com relógio simulado (`criarAmbiente`), o cenário pronto (`montarCenario`),
 o agente fictício (`ClienteMcp`) e o dono que assina (`Dono`).

@@ -9,7 +9,7 @@ import { criarAgente } from '../src/dominio/agentes.ts';
 import { criarProjeto, definirAcesso, type Capacidades } from '../src/dominio/projetos.ts';
 import { gerarCodigoDeAcesso } from '../src/dominio/dono.ts';
 // @ts-ignore módulo JS do navegador, usado igual nos testes
-import { derivarChaves, assinar, novoSal } from '../src/painel/senha-que-assina.js';
+import { derivarChaves, criarChaveDaSessao, ehDesafioDeLogin, assinar, assinarAcao, novoSal } from '../src/painel/senha-que-assina.js';
 
 process.env.UAH_TESTE = '1';
 
@@ -174,6 +174,9 @@ export function montarCenario(amb: Ambiente): Cenario {
 export class Dono {
   readonly amb: Ambiente;
   cookie = '';
+  /** Id público e chave temporária da sessão, como na memória da aba do painel. */
+  sessao = '';
+  chaveSessao: { privada: CryptoKey; publica: string } | null = null;
   private chaves = new Map<string, Promise<{ privada: CryptoKey; publica: string }>>();
   sal = '';
 
@@ -182,7 +185,11 @@ export class Dono {
   }
 
   cab(extra: Record<string, string> = {}): Record<string, string> {
-    return { Origin: `http://127.0.0.1:${this.amb.porta}`, 'Content-Type': 'application/json', ...(this.cookie ? { Cookie: `uahs=${this.cookie}` } : {}), ...extra };
+    return { Origin: `http://127.0.0.1:${this.amb.porta}`, 'Content-Type': 'application/json', ...this.credenciais(), ...extra };
+  }
+
+  private credenciais(): Record<string, string> {
+    return { ...(this.cookie ? { Cookie: `uahs=${this.cookie}` } : {}), ...(this.sessao ? { 'X-UAH-Sessao': this.sessao } : {}) };
   }
 
   post(rota: string, corpo: unknown, extra: Record<string, string> = {}): Promise<Resposta> {
@@ -190,7 +197,7 @@ export class Dono {
   }
 
   get(rota: string): Promise<Resposta> {
-    return http(this.amb.porta, 'GET', `/painel/api/${rota}`, this.cookie ? { Cookie: `uahs=${this.cookie}` } : {});
+    return http(this.amb.porta, 'GET', `/painel/api/${rota}`, this.credenciais());
   }
 
   chave(senha: string, sal: string): Promise<{ privada: CryptoKey; publica: string }> {
@@ -209,12 +216,17 @@ export class Dono {
   }
 
   async entrar(senha = SENHA_TESTE): Promise<Resposta> {
-    const d = await this.post('login/desafio', {});
+    const nova = await criarChaveDaSessao();
+    const d = await this.post('login/desafio', { chave_sessao: nova.publica });
     const { privada } = await this.chave(senha, d.json.sal);
     const r = await this.post('login', { desafio: d.json.desafio, assinatura: await assinar(privada, d.json.texto) });
     const c = r.cabecalhos['set-cookie'];
     const linha = Array.isArray(c) ? c[0] : c;
-    if (r.status === 200 && linha) this.cookie = /uahs=([^;]*)/.exec(linha)![1]!;
+    if (r.status === 200 && linha) {
+      this.cookie = /uahs=([^;]*)/.exec(linha)![1]!;
+      this.sessao = r.json.sessao;
+      this.chaveSessao = nova;
+    }
     return r;
   }
 
@@ -222,17 +234,33 @@ export class Dono {
     return this.post('acao/preparar', { acao, entrada });
   }
 
-  async assinarTexto(texto: string, sal: string, senha = SENHA_TESTE): Promise<string> {
+  /** Assina direto com a chave da senha (só o login aceita). */
+  async assinarComSenha(texto: string, sal = this.sal, senha = SENHA_TESTE): Promise<string> {
     const { privada } = await this.chave(senha, sal);
     return assinar(privada, texto);
   }
 
-  /** Prepara, assina e executa uma ação do painel. */
-  async acao(acao: string, entrada: Record<string, unknown> = {}, senha = SENHA_TESTE): Promise<Resposta> {
+  /** Assina com a chave da sessão (as ações). */
+  async assinarAcao(texto: string): Promise<string> {
+    return assinar(this.chaveSessao!.privada, texto);
+  }
+
+  /** O que a tela mostra antes do clique, nas ações em que a aba confere isso ao assinar. */
+  async naTela(acao: string, entrada: Record<string, unknown>): Promise<any> {
+    if (acao === 'decidir_tarefa') return (await this.get('aprovacoes')).json.tarefas?.find((t: { id: string }) => t.id === entrada.tarefa);
+    if (acao === 'reancorar_corrente') return (await this.get('corrente')).json;
+    if (acao === 'confirmar_restauracao') return (await this.get('inicio')).json.restauracao_pendente;
+    return undefined;
+  }
+
+  /** Lê a tela, prepara, confere e assina com o código da aba do painel, e executa. */
+  async acao(acao: string, entrada: Record<string, unknown> = {}): Promise<Resposta> {
+    const naTela = await this.naTela(acao, entrada);
     const p = await this.preparar(acao, entrada);
     if (p.status !== 200) return p;
-    return this.post('acao/executar', { desafio: p.json.desafio, assinatura: await this.assinarTexto(p.json.texto, p.json.sal, senha) });
+    const assinatura = await assinarAcao({ id: this.sessao, privada: this.chaveSessao!.privada }, p.json, acao, entrada, naTela);
+    return this.post('acao/executar', { desafio: p.json.desafio, assinatura });
   }
 }
 
-export { derivarChaves, assinar, novoSal };
+export { derivarChaves, criarChaveDaSessao, ehDesafioDeLogin, assinar, assinarAcao, novoSal };

@@ -1,8 +1,10 @@
 // Critérios 4, 5 e 6: ida e volta com aprovação humana assinada; nenhum agente aprova; texto congelado.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarAmbiente, montarCenario, ClienteMcp, Dono, apagarPasta, type Ambiente, type Cenario } from './ajuda.ts';
-import { obterTarefa } from '../src/dominio/tarefas.ts';
+import { criarAmbiente, montarCenario, ClienteMcp, Dono, apagarPasta, criarChaveDaSessao, assinar, type Ambiente, type Cenario } from './ajuda.ts';
+import { dadosDaDecisao, gravarDecisao, obterTarefa } from '../src/dominio/tarefas.ts';
+import { chaveAtual, textoDoDesafio } from '../src/dominio/dono.ts';
+import { ponta } from '../src/dominio/auditoria.ts';
 
 let amb: Ambiente;
 let cen: Cenario;
@@ -140,6 +142,45 @@ test('critério 6: gravar "aprovada" direto no banco é barrado; aprovação for
   const aceitar = await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: tarefa.id, acao: 'aceitar' });
   assert.equal(aceitar.ok, false);
   assert.match(aceitar.texto, /sem aprovação válida/);
+});
+
+test('aprovação antiga (assinada direto pela senha) continua valendo; com chave de sessão, a cadeia até a senha é exigida', async () => {
+  const chatgpt = new ClienteMcp(amb.porta, cen.tokens.chatgpt!);
+  const claude = new ClienteMcp(amb.porta, cen.tokens.claude!);
+  const ctx = amb.hub.ctx;
+  const b = ctx.banco;
+  /** Grava uma aprovação direto pelo domínio, com o texto e a assinatura dados pelo teste. */
+  const aprovar = async (titulo: string, extras: { sessao?: string; emitido?: string }, assinar: (texto: string) => Promise<string>) => {
+    const t = await chatgpt.chamar('uah_criar_tarefa', { projeto: 'proj-a', para: 'claude', titulo, descricao: 'fictícia' });
+    const dados = dadosDaDecisao(ctx, t.dados.id, 'aprovar', '');
+    const p = ponta(b);
+    const emitido = extras.emitido ?? new Date(amb.relogio.t).toISOString();
+    const texto = textoDoDesafio({ tipo: 'acao', id: `d_${titulo}`, emitido, validade: emitido, sessao: extras.sessao, ponta: p, acao: 'decidir_tarefa', dados });
+    gravarDecisao(ctx, dados, { desafioId: `d_${titulo}`, texto, assinatura: await assinar(texto), chaveVersao: chaveAtual(ctx)!.versao, ponta: p });
+    const lista = await claude.chamar('uah_listar_tarefas', { projeto: 'proj-a' });
+    return lista.dados.tarefas.find((x: { id: string }) => x.id === t.dados.id).executavel;
+  };
+  assert.equal(await aprovar('antiga', {}, (x) => dono.assinarComSenha(x)), true);
+  assert.equal(await aprovar('sessao', { sessao: dono.sessao }, (x) => dono.assinarAcao(x)), true);
+  // Chave da sessão sem citar a sessão, senha citando a sessão, sessão inexistente: nada disso vale.
+  assert.equal(await aprovar('sem-citar', {}, (x) => dono.assinarAcao(x)), false);
+  assert.equal(await aprovar('senha-citando', { sessao: dono.sessao }, (x) => dono.assinarComSenha(x)), false);
+  assert.equal(await aprovar('inexistente', { sessao: 's_nao_existe' }, (x) => dono.assinarAcao(x)), false);
+  // Emitida fora do prazo que a senha assinou no login (8 horas).
+  assert.equal(await aprovar('fora-do-prazo', { sessao: dono.sessao, emitido: new Date(amb.relogio.t + 9 * 3600_000).toISOString() }, (x) => dono.assinarAcao(x)), false);
+  // Sessão inventada direto no banco, com chave que a senha nunca assinou.
+  const intrusa = await criarChaveDaSessao();
+  const login = b.um<{ texto_login: string; assinatura_login: string }>('SELECT texto_login, assinatura_login FROM chaves_sessao WHERE id = ?', dono.sessao)!;
+  for (const [id, texto] of [['s_forjada1', login.texto_login], ['s_forjada2', login.texto_login.replace(dono.chaveSessao!.publica, intrusa.publica)]] as const) {
+    b.executar('INSERT INTO chaves_sessao (id, sessao_hash, chave_publica, texto_login, assinatura_login, chave_versao, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      id, id, intrusa.publica, texto, login.assinatura_login, chaveAtual(ctx)!.versao, '2026-12-18T12:00:00Z');
+    assert.equal(await aprovar(id, { sessao: id }, (x) => assinar(intrusa.privada, x)), false, id);
+  }
+  // Sair não invalida o que já foi aprovado.
+  await dono.post('sair', {});
+  const lista = await claude.chamar('uah_listar_tarefas', { projeto: 'proj-a' });
+  assert.equal(lista.dados.tarefas.find((x: { titulo: string }) => x.titulo === 'sessao').executavel, true);
+  assert.equal((await dono.entrar()).status, 200);
 });
 
 test('texto congelado: tarefa com texto mudado depois da aprovação não é entregue como executável', async () => {

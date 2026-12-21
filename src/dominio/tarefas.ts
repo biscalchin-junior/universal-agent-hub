@@ -3,7 +3,7 @@ import { ErroUAH, MSG } from './erros.ts';
 import { exigirSemSegredo, exigirTamanho, exigirTextoLimpo, RE_ID_TAREFA } from './filtro.ts';
 import { agoraIso, evento, type Contexto } from './contexto.ts';
 import { acessoDe, exigirAcesso } from './projetos.ts';
-import { assinaturaValida, chavePorVersao, lerTextoDoDesafio } from './dono.ts';
+import { assinaturaValida, chaveQueAssinou, lerTextoDoDesafio } from './dono.ts';
 import { ancoraExiste } from './auditoria.ts';
 import { AVISO_DADO } from './mensagens.ts';
 import { jsonCanonico, novoId, sha256Hex } from '../util.ts';
@@ -63,15 +63,16 @@ export interface ConferenciaAprovacao {
 
 /**
  * Reconfere a aprovação antes de entregar a tarefa como executável (DS3 regra 4):
- * assinatura válida com a chave do dono daquela época, texto congelado e ponta da corrente existente.
+ * assinatura válida (pela chave da sessão que a senha daquela época autorizou; nas aprovações antigas, pela própria
+ * senha), texto congelado e ponta da corrente existente.
  */
 export function conferirAprovacao(ctx: Contexto, t: Tarefa): ConferenciaAprovacao {
   const a = ctx.banco.um<{ texto_assinado: string; assinatura: string; chave_versao: number; hash_conteudo: string }>(
     "SELECT texto_assinado, assinatura, chave_versao, hash_conteudo FROM aprovacoes WHERE tarefa_id = ? AND decisao = 'aprovar' ORDER BY criado_em DESC LIMIT 1", t.id,
   );
   if (!a) return { valida: false, motivo: 'sem_aprovacao' };
-  const chave = chavePorVersao(ctx, Number(a.chave_versao));
-  if (!chave || !assinaturaValida(chave.chave_publica, a.texto_assinado, a.assinatura)) return { valida: false, motivo: 'assinatura_invalida' };
+  const publica = chaveQueAssinou(ctx, a.texto_assinado, Number(a.chave_versao));
+  if (!publica || !assinaturaValida(publica, a.texto_assinado, a.assinatura)) return { valida: false, motivo: 'assinatura_invalida' };
   const lido = lerTextoDoDesafio(a.texto_assinado);
   const dados = lido.dados as { tarefa?: string; hash_conteudo?: string; decisao?: string } | undefined;
   const hashAtual = hashDaTarefa(t);

@@ -1,6 +1,6 @@
 // Restauração (DS7): iniciada pelo dono na linha de comando (exige acesso aos dados do serviço),
 // com a chave de papel. O banco atual vai para a quarentena e NUNCA é apagado. O hub sobe em
-// somente leitura até o dono confirmar com a senha no painel (DS6 ressalva 1).
+// somente leitura até o dono entrar no painel e confirmar (DS6 ressalva 1).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { Banco } from '../db/banco.ts';

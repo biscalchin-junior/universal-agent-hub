@@ -90,6 +90,8 @@ export interface ResultadoVerificacao {
   ponta: Ponta;
   quebraEm?: number;
   motivo?: string;
+  /** Impressão digital gravada no evento da quebra: é ela que o dono aceita ao reancorar. Ausente num buraco. */
+  hashEncontrado?: string;
 }
 
 /** Verifica sequência sem buracos e a corrente inteira (DS6 regra 6). Aceita só quebras reancoradas com assinatura. */
@@ -109,7 +111,7 @@ export function verificarCorrente(banco: Banco): ResultadoVerificacao {
     const encadeado = e.hash_anterior === anterior;
     if (!encadeado || calculado !== e.hash) {
       if (reancoradas.get(seq) !== e.hash) {
-        return { ok: false, total, ponta: ultima, quebraEm: seq, motivo: encadeado ? 'evento_alterado' : 'corrente_rompida' };
+        return { ok: false, total, ponta: ultima, quebraEm: seq, motivo: encadeado ? 'evento_alterado' : 'corrente_rompida', hashEncontrado: e.hash };
       }
     }
     anterior = e.hash;

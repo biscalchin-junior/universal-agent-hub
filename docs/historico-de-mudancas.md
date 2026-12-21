@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-16`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-19`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,54 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-21: quatro correções da revisão da F-17
+- **Pedido:** "aprovo", para conferir e corrigir os quatro pontos da revisão do código, sem commit.
+- **Antes:** (1) a aba assinava o texto que o hub devolvesse, sem comparar com a tela; (2) um clique durante outra ação
+  era descartado sem aviso; (3) um arquivo só com `sessaoMaximaMin` entre 15 e 29 deixou de ligar o hub, porque o padrão
+  de sessão parada subiu para 30 (o mesmo com `bytesCorpo` entre 32 KB e 64 KB); (4) limite escrito como texto
+  (`"30 minutos"`) era aceito e ficava desligado.
+- **Depois:** (1) a aba só assina se a ação, a sessão e os dados forem os da tela, e calcula ela mesma a impressão digital
+  da tarefa; (2) aparece o aviso "NÃO foi executada" (o clique duplo no mesmo botão continua ignorado), e a senha nova
+  digitada não se perde; (3) o limite que não foi escrito se ajusta ao teto escrito; (4) só vale número inteiro, e nome
+  de limite desconhecido é recusado.
+- **Onde:** `src/painel/senha-que-assina.js` (`assinarAcao`), `src/painel/uma-por-vez.js` (novo), `src/painel/app.js`,
+  `src/config.ts`, `src/dominio/auditoria.ts` (`hashEncontrado`), `src/http/painel.ts`; testes em `test/painel.test.ts` e
+  `test/operacao.test.ts`.
+- **Atenção:** mudou os dados de uma ação em `dadosDaAcao` (hub)? Mude também `dadosEsperados` (navegador), senão a aba se
+  recusa a assinar; os testes acusam. Arquivo de configuração com limite inválido agora impede o hub de ligar.
+
+## 2026-12-21: mapa do código conferido por teste
+- **Pedido:** "ligue o teste do mapa", para o mapa não envelhecer sem ninguém notar.
+- **Antes:** não havia mapa do código do hub; nada avisaria se um mapa ficasse desatualizado.
+- **Depois:** o mapa existe e `npm run verificar` falha quando ele cita arquivo ou nome que sumiu, ou quando há arquivo
+  em `src/`, `test/` ou `scripts/` fora dele.
+- **Onde:** `.claude/skills/mapa-do-codigo/SKILL.md`, `test/mapa.test.ts`.
+- **Atenção:** criou, renomeou ou apagou arquivo ou função citada? O teste falha até o mapa ser corrigido.
+
+## 2026-12-21: senha só no login e limites novos (F-17)
+- **Pedido:** "quero por a senha uma vez só para logar e não mais" e "aprovo 30 minutos parada, 8 horas máximo, cotas
+  maiores"; escopo aprovado com "aprovo o escopo da F-17 e aprovo a F-04".
+- **Antes:** toda ação do painel abria uma janela pedindo a senha; sessão de 15 minutos parada e 2 horas no máximo;
+  60 chamadas por minuto, 10 tarefas por hora, mensagem de 32 KB, corpo do pedido de 64 KB.
+- **Depois:** a senha é pedida só ao entrar. Ela autoriza uma chave temporária, que fica na memória da aba e assina cada
+  ação; o clique vale na hora, sem janela de confirmação. Uma aba por vez; recarregar a página pede a senha. Sessão de
+  30 minutos parada e 8 horas no máximo; 120 chamadas por minuto, 30 tarefas por hora, mensagem de 64 KB, corpo de
+  128 KB. O hub grava no histórico, ao ligar, os limites que mudaram no arquivo de configuração.
+- **Onde:** `src/dominio/dono.ts`, `src/dominio/acoes.ts`, `src/dominio/tarefas.ts`, `src/http/painel.ts`,
+  `src/painel/`, `src/db/schema.ts` (tabela `chaves_sessao`), `src/config.ts`, `src/hub.ts`; testes em `test/`.
+- **Atenção:** o banco atual abre sem migração e as aprovações antigas continuam valendo. **Voltar para uma versão
+  anterior do hub deixa as aprovações novas sem validade.** Chamada ao painel sem o cabeçalho `X-UAH-Sessao` é
+  recusada, mesmo com o cookie certo.
+
+## 2026-12-21: modelo de segurança aprovado (F-04)
+- **Pedido:** "aprovo o escopo da F-17 e aprovo a F-04".
+- **Antes:** decisões DS1 a DS7 aprovadas uma a uma, mas a F-04 como um todo aguardava aprovação formal.
+- **Depois:** F-04 `feito`, com P-1 a P-15 decididos. Entram na fila F-10 (destino das cópias, bloqueia dados reais),
+  F-18 (banco antigo só para leitura depois da restauração) e F-19 (conferir a lista de testes de segurança).
+- **Onde:** `docs/seguranca-v1.md` (última seção), `docs/fila.md`, `docs/PENDENCIAS.md`, `docs/escopo-v1.md`,
+  `docs/arquitetura-v1.md`, `AGENTS.md`.
+- **Atenção:** a aprovação não libera dados reais: os bloqueios continuam em `docs/PENDENCIAS.md`.
 
 ## 2026-12-20: fila arrumada para a aprovação da F-04
 - **Pedido:** "arruma a fila e começa a aprovação da F-04".

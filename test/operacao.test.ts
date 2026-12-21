@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, openSync, writeSync, closeSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { criarAmbiente, montarCenario, ClienteMcp, Dono, apagarPasta, http } from './ajuda.ts';
 import { Hub, conferirTrava } from '../src/hub.ts';
 import { Banco, BancoCorrompido, BancoDeOutroModo } from '../src/db/banco.ts';
-import { LIMITES_PADRAO, conferirContaDoServico, validarLimites, type Config } from '../src/config.ts';
+import { LIMITES_PADRAO, carregarConfig, conferirContaDoServico, validarLimites, type Config } from '../src/config.ts';
 import { criarAgente } from '../src/dominio/agentes.ts';
 import { criarProjeto, definirAcesso } from '../src/dominio/projetos.ts';
 import { criarContexto } from '../src/dominio/contexto.ts';
@@ -145,7 +146,90 @@ test('banco corrompido não abre (DS2 regra 5)', () => {
   }
 });
 
+test('banco de antes da chave de sessão abre sem perda: ganha a tabela nova e o painel volta a funcionar', async () => {
+  let amb = await criarAmbiente();
+  try {
+    montarCenario(amb);
+    const dono = new Dono(amb);
+    await dono.configurar();
+    // Deixa o banco como a versão anterior deixava: sem a tabela, sem os limites guardados e com uma sessão aberta.
+    const b = amb.hub.ctx.banco;
+    b.db.exec('DROP TABLE chaves_sessao');
+    b.apagarMeta('limites_vigentes');
+    const cookieAntigo = 'A'.repeat(43);
+    b.executar('INSERT INTO sessoes (id_hash, criada_em, ultimo_uso, expira_max, chave_versao) VALUES (?, ?, ?, ?, 1)',
+      createHash('sha256').update(cookieAntigo).digest('hex'), '2026-12-18T12:00:00Z', '2026-12-18T12:00:00Z', '2026-12-18T14:00:00Z');
+    const eventos = b.um<{ n: number }>('SELECT COUNT(*) AS n FROM eventos')!.n;
+
+    amb = await amb.reiniciar();
+    const depois = amb.hub.ctx.banco;
+    assert.ok(depois.um<{ n: number }>('SELECT COUNT(*) AS n FROM eventos')!.n > eventos);
+    assert.equal(depois.meta('somente_leitura'), null);
+    assert.equal(depois.um<{ n: number }>('SELECT COUNT(*) AS n FROM agentes')!.n, 4);
+    const velho = new Dono(amb);
+    velho.cookie = cookieAntigo;
+    assert.equal((await velho.get('inicio')).status, 401, 'sessão antiga, sem chave, pede a senha');
+    const novo = new Dono(amb);
+    assert.equal((await novo.entrar()).status, 200, 'mesma senha');
+    assert.equal((await novo.acao('criar_projeto', { id: 'proj-novo', nome: 'Novo' })).status, 200);
+  } finally {
+    await amb.fechar();
+    apagarPasta(amb.pasta);
+  }
+});
+
+test('P-8: o hub registra os limites no histórico ao ligar, e só o que mudou nas vezes seguintes', async () => {
+  let amb = await criarAmbiente();
+  const registros = () => amb.hub.ctx.banco.todos<{ acao: string; detalhe: string }>("SELECT acao, detalhe FROM eventos WHERE acao LIKE 'limites_%' ORDER BY seq");
+  try {
+    assert.deepEqual(registros().map((e) => e.acao), ['limites_registrados']);
+    amb = await amb.reiniciar();
+    assert.equal(registros().length, 1, 'nada mudou, nada gravado');
+    const { pasta, relogio } = amb;
+    await amb.fechar();
+    amb = await criarAmbiente({ tarefasPorHora: 500 }, pasta, relogio);
+    const lista = registros();
+    assert.equal(lista.length, 2);
+    assert.equal(lista[1]!.acao, 'limites_alterados');
+    assert.deepEqual(JSON.parse(lista[1]!.detalhe), { antes: { tarefasPorHora: 30 }, depois: { tarefasPorHora: 500 } });
+  } finally {
+    await amb.fechar();
+    apagarPasta(amb.pasta);
+  }
+});
+
+test('limites no arquivo: o que não foi escrito se ajusta ao teto; texto, nome errado e valor vazio são recusados', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'uah-teste-limites-'));
+  const arquivo = join(pasta, 'uah.json');
+  const carregar = (limites: unknown) => {
+    writeFileSync(arquivo, JSON.stringify({ pastaDados: pasta, limites }));
+    return carregarConfig(arquivo).limites;
+  };
+  try {
+    assert.deepEqual(carregar(undefined), LIMITES_PADRAO);
+    // Arquivos que valiam com os padrões antigos (15 min parada, mensagem de 32 KB) continuam valendo.
+    assert.equal(carregar({ sessaoMaximaMin: 20 }).sessaoOciosaMin, 20);
+    assert.equal(carregar({ sessaoMaximaMin: 60 }).sessaoOciosaMin, 30);
+    assert.equal(carregar({ bytesCorpo: 40 * 1024 }).bytesConteudo, 40 * 1024);
+    // O que o dono escreveu nunca é ajustado em silêncio.
+    assert.throws(() => carregar({ sessaoMaximaMin: 20, sessaoOciosaMin: 25 }), /ociosa/);
+    for (const nome of Object.keys(LIMITES_PADRAO)) {
+      for (const valor of ['30 minutos', '30', 1.5, null, true]) {
+        assert.throws(() => carregar({ [nome]: valor }), new RegExp(`"${nome}" precisa ser um número inteiro`), `${nome}: ${valor}`);
+      }
+      assert.throws(() => carregar({ [nome]: 0 }), nome);
+    }
+    assert.throws(() => carregar({ sessaoOciosaMinutos: 30 }), /desconhecido.*sessaoOciosaMinutos/);
+  } finally {
+    apagarPasta(pasta);
+  }
+});
+
 test('limites rígidos da configuração e trava contra dois hubs no mesmo banco', () => {
+  const p = LIMITES_PADRAO;
+  assert.deepEqual([p.sessaoOciosaMin, p.sessaoMaximaMin, p.chamadasPorMinuto, p.tarefasPorHora, p.bytesConteudo, p.bytesCorpo],
+    [30, 480, 120, 30, 64 * 1024, 128 * 1024], 'valores aprovados em 21/12/2026');
+  assert.doesNotThrow(() => validarLimites(p));
   assert.throws(() => validarLimites({ ...LIMITES_PADRAO, chamadasPorMinuto: 0 }), /não podem ser desligados/);
   assert.throws(() => validarLimites({ ...LIMITES_PADRAO, iteracoesPbkdf2: 1000 }), /fraca/);
   assert.throws(() => validarLimites({ ...LIMITES_PADRAO, sessaoMaximaMin: 24 * 60 }), /8 horas/);

@@ -1,9 +1,13 @@
 // Painel do dono. Todo conteúdo vindo do hub entra como TEXTO (textContent), nunca como HTML (DS3 regra 6; P-9).
-// Toda ação que altera o estado pede a senha e assina o texto exato da ação (P-6).
-import { derivarChaves, assinar, novoSal, TAMANHO_MINIMO_SENHA } from '/painel/senha-que-assina.js';
+// A senha é digitada só ao entrar. Ela autoriza uma chave temporária, que assina o texto exato de cada ação (P-6 revista).
+import { derivarChaves, criarChaveDaSessao, ehDesafioDeLogin, assinar, assinarAcao, novoSal, TAMANHO_MINIMO_SENHA } from '/painel/senha-que-assina.js';
+import { criarUmaPorVez } from '/painel/uma-por-vez.js';
 
 const $ = (id) => document.getElementById(id);
 const conteudo = $('conteudo');
+
+// { id, privada }: só na memória desta aba. Recarregar (F5), sair ou abrir o painel em outra aba pede a senha de novo.
+let sessao = null;
 
 function el(tag, atributos = {}, ...filhos) {
   const e = document.createElement(tag);
@@ -30,12 +34,16 @@ function senhaInput(id, rotulo) {
 async function api(metodo, rota, corpo) {
   const r = await fetch(`/painel/api/${rota}`, {
     method: metodo,
-    headers: corpo ? { 'Content-Type': 'application/json' } : {},
+    headers: { ...(corpo ? { 'Content-Type': 'application/json' } : {}), ...(sessao ? { 'X-UAH-Sessao': sessao.id } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,
     credentials: 'same-origin',
   });
   const dados = await r.json().catch(() => ({}));
-  if (r.status === 401 && rota !== 'login' && dados.erro?.startsWith('Sessão')) { iniciar(); throw new Error(dados.erro); }
+  if (dados.sem_sessao) {
+    sessao = null;
+    telaLogin(dados.erro); // sessão vencida ou painel aberto em outra aba
+    throw new Error(dados.erro);
+  }
   if (!r.ok) throw new Error(dados.erro || `Erro ${r.status}`);
   return dados;
 }
@@ -47,42 +55,29 @@ function quando(iso) {
 
 // ---------- assinatura de ações ----------
 
-function pedirSenha(titulo, texto) {
-  return new Promise((resolver) => {
-    const d = $('dialogo-assinatura');
-    $('assinatura-titulo').textContent = titulo;
-    $('assinatura-texto').textContent = texto;
-    $('assinatura-erro').textContent = '';
-    const campo = $('assinatura-senha');
-    campo.value = '';
-    campo.onpaste = (ev) => ev.preventDefault();
-    const fim = (v) => { d.close(); campo.value = ''; resolver(v); };
-    $('assinatura-cancelar').onclick = () => fim(null);
-    $('assinatura-ok').onclick = () => fim(campo.value);
-    campo.onkeydown = (ev) => { if (ev.key === 'Enter') fim(campo.value); };
-    d.showModal();
-    campo.focus();
-  });
-}
-
-/** Prepara a ação no hub, mostra o texto, pede a senha, assina e executa. */
-async function acaoAssinada(acao, entrada, titulo) {
+/** Prepara a ação no hub, confere se o texto é o que a tela mostra, assina com a chave da sessão e executa. */
+async function acaoAssinada(acao, entrada, naTela) {
   const p = await api('POST', 'acao/preparar', { acao, entrada });
-  const senha = await pedirSenha(titulo, p.texto);
-  if (senha === null) return null;
-  const { privada } = await derivarChaves(senha, p.sal, p.iteracoes);
-  const assinatura = await assinar(privada, p.texto);
-  return api('POST', 'acao/executar', { desafio: p.desafio, assinatura });
+  if (!sessao) throw new Error('Sessão encerrada. Entre de novo.');
+  return api('POST', 'acao/executar', { desafio: p.desafio, assinatura: await assinarAcao(sessao, p, acao, entrada, naTela) });
 }
 
-async function executar(acao, entrada, titulo, depois) {
+const umaPorVez = criarUmaPorVez((aviso) => alert(aviso));
+
+/**
+ * entrada: os dados da ação, ou uma função que os calcula quando chegar a vez dela.
+ * naTela: o que o dono leu antes de clicar (tarefa, restauração ou corrente), para conferir antes de assinar.
+ */
+async function executar(acao, entrada, titulo, depois, naTela) {
+  const calculada = typeof entrada === 'function';
   try {
-    const r = await acaoAssinada(acao, entrada, titulo);
-    if (r === null) return;
-    if (depois) await depois(r);
-    else await mostrar(abaAtual);
+    await umaPorVez(calculada ? acao : `${acao} ${JSON.stringify(entrada)}`, titulo, async () => {
+      const r = await acaoAssinada(acao, calculada ? await entrada() : entrada, naTela);
+      if (depois) await depois(r);
+      else await mostrar(abaAtual);
+    });
   } catch (e) {
-    alert(e.message);
+    if (sessao) alert(`${titulo}: ${e.message}`); // sem sessão, a tela de entrar já mostra o motivo
   }
 }
 
@@ -95,7 +90,7 @@ async function iniciar() {
   leitura.hidden = !estado.somente_leitura;
   leitura.textContent = estado.somente_leitura ? `Modo somente leitura: ${estado.somente_leitura}` : '';
   if (!estado.configurado) return telaConfigurar();
-  if (!estado.sessao) return telaLogin();
+  if (!sessao || !estado.sessao) { sessao = null; return telaLogin(); }
   montarNavegacao();
   mostrar('inicio');
 }
@@ -136,22 +131,26 @@ function telaConfigurar(recuperar = false) {
       recuperar ? el('button', { onclick: () => iniciar() }, 'Voltar') : null)));
 }
 
-function telaLogin() {
+function telaLogin(motivo = '') {
   $('navegacao').hidden = true;
-  const erro = el('p', { class: 'erro' });
+  const erro = el('p', { class: 'erro' }, motivo);
   const entrar = async () => {
     erro.textContent = '';
     try {
-      const d = await api('POST', 'login/desafio', {});
+      const nova = await criarChaveDaSessao();
+      const d = await api('POST', 'login/desafio', { chave_sessao: nova.publica });
+      if (!ehDesafioDeLogin(d.texto, nova.publica)) throw new Error('O hub devolveu um texto de login fora do padrão. Não entre.');
       const { privada } = await derivarChaves($('senha-login').value, d.sal, d.iteracoes);
       $('senha-login').value = '';
-      await api('POST', 'login', { desafio: d.desafio, assinatura: await assinar(privada, d.texto) });
-      iniciar();
+      const r = await api('POST', 'login', { desafio: d.desafio, assinatura: await assinar(privada, d.texto) });
+      sessao = { id: r.sessao, privada: nova.privada };
+      await iniciar();
     } catch (e) { erro.textContent = e.message; }
   };
   conteudo.replaceChildren(el('section', {},
     el('h1', {}, 'Entrar'),
     el('p', { class: 'mudo' }, 'Antes de digitar: confira que o endereço é http://127.0.0.1 com a porta do hub, aberto pelo favorito do perfil dedicado.'),
+    el('p', { class: 'mudo' }, 'A senha é pedida só aqui. Depois de entrar, cada botão vale no primeiro clique: ao terminar, clique em Sair.'),
     senhaInput('senha-login', 'Senha do painel'),
     erro,
     el('div', { class: 'botoes' },
@@ -173,7 +172,9 @@ function montarNavegacao() {
   const nav = $('navegacao');
   nav.hidden = false;
   nav.replaceChildren(...ABAS.map(([id, nome]) => el('button', { 'data-aba': id, onclick: () => mostrar(id) }, nome)),
-    el('button', { onclick: async () => { await api('POST', 'sair', {}); iniciar(); } }, 'Sair'));
+    el('button', { onclick: async () => {
+      try { await api('POST', 'sair', {}); } finally { sessao = null; telaLogin(); }
+    } }, 'Sair'));
 }
 
 async function mostrar(aba) {
@@ -182,9 +183,10 @@ async function mostrar(aba) {
   try {
     conteudo.replaceChildren(el('p', {}, 'Carregando…'));
     const telas = { inicio, aprovacoes, projetos, agentes, conversas, historico, copias, conta };
-    conteudo.replaceChildren(await telas[aba]());
+    const tela = await telas[aba]();
+    if (sessao) conteudo.replaceChildren(tela);
   } catch (e) {
-    conteudo.replaceChildren(el('p', { class: 'erro' }, e.message));
+    if (sessao) conteudo.replaceChildren(el('p', { class: 'erro' }, e.message));
   }
 }
 
@@ -197,7 +199,7 @@ async function inicio() {
     const r = d.restauracao_pendente;
     caixa.append(el('section', {}, el('h2', { class: 'erro' }, 'Restauração aguardando a sua confirmação'),
       el('pre', {}, JSON.stringify(r, null, 2)),
-      el('button', { class: 'principal', onclick: () => executar('confirmar_restauracao', {}, 'Confirmar restauração') }, 'Confirmar restauração com a senha')));
+      el('button', { class: 'principal', onclick: () => executar('confirmar_restauracao', {}, 'Confirmar restauração', null, r) }, 'Confirmar restauração')));
   }
   caixa.append(el('section', {}, el('h2', {}, 'Desde a sua última visita'),
     el('p', {}, `Última visita: ${quando(d.visita_anterior)} · Tentativas recusadas desde então: ${d.desde_a_ultima_visita.tentativas_recusadas}`),
@@ -234,10 +236,10 @@ async function aprovacoes() {
         el('p', { class: 'mudo' }, `Impressão digital do texto: ${t.hash_conteudo}`),
         motivo,
         el('div', { class: 'botoes' },
-          el('button', { class: 'principal', onclick: () => executar('decidir_tarefa', { tarefa: t.id, decisao: 'aprovar' }, 'Aprovar tarefa') }, 'Aprovar'),
+          el('button', { class: 'principal', onclick: () => executar('decidir_tarefa', { tarefa: t.id, decisao: 'aprovar' }, 'Aprovar tarefa', null, t) }, 'Aprovar'),
           el('button', { class: 'perigo', onclick: () => {
             if (!motivo.value.trim()) { alert('Escreva o motivo da recusa.'); return; }
-            executar('decidir_tarefa', { tarefa: t.id, decisao: 'recusar', motivo: motivo.value }, 'Recusar tarefa');
+            executar('decidir_tarefa', { tarefa: t.id, decisao: 'recusar', motivo: motivo.value }, 'Recusar tarefa', null, t);
           } }, 'Recusar')));
     }));
 }
@@ -359,10 +361,10 @@ async function historico() {
   const [h, c] = await Promise.all([api('GET', 'historico'), api('GET', 'corrente')]);
   return el('div', {},
     el('section', {}, el('h1', {}, 'Histórico (só acréscimo)'),
-      el('p', { class: c.ok ? 'ok' : 'erro' }, c.ok ? `Corrente íntegra: ${c.total} eventos; ponta ${c.ponta.seq}:${c.ponta.hash.slice(0, 16)}…` : `Corrente QUEBRADA no evento ${c.quebraEm} (${c.motivo}).`),
+      el('p', { class: c.ok ? 'ok' : 'erro' }, c.ok ? `Corrente íntegra: ${c.total} eventos; ponta ${c.ponta.seq}:${c.ponta.hash.slice(0, 16)}…` : `Corrente QUEBRADA no evento ${c.quebraEm} (${c.motivo}).${c.hashEncontrado ? ` Impressão digital encontrada: ${c.hashEncontrado}` : ''}`),
       el('div', { class: 'botoes' },
         el('button', { onclick: () => executar('verificar_corrente', {}, 'Verificar corrente', (r) => alert(r.ok ? 'Corrente íntegra.' : `Quebrada no evento ${r.quebraEm}.`)) }, 'Verificar e registrar'),
-        c.ok ? null : el('button', { class: 'perigo', onclick: () => executar('reancorar_corrente', {}, 'Aceitar a quebra e reancorar') }, 'Aceitar a quebra e reancorar (ou restaure uma cópia)'))),
+        c.ok ? null : el('button', { class: 'perigo', onclick: () => executar('reancorar_corrente', {}, 'Aceitar a quebra e reancorar', null, c) }, 'Aceitar a quebra e reancorar (ou restaure uma cópia)'))),
     el('section', {}, el('table', {}, el('tr', {}, ['Seq', 'Quando', 'Quem', 'Projeto', 'Ação', 'Resultado', 'Detalhe'].map((t) => el('th', {}, t))),
       h.eventos.map((e) => el('tr', {}, el('td', {}, e.seq), el('td', {}, quando(e.criado_em)), el('td', {}, `${e.ator_tipo}${e.ator_id ? ' ' + e.ator_id : ''}`),
         el('td', {}, e.projeto_id ?? '—'), el('td', {}, `${e.acao}${e.seguranca ? ' 🔒' : ''}`), el('td', {}, e.resultado), el('td', {}, el('code', {}, e.detalhe)))))));
@@ -408,19 +410,21 @@ function mostrarChavePapel(r) {
 async function conta() {
   const erro = el('p', { class: 'erro' });
   return el('section', {}, el('h1', {}, 'Trocar a senha'),
-    el('p', { class: 'mudo' }, 'Você vai assinar a troca com a senha ATUAL. Todas as sessões serão encerradas.'),
+    el('p', { class: 'mudo' }, 'A senha atual não é pedida: vale a sessão aberta. Depois da troca, você entra de novo com a senha nova.'),
     senhaInput('troca-nova', `Senha nova (mínimo ${TAMANHO_MINIMO_SENHA} caracteres)`), senhaInput('troca-nova-2', 'Repita a senha nova'), erro,
-    el('button', { class: 'principal', onclick: async () => {
+    el('button', { class: 'principal', onclick: () => {
       erro.textContent = '';
-      const s1 = $('troca-nova').value, s2 = $('troca-nova-2').value;
+      const campos = [$('troca-nova'), $('troca-nova-2')];
+      const [s1, s2] = campos.map((c) => c.value);
       if (s1 !== s2) { erro.textContent = 'As senhas não conferem.'; return; }
       if (s1.length < TAMANHO_MINIMO_SENHA) { erro.textContent = `Mínimo de ${TAMANHO_MINIMO_SENHA} caracteres.`; return; }
-      try {
+      // Os campos só são limpos quando a troca começa de fato: se outra ação estiver em andamento, nada se perde.
+      executar('trocar_senha', async () => {
         const sal = novoSal();
         const { publica } = await derivarChaves(s1, sal, 600000);
-        $('troca-nova').value = ''; $('troca-nova-2').value = '';
-        await executar('trocar_senha', { chave_publica: publica, sal, iteracoes: 600000 }, 'Trocar a senha (assine com a senha ATUAL)', (r) => { alert(r.aviso); iniciar(); });
-      } catch (e) { erro.textContent = e.message; }
+        for (const c of campos) c.value = '';
+        return { chave_publica: publica, sal, iteracoes: 600000 };
+      }, 'Trocar a senha', (r) => { sessao = null; telaLogin(r.aviso); });
     } }, 'Trocar a senha'));
 }
 

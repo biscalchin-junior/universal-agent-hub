@@ -47,8 +47,105 @@ export async function assinar(privada, texto) {
   return paraB64url(new Uint8Array(assinatura));
 }
 
-/** Atalho: deriva e assina numa só chamada (a chave some da memória ao fim). */
-export async function assinarComSenha(senha, sal, iteracoes, texto) {
-  const { privada } = await derivarChaves(senha, sal, iteracoes);
-  return assinar(privada, texto);
+/**
+ * Chave temporária da sessão (P-6 revista): sorteada no login, não exportável e só na memória da aba.
+ * A senha assina a parte pública; depois é esta chave que assina cada ação.
+ */
+export async function criarChaveDaSessao() {
+  const par = await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']);
+  const publica = await crypto.subtle.exportKey('raw', par.publicKey);
+  return { privada: par.privateKey, publica: paraB64url(new Uint8Array(publica)) };
+}
+
+const FORMATO_DO_LOGIN = [
+  /^UAH-ASSINATURA-1$/, /^tipo: login$/, /^desafio: \S+$/, /^emitido: \S+$/, /^validade: \S+$/, /^chave_sessao: \S+$/, /^sessao_ate: \S+$/,
+];
+
+/**
+ * A senha só assina o texto de login, no formato exato e com a chave criada nesta aba. Assim, um programa que se
+ * passe pelo hub não consegue embutir uma aprovação no que a senha assina.
+ */
+export function ehDesafioDeLogin(texto, chavePublica) {
+  const linhas = String(texto).split('\n');
+  return linhas.length === FORMATO_DO_LOGIN.length && FORMATO_DO_LOGIN.every((f, i) => f.test(linhas[i]))
+    && linhas[5] === `chave_sessao: ${chavePublica}`;
+}
+
+/** Igual ao jsonCanonico do hub (src/util.ts): a mesma informação gera sempre os mesmos bytes. */
+function jsonCanonico(valor) {
+  const ordenar = (v) => {
+    if (Array.isArray(v)) return v.map(ordenar);
+    if (!v || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, ordenar(v[k])]));
+  };
+  return JSON.stringify(ordenar(valor));
+}
+
+/** Impressão digital do texto que está na tela, calculada aqui: a informada pelo hub não basta. */
+async function impressaoDaTarefa(t) {
+  const texto = jsonCanonico({ projeto: t.projeto_id, de: t.de_agente, para: t.para_agente, titulo: t.titulo, descricao: t.descricao });
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * O que o texto da ação tem de dizer, calculado só com o que o dono digitou (e) e com o que a tela mostrou (naTela:
+ * a tarefa, a restauração ou a corrente). Acompanha o dadosDaAcao do hub (src/dominio/acoes.ts).
+ */
+export async function dadosEsperados(acao, e, naTela) {
+  switch (acao) {
+    case 'decidir_tarefa':
+      return {
+        tarefa: naTela.id, projeto: naTela.projeto_id, de: naTela.de_agente, para: naTela.para_agente, titulo: naTela.titulo,
+        hash_conteudo: await impressaoDaTarefa(naTela), decisao: e.decisao,
+        motivo: e.decisao === 'recusar' ? e.motivo.trim().slice(0, 500) : '',
+      };
+    case 'criar_projeto': return { id: e.id, nome: e.nome.trim() };
+    case 'arquivar_projeto': return { id: e.id };
+    case 'criar_agente': return { id: e.id, nome: e.nome.trim(), tipo_cliente: e.tipo_cliente };
+    case 'trocar_token': return { agente: e.agente };
+    case 'revogar_token': return { token: e.token, motivo: e.motivo.trim() };
+    case 'revogar_agente':
+    case 'arquivar_agente': return { agente: e.agente, motivo: e.motivo.trim() };
+    case 'definir_acesso':
+      return {
+        agente: e.agente, projeto: e.projeto, ler: e.ler === true, enviar_mensagem: e.enviar_mensagem === true,
+        pedir_tarefa: e.pedir_tarefa === true, executar_tarefa: e.executar_tarefa === true, ativo: e.ativo === true,
+      };
+    case 'marcar_alerta_visto': return { alerta: e.alerta };
+    case 'trocar_senha': return { chave_publica: e.chave_publica, sal: e.sal, iteracoes: e.iteracoes };
+    case 'gerar_chave_copias':
+    case 'copia_agora':
+    case 'ensaio_restauracao':
+    case 'verificar_corrente': return {};
+    case 'reancorar_corrente': return { seq_quebra: naTela.quebraEm, hash_encontrado: naTela.hashEncontrado, motivo: naTela.motivo };
+    case 'confirmar_restauracao':
+      return { numero: naTela.numero, ponta: naTela.ponta, ponta_quarentena: naTela.ponta_quarentena, computador_novo: naTela.computador_novo };
+    default: throw new Error(`Ação desconhecida: ${acao}`);
+  }
+}
+
+const FORMATO_DA_ACAO = [
+  /^UAH-ASSINATURA-1$/, /^tipo: acao$/, /^desafio: \S+$/, /^emitido: \S+$/, /^validade: \S+$/, /^sessao: \S+$/,
+  /^ponta: \d+:[0-9a-f]{64}$/, /^acao: \S+$/, /^dados: .+$/,
+];
+
+/** O texto é da ação clicada, desta aba (id da sessão) e com exatamente os dados esperados? */
+export function ehDesafioDeAcao(texto, { desafio, sessao, acao, dados }) {
+  const linhas = String(texto).split('\n');
+  return linhas.length === FORMATO_DA_ACAO.length && FORMATO_DA_ACAO.every((f, i) => f.test(linhas[i]))
+    && linhas[2] === `desafio: ${desafio}` && linhas[5] === `sessao: ${sessao}` && linhas[7] === `acao: ${acao}`
+    && linhas[8] === `dados: ${jsonCanonico(dados)}`;
+}
+
+/**
+ * Única forma de a aba assinar uma ação: confere o texto antes. Assim, uma tarefa trocada entre a leitura e o clique,
+ * ou um programa que responda no lugar do hub, não consegue a assinatura de algo que o dono não viu.
+ */
+export async function assinarAcao(sessao, preparado, acao, entrada, naTela) {
+  const dados = await dadosEsperados(acao, entrada, naTela);
+  if (!ehDesafioDeAcao(preparado.texto, { desafio: preparado.desafio, sessao: sessao.id, acao, dados })) {
+    throw new Error('o texto a assinar não corresponde ao que está na tela. Nada foi assinado nem executado. Abra esta tela de novo e confira antes de repetir.');
+  }
+  return assinar(sessao.privada, preparado.texto);
 }

@@ -138,7 +138,7 @@ test('S3: restauração com contagens iguais, quarentena, somente leitura até a
     // Depois da cópia: mais dados, e uma cópia posterior (vai para a quarentena da pasta de entrega).
     await chatgpt().chamar('uah_enviar_mensagem', { projeto: 'proj-a', para: 'claude', tipo: 'aviso', conteudo: 'mensagem posterior' });
     amb.relogio.t += 61 * MIN; // em outra hora: a retenção guarda uma cópia por hora
-    await dono.entrar(); // a sessão ociosa venceu (15 min)
+    await dono.entrar(); // a sessão ociosa venceu (30 min)
     const posterior = await dono.acao('copia_agora');
     assert.equal(posterior.json.ok, true, posterior.texto);
     await amb.fechar(false);
