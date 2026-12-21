@@ -82,7 +82,8 @@ docs/             fila, pendências, histórico, o que já existe, lições
 .local/           reservas entre sessões (fora do git)
 ```
 
-Onde fica cada coisa, com atalhos de busca: skill `mapa-do-codigo` (crie quando o projeto crescer).
+Onde fica cada coisa, com atalhos de busca: `.claude/skills/mapa-do-codigo/SKILL.md` (no
+Claude Code, `/mapa-do-codigo`). Mudou de lugar, criou ou removeu arquivo do código? Atualize o mapa no mesmo commit.
 
 ## Instruções por ferramenta
 
