@@ -13,7 +13,8 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   Depois disso, a revisão do código (`/code-review`) achou quatro pontos, corrigidos no mesmo dia e com testes
   (`docs/historico-de-mudancas.md`), e conferidos pelo usuário no navegador (inclusive a troca de senha). **F-17 feita.**
   No mesmo dia, **F-16 feita** (versão 0.2.0 no painel, Novidades e passo a passo de atualização no `README.md`).
-  F-04, F-16 e F-17 commitadas e enviadas ao GitHub (último commit da F-16: `33d8111`). Próximo da fila: F-10.
+  F-04, F-16 e F-17 commitadas e enviadas ao GitHub (último commit da F-16: `33d8111`). Próximo da fila: F-21 (aceite automático de tarefas, furou a
+  fila por decisão do usuário), depois F-10.
 - **Antes (18/12/2026):** v1 do hub implementada a pedido expresso do usuário ("Missão: entregar o Universal Agent Hub
   funcional"): `src/`, `test/`, `scripts/`, `docs/operacao.md`. Claude Code real validado contra um hub fictício.
 - **Atualização (20/12/2026):** ChatGPT Desktop conferido no hub da v1 (11 ferramentas, mensagem gravada e vista
@@ -24,7 +25,8 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   foram corrigidos no mesmo dia (commit `7ddc2b9`). O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
 - **Fila arrumada (20/12/2026):** F-07 e F-15 feitos; F-11 pausado (para a F-04 andar). Aprovação formal da F-04
   retomada ponto a ponto a pedido do usuário; decisões gravadas em `docs/seguranca-v1.md`.
-- **O que falta:** (1) `/escopo` da F-10 (destino das cópias), decisão do usuário; (2) usuário confere o aviso
+- **O que falta:** (1) `/escopo` da F-21 (aceite automático de tarefas), que furou a fila por decisão do usuário;
+  depois, `/escopo` da F-10 (destino das cópias), decisão do usuário; (2) usuário confere o aviso
   amarelo da F-12 (trocar o agente não apaga as caixinhas sem aviso); (3) convidar o colega no GitHub quando o usuário
   souber o login dele (F-15, manual e repositório); (4) resolver os "Bloqueios para dados reais" abaixo.
 - **Não mexer:** não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço

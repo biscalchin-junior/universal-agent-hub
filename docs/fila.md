@@ -1,7 +1,7 @@
 # Fila de trabalho — Universal Agent Hub (UAH)
 
 > **Legenda dos códigos**
-> - `F-01` a `F-20`: itens desta fila (título na coluna "Item" da tabela abaixo).
+> - `F-01` a `F-21`: itens desta fila (título na coluna "Item" da tabela abaixo).
 > - `P-1` a `P-15` (pontos de aprovação) e `DS1` a `DS7` (decisões de segurança): `docs/seguranca-v1.md`.
 > - risco R0 (Leitura e Diagnóstico) · risco R1 (Visual ou Documental Simples) · risco R2 (Funcionalidades e
 >   Integrações Comuns) · risco R3 (Auth, Dados Sensíveis, Pagamentos e Regras Críticas) · risco R4 (Produção,
@@ -56,6 +56,7 @@
 | F-16 | Atualização previsível para quem testa | Quem baixou o hub do GitHub precisa saber que saiu versão nova e atualizar sem perder dados: número de versão no painel; seção "Novidades" no `README.md` dizendo o que mudou e se a atualização pede algo a mais. | R1 | intermediário | feito | 2026-12-20 | Pedido do usuário em 2026-12-20 ("A gente tem essa previsibilidade de reinstalação?" e "sim, coloca no fim da fila"). Escopo aprovado em 2026-12-21 (`docs/escopo-f16-versao-e-novidades.md`), que tirou daqui a atualização automática do banco (agora F-20) e baixou o risco para R1. **Feito em 2026-12-21:** versão 0.2.0 no painel e no terminal, número num lugar só (`src/versao.ts`) e "Novidades" no `README.md`. |
 | F-09 | Porta do hub e senha na memória | Conferir no Windows se outro programa consegue ocupar a porta do hub (3070) com ele ligado, e como impedir que segredos saiam num despejo de memória do processo. Só o que sobrou da "viabilidade criptográfica" original. | R3 | mais capaz | aberto | 2026-12-21 | Criado pela aprovação da P-5 em versão reduzida (`docs/seguranca-v1.md`, penúltima seção). Começa por `/escopo`. |
 | F-17 | Senha só no login e limites novos | Implementar a P-6 revista (chave de sessão que assina cada ação) e os valores da P-8: 30 minutos parada, 8 horas no máximo, 120 chamadas por minuto, 30 tarefas por hora, mensagem de 64 KB. | R3 | mais capaz | feito | 2026-12-21 | Escopo aprovado em 2026-12-21: `docs/escopo-f17-senha-so-no-login.md`. **Implementada em 2026-12-21**, com `npm run verificar` verde. **Conferida pelo usuário no navegador em 2026-12-21.** A revisão do código (`/code-review`) achou quatro pontos, corrigidos no mesmo dia. **Feito em 2026-12-21:** correções conferidas pelo usuário no navegador (criar projeto com clique duplo, aprovar, recusar com e sem motivo, trocar a senha). |
+| F-21 | Aceite automático de tarefas | Opção de uma tarefa entre agentes ficar executável sem o clique do dono, hoje proibido pela regra "toda tarefa entre agentes pede aprovação humana" (`docs/escopo-v1.md`, risco 4, que já previa rever a regra num escopo futuro). Opções a escopar: só mensagens para trocas leves (sem código novo); aceite ligado por projeto, só entre dois agentes escolhidos, com limite por hora e revisão depois no Início; ou classificar o pedido (leitura e análise passam sozinhas, alteração continua pedindo aprovação). | R3 | mais capaz | aberto | 2026-12-21 | Pedido do usuário em 2026-12-21 ("se tem como colocarmos opção de aceite automático"). **Fura a fila** por decisão do usuário ("registra como F-21 furando a fila"): vem antes da F-10. Mexe na aprovação humana e na defesa contra injeção de instrução entre agentes (DS3). Começa por `/escopo`. |
 | F-10 | Destino das cópias | Escolher para onde vão as cópias cifradas fora do notebook (nuvem, disco externo ou outro) e apontar `pastaEntregaCopias` para lá. | R3 | mais capaz | aberto | 2026-12-21 | **Bloqueia o uso com dados reais.** Criado pela aprovação da P-15. Quem decide o destino é o usuário. Começa por `/escopo`. |
 | F-18 | Banco antigo só para leitura depois da restauração | Ao restaurar uma cópia, o banco antigo vai para a pasta `quarentena`, mas ainda pode ser alterado. Deixar os arquivos só para leitura, com teste. | R3 | intermediário | aberto | 2026-12-21 | Criado pela aprovação da P-11 (`src/copias/restauracao.ts`). Começa por `/escopo`. |
 | F-19 | Conferir a lista de testes de segurança | Comparar, item por item, a lista de testes obrigatórios da P-14 com os testes que existem em `test/` e escrever os que faltarem. | R3 | mais capaz | aberto | 2026-12-21 | Criado pela aprovação da P-14. A lista está em `docs/seguranca-v1.md` ("Consolidação da F-04", "Revisão técnica final" e seções seguintes). Começa por `/escopo`. |
@@ -63,4 +64,6 @@
 
 ## Furos de fila
 
-(nenhum até agora)
+| Data | Item | Passou na frente de | Motivo |
+|---|---|---|---|
+| 2026-12-21 | F-21 (Aceite automático de tarefas) | F-10 (Destino das cópias) | Decisão expressa do usuário ("registra como F-21 furando a fila"), fora dos casos (a) a (d) da regra 3: ele já sente o peso de aprovar cada tarefa. A F-10 continua sendo a próxima depois dela. |
