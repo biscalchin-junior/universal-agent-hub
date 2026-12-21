@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-08`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-16`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,17 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-20: fila arrumada para a aprovação da F-04
+- **Pedido:** "arruma a fila e começa a aprovação da F-04".
+- **Antes:** três itens `andando` ao mesmo tempo (F-04, F-11, F-15); F-07 `aberto` apesar de resolvido na F-11;
+  F-05 e F-06 sem registro do que a v1 já usa.
+- **Depois:** F-04 é o único `andando`; F-07 e F-15 `feito`; F-11 `pausado` nos bloqueios para dados reais;
+  F-05 e F-06 continuam `aberto`, com a situação provisória anotada; F-09 e F-10 reservados para quando a F-04
+  for aprovada.
+- **Onde:** `docs/fila.md`, `docs/PENDENCIAS.md`.
+- **Atenção:** nenhuma regra do hub mudou; só a fila. No mesmo dia entrou no fim da fila a F-16 (atualização
+  previsível para quem testa), a pedido do usuário.
 
 ## 2026-12-20: manual de uso e repositório público no GitHub (F-15)
 

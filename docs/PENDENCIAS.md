@@ -19,7 +19,9 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   corrente íntegra. Base de teste em `.local/dados-dev` (projeto `teste-chatgpt`, agentes `chatgpt-desktop` e
   `claude-code`; tokens nas variáveis `UAH_TOKEN_CHATGPT` e `UAH_TOKEN_CLAUDE`). Os três achados (F-12 a F-14)
   foram corrigidos no mesmo dia (commit `7ddc2b9`). O cadastro `uah-s1-teste` foi apagado do ChatGPT Desktop pelo usuário.
-- **O que falta:** usuário confere o aviso amarelo da F-12 no painel; convidar o colega no GitHub quando o
+- **Fila arrumada (20/12/2026):** F-07 e F-15 feitos; F-11 pausado (para a F-04 andar). Aprovação formal da F-04
+  retomada ponto a ponto a pedido do usuário; decisões gravadas em `docs/seguranca-v1.md`.
+- **O que falta:** terminar a aprovação da F-04 (P-2 a P-15, menos P-6 e P-9 já aprovados); usuário confere o aviso amarelo da F-12 no painel; convidar o colega no GitHub quando o
   usuário souber o login dele (F-15); resolver os "Bloqueios para dados reais" abaixo.
 - **Não mexer:** não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço
   do Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar
@@ -62,6 +64,8 @@ linha no fim de `docs/fila.md`. Anote a data e a frase dele.
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-20 | F-15 (manual de uso no `README.md` e repositório público no GitHub) | `bfff3b6` |
+| 2026-12-20 | F-07 (comandos de qualidade e testes): resolvido dentro da F-11 (`npm run verificar`) | `329b3bc` |
 | 2026-12-20 | F-12, F-13, F-14 (aviso no painel, dica de próxima ação, "conferida" só onde vale) | `7ddc2b9` |
 | 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`; testes do S1 em `docs/plano-s1.md` | `bc22fae` (`git log --grep "F-03"`) |
 | 2026-12-16 | F-02 (Escopo da primeira versão do UAH): escopo aprovado por escrito, em `docs/escopo-v1.md` | `git log --grep "F-02"` |

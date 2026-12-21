@@ -2,7 +2,8 @@
 
 Data: 17/12/2026 · Status: **consolidado, aguardando aprovação formal** (DS1 a DS7 aprovadas uma a uma pelo usuário;
 destino da cópia pendente; pontos P-1 a P-15 na forma da seção "Revisão técnica final", aguardando decisão; duas
-contas Windows na v1, P-6, P-9 e P-1 aprovadas em 18/12/2026, ver as quatro últimas seções) · Risco: R3 · Base: `docs/arquitetura-v1.md` seção 0 (aprovada) e `docs/escopo-v1.md` (aprovado).
+contas Windows na v1, P-6, P-9 e P-1 aprovadas em 18/12/2026; P-7 e P-10 aprovadas e P-6 revista decidida em
+20/12/2026, ver as seis últimas seções) · Risco: R3 · Base: `docs/arquitetura-v1.md` seção 0 (aprovada) e `docs/escopo-v1.md` (aprovado).
 **Nenhuma implementação autorizada** até a aprovação formal da F-04.
 
 > **Legenda dos códigos**
@@ -1328,3 +1329,65 @@ de qualquer uso real do hub.
   Ed25519 foi visto só por leitura no Node v24.15.0 deste notebook (seção "Revisão técnica final").
 - **Testes obrigatórios:** os da seção "P-1 revisto" e de "Testes novos desta revisão" (P-1), **nenhum executado**.
 - **Nada executado:** nenhuma chave gerada, nenhuma implementação, teste ou mudança de configuração.
+
+## P-7 e P-10 — Borda do painel e prefixos reconhecíveis: aprovadas em 20/12/2026
+
+> Registro de decisão do usuário, na retomada da aprovação formal da F-04 (bloco 1). **Não altera** DS1 a DS7, F-02
+> nem F-03. Não aprova os demais pontos P nem a F-04 como um todo.
+
+- **Decisão do usuário (palavras dele):** "p-7 aprovar" e "1-10 aprovar" (lido como P-10, o ponto apresentado no
+  bloco).
+- **P-7 aprovada:** o painel aceita só `Host` exato `127.0.0.1:<porta>` e `Origin` exato `http://127.0.0.1:<porta>`
+  (endereço da P-9, no lugar do `https://localhost` da tabela de recomendações); cookie `HttpOnly` e
+  `SameSite=Strict`; cada pedido de mudança leva o desafio assinado do P-6.
+- **P-10 aprovada:** códigos secretos com começo fixo (`UAHRC-` recuperação, `UAHAC-` acesso, `UAHBK-` chave de papel
+  das cópias), procurados pela varredura de segredos antes de cada commit (DS5).
+- **Situação no código (v1, 18/12/2026):** as duas já existem: `src/http/painel.ts` (Host, Origin, cookie),
+  `src/http/borda.ts` (CSP), `src/dominio/dono.ts` e `src/copias/cifra.ts` (prefixos), `scripts/buscar-segredos.ts`
+  (varredura). Testes em `test/painel.test.ts`, `test/autenticacao.test.ts` e `test/copias.test.ts`.
+- **Pedidos do usuário no mesmo bloco, ainda sem decisão gravada:** rever a P-6 para "logar no painel uma única vez e
+  todas as movimentações valerem por esse login" (decidida em 20/12/2026, seção seguinte); P-8 com cotas e tempos
+  maiores; P-12 com "criar alertas depois".
+
+## P-6 revista — Senha só no login e chave de sessão para todas as ações: decidida em 20/12/2026
+
+> Registro de decisão do usuário. **Substitui** a regra 1 e a regra 3 da "P-6 — Assinatura em toda ação que altera o
+> estado" (18/12/2026), que fica como histórico. Não altera DS1 a DS7, F-02 nem F-03. Não aprova os demais pontos P
+> nem a F-04 como um todo. **Situação formal:** decidida pelo usuário ("quero por a senha uma vez só para logar e não
+> mais" e, ao pedido de gravação, "sim prossiga"); a palavra "aprovo" ainda não foi escrita para este ponto e fica
+> para a aprovação formal da F-04 (P-15).
+
+- **Pedido do usuário:** "logar no painel uma única vez e todas as movimentações valerem por esse login".
+- **Decisão (alternativa B, sem exceções):**
+  1. O dono digita a senha **só no login** (e para definir ou trocar a senha, onde digita a nova).
+  2. No login, o navegador cria um **par de chaves temporário da sessão**, só na memória da aba (chave não exportável,
+     nunca gravada em disco nem no armazenamento do navegador). A senha assina a chave pública dessa sessão; o hub a
+     registra presa à sessão.
+  3. **Toda ação que altera o estado continua com assinatura própria**, agora feita pela chave da sessão, presa ao
+     conteúdo exato da ação e com desafio de uso único (regras 2, 4 e 5 da P-6 de 18/12 continuam valendo). Cada ação
+     aceita gera evento na corrente da DS6, que indica que foi assinada pela chave da sessão.
+  4. **Sem exceções:** nenhuma ação pede a senha de novo, nem trocar a senha, restaurar, reancorar a corrente, mudar
+     limites, gerar a chave de papel ou o código de acesso.
+  5. A chave da sessão morre quando o dono sai, fecha ou recarrega a aba (F5 pede a senha de novo), quando a sessão
+     fica parada além do tempo ou chega ao tempo máximo (P-8). Sessão encerrada no hub torna a chave inútil.
+- **Alternativas avaliadas e não adotadas:** A (manter a senha em toda ação, com aprovação em lote); C (guardar na aba
+  a chave da própria senha: o hub não distingue a assinatura da sessão da assinatura da senha); D (o cookie libera
+  mudanças por alguns minutos: reabre a lacuna L-1, já recusada em 18/12/2026); lista de ações graves que ainda
+  pediriam a senha (recusada pelo usuário: "não mais"); guardar a chave no navegador para sobreviver ao F5 (fica em
+  disco, onde um processo da conta do usuário procura).
+- **O que continua protegido:** quem copiar só o cookie do painel continua sem alterar nada (lacuna L-1 segue
+  fechada). Restaurar continua exigindo a chave de papel (P-1). Trocar a senha encerra as outras sessões e os códigos
+  de recuperação continuam valendo.
+- **Risco aceito pelo usuário:** com a aba aberta, quem estiver no teclado ou um código rodando na página (extensão,
+  falha de script) faz **qualquer** ação, inclusive trocar a senha (o dono recupera com os códigos no papel) e iniciar
+  uma restauração (ainda barrada pela chave de papel). Atenuações: tempo de sessão parada (P-8), perfil do navegador
+  só para o painel sem extensões (bloqueio para dados reais nº 5), política de conteúdo da página (`src/http/borda.ts`)
+  e as últimas decisões mostradas ao entrar (DS3 regra 12).
+- **Situação no código (v1, 18/12/2026):** **ainda não implementada.** Hoje o painel pede a senha a cada ação
+  (`src/painel/app.js`, função de executar ação) e o hub confere a assinatura com a chave da senha
+  (`src/dominio/dono.ts`, `conferirDesafio`). A mudança é um item R3 próprio (login, sessões e painel), com testes.
+- **Testes obrigatórios da implementação (somam-se ao P-14, nenhum executado agora):** ação assinada pela chave de uma
+  sessão encerrada, vencida ou de outra sessão é recusada; chave de sessão sem a assinatura da senha no login é
+  recusada; desafio reaproveitado continua recusado; cookie sem a chave da sessão não altera nada; trocar a senha
+  encerra as demais sessões e invalida as chaves delas; cada ação aceita gera evento com a origem "chave da sessão".
+- **Nada executado:** nenhuma implementação, teste ou mudança de configuração.
