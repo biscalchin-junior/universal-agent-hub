@@ -24,6 +24,14 @@ Modelo:
 
 ---
 
+## 2026-12-21: passo a passo para atualizar (F-16)
+- **Pedido:** "adiciona essas orientações no readme e no manual" (as instruções de atualização mandadas ao colega).
+- **Antes:** o `README.md` dizia numa frase só como atualizar; `docs/operacao.md` não falava de atualização.
+- **Depois:** `README.md` seção 13 com seis passos e o sinal de sucesso de cada um; `docs/operacao.md` com a seção
+  "9. Atualizar para uma versão nova", que diz também o que a atualização ainda não faz sozinha (F-20).
+- **Onde:** `README.md`, `docs/operacao.md`.
+- **Atenção:** só documentação; a versão continua 0.2.0.
+
 ## 2026-12-21: versão no painel e Novidades no README (F-16)
 - **Pedido:** "aplique a 3" (mostrar a versão do hub no painel); escopo aprovado com "1 aceito aprovo" a "5 aceito
   aprovo" e "agora faça preciso disso agora mesmo e publicar no final".

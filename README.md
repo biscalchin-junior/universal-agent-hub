@@ -274,9 +274,18 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 - **Saber se há versão nova:** a sua versão aparece no topo do painel (ex.: `v0.2.0`) e na primeira linha do
   terminal ao ligar. Compare com a primeira entrada das [Novidades](#novidades) no GitHub. O hub não usa a internet,
   então ele não avisa sozinho.
-- **Atualizar:** leia nas [Novidades](#novidades) se a versão nova pede algo a mais. Com o hub desligado, na pasta do
-  hub, rode `git pull`, depois `npm ci --ignore-scripts` e `npm run verificar`, e ligue de novo. Os seus dados em
-  `.local/` continuam.
+- **Atualizar:** antes, leia nas [Novidades](#novidades) se a versão nova pede algo a mais. Depois, no terminal, na
+  pasta do hub:
+  1. Desligue o hub com **Ctrl+C** no terminal onde ele roda.
+  2. Rode `git pull`. Deve terminar sem a palavra "error" nem "conflict".
+  3. Rode `npm ci --ignore-scripts`.
+  4. Rode `npm run verificar`. No fim deve aparecer `fail 0` e "Nenhum segredo encontrado".
+  5. Ligue de novo com `npm start`. A primeira linha deve começar com a versão nova (ex.: `UAH v0.2.0`).
+  6. Abra o painel e entre com a sua senha. Ela não muda, e a versão nova aparece no topo.
+
+  Os seus dados em `.local/` continuam: projetos, IAs, chaves, mensagens, tarefas e histórico. Os arquivos que você
+  ajustou na sua máquina (como o caminho em `.agents/hooks.json`) também. Se o `git pull` acusar conflito ou um
+  desses passos der erro, **não apague nada**: abra uma *issue* com o texto exato do erro (sem tokens nem senhas).
 - **Começar do zero** (apaga senha, projetos, agentes e histórico de teste): com o hub desligado, apague a pasta
   `.local/dados-dev` e refaça a partir da seção 4. As variáveis antigas deixam de valer.
 - **Retorno:** abra uma *issue* no GitHub do projeto contando o que fez, o que esperava e o que apareceu. Prints

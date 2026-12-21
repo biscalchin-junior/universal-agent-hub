@@ -7,8 +7,8 @@ este documento é a referência técnica.
 > **Legenda dos códigos**
 > - `DS1` (isolamento do hub numa conta própria do Windows), `DS5` (proteção das credenciais), `DS7` (cópias e
 >   restauração): decisões de segurança em `docs/seguranca-v1.md`.
-> - `F-05` (manifesto do projeto): item de `docs/fila.md`. `F-10` (destino das cópias): item proposto na
->   consolidação da F-04 (`docs/seguranca-v1.md`), ainda fora da fila.
+> - `F-05` (manifesto do projeto), `F-10` (destino das cópias) e `F-20` (atualização automática do banco): itens de
+>   `docs/fila.md`.
 > - `P-1` (formato das cópias e chave de papel): ponto aprovado da consolidação da F-04.
 
 ## 1. Instalar e conferir
@@ -189,3 +189,28 @@ O hub entra em somente leitura quando o histórico foi alterado ou apagado, quan
 ou depois de uma restauração. Os agentes recebem só "verifique o painel do hub". No painel, o Início mostra o
 motivo. Em **Histórico** você pode verificar a corrente e, se reconhecer a alteração, reancorá-la. Um
 evento apagado no meio do histórico só se resolve com restauração.
+
+## 9. Atualizar para uma versão nova
+
+A versão em uso aparece no topo do painel, na rota `estado` e na primeira linha do terminal (`UAH v0.2.0, ...`). O
+que mudou em cada versão, e o que a atualização pede a mais, está na seção "Novidades" do
+[`README.md`](../README.md#novidades). O hub não usa a internet, então não avisa sozinho que saiu versão nova.
+
+Com o hub desligado (Ctrl+C), na pasta do repositório:
+
+```powershell
+git pull                  # sem "error" nem "conflict"
+npm ci --ignore-scripts
+npm run verificar         # no fim: "fail 0" e "Nenhum segredo encontrado"
+npm start                 # a primeira linha mostra a versão nova
+```
+
+Depois, entre no painel com a mesma senha.
+
+- **Dados:** a pasta de dados (`.local/dados-dev`, ou `pastaDados` da configuração) não é tocada pelo `git pull`.
+  Tabela nova é criada ao ligar (`CREATE TABLE IF NOT EXISTS`). **Mudança em tabela que já existe ainda não é
+  aplicada sozinha** (item F-20 da fila): quando uma versão precisar disso, as Novidades dirão o que fazer.
+- **Voltar de versão** (`git checkout` de um commit antigo) não é suportado: aprovações feitas na versão nova podem
+  ficar sem validade na antiga.
+- **Arquivos ajustados na máquina** (`.agents/hooks.json` marcado com `git update-index --skip-worktree`) continuam;
+  se o `git pull` acusar conflito num deles, resolva antes de ligar e não apague a pasta de dados.
