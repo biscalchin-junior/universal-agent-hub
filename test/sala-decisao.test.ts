@@ -7,7 +7,7 @@ import { LINHA_CONFIRMA, LINHA_SOLUCAO } from '../src/dominio/conversa.ts';
 import { verificarCorrente } from '../src/dominio/auditoria.ts';
 import { entrarSomenteLeitura } from '../src/dominio/contexto.ts';
 import { continuarSala, criarSala, gravarFala, mudarEstado, obterSala, type Fala, type Sala } from '../src/dominio/salas.ts';
-import { lerSintese, SELO_ESCOPO, tamanhoMaximoDaSolucao, textoDaSolucao } from '../src/dominio/sintese.ts';
+import { lerSintese, SELO_ESCOPO, tamanhoMaximoDaSolucao, textoDaSolucao, travasCitadas } from '../src/dominio/sintese.ts';
 
 /** Resumo de sala anterior à F-37. */
 const RESUMO = JSON.stringify({
@@ -148,7 +148,8 @@ test('a aprovação da sala vale como escopo: o campo vem do hub, e outro agente
     const d = await ler(dono, id);
     assert.equal(d.proposta.vale_como_escopo, true);
     assert.ok(d.proposta.descricao.startsWith(`${SELO_ESCOPO}\n`));
-    assert.match(d.proposta.descricao, /não peça outro[\s\S]*docs\/escopo-ASSUNTO\.md[\s\S]*bloqueie a tarefa[\s\S]*commit, push/);
+    assert.match(d.proposta.descricao, /não peça outro[\s\S]*docs\/escopo-ASSUNTO\.md[\s\S]*bloqueie a tarefa[\s\S]*já está autorizado[\s\S]*Continuam pedindo[^\n]*commit, push, deploy, instalação, exclusão e qualquer trava ou configuração que a solução não cite/);
+    assert.deepEqual(d.proposta.travas_citadas, [], 'o texto fixo do hub não conta como citação');
     const t = (await aprovar(dono, id, d)).json.tarefa;
 
     // O ChatGPT copia o texto inteiro numa tarefa dele, e o dono aprova na aba Aprovações: executável, mas sem valer como escopo.
@@ -193,6 +194,22 @@ test('o Claude Code para no meio: o dono vê o motivo na sala e só então pode 
     assert.equal((await passo('retomar')).ok, false);
     assert.equal(verificarCorrente(amb.hub.ctx.banco).ok, true);
   } finally { await fim(); }
+});
+
+test('a tela avisa quando a solução cita trava ou configuração', async () => {
+  const { dono, fim } = await preparar('mudar `.agents/hooks/bloquear.sh` e o CLAUDE.md.');
+  try {
+    const d = await ler(dono, await criar(dono));
+    assert.deepEqual(d.proposta.travas_citadas, ['.agents/hooks/bloquear.sh', 'CLAUDE.md']);
+  } finally { await fim(); }
+
+  const casos: [string, string[]][] = [
+    ['Altere (.claude/settings.json), .codex\\hooks.json e "C:\\Users\\x\\.claude\\CLAUDE.md"!', ['.claude/settings.json', '.codex\\hooks.json', '\\Users\\x\\.claude\\CLAUDE.md']],
+    ['**AGENTS.md** e AGENTS.md; pasta .git/', ['AGENTS.md', '.git/']],
+    ['.github/workflows/ci.yml e .mcp.json', ['.github/workflows/ci.yml', '.mcp.json']],
+    ['src/claude.ts, docs/fila.md, .gitignore, package.json e os agentes', []],
+  ];
+  for (const [texto, esperado] of casos) assert.deepEqual(travasCitadas(texto), esperado, texto);
 });
 
 test('a maior solução aceita cabe na tarefa, com o texto fixo do hub', () => {

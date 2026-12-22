@@ -4,7 +4,7 @@ import { ErroUAH, MSG } from './erros.ts';
 import { agoraIso, type Contexto } from './contexto.ts';
 import { agentesDoProjeto, obterProjeto } from './projetos.ts';
 import { encerrarSala, falasDaSala, mudarEstado, obterSala, type Sala } from './salas.ts';
-import { lerSintese, posicoesFinais, textoDaSolucao, textoDaTarefa } from './sintese.ts';
+import { lerSintese, posicoesFinais, textoDaSolucao, textoDaTarefa, travasCitadas } from './sintese.ts';
 import { AGENTE_DA_SALA } from './agentes.ts';
 import { cancelarTarefaDaSala, criarTarefaAprovadaDaSala, hashDaTarefa, obterTarefa, type Assinado } from './tarefas.ts';
 
@@ -12,13 +12,15 @@ import { cancelarTarefaDaSala, criarTarefaAprovadaDaSala, hashDaTarefa, obterTar
  * O texto que o dono aprovaria agora: a última solução final dos modelos, que vale também como escopo, ou, em sala antiga, o
  * resumo, que não vale (ninguém o confirmou).
  */
-function planoDaSala(ctx: Contexto, sala: Sala): { descricao: string; vale_como_escopo: boolean } | null {
+function planoDaSala(ctx: Contexto, sala: Sala): { descricao: string; vale_como_escopo: boolean; travas_citadas: string[] } | null {
   const falas = falasDaSala(ctx, sala.id);
   const ultima = falas.filter((f) => f.tipo === 'sintese').at(-1);
   if (!ultima) return null;
-  if (ultima.autor !== 'sistema') return { descricao: textoDaSolucao(sala, ultima), vale_como_escopo: true };
+  if (ultima.autor !== 'sistema') {
+    return { descricao: textoDaSolucao(sala, ultima), vale_como_escopo: true, travas_citadas: travasCitadas(ultima.conteudo) };
+  }
   const resumo = lerSintese(ultima.conteudo, new Set(falas.map((f) => f.ordem)));
-  return resumo && { descricao: textoDaTarefa(sala, resumo, posicoesFinais(falas)), vale_como_escopo: false };
+  return resumo && { descricao: textoDaTarefa(sala, resumo, posicoesFinais(falas)), vale_como_escopo: false, travas_citadas: [] };
 }
 
 /** Quem pode receber a tarefa: Claude Code com "executar tarefa" NO PROJETO DA SALA (nunca em outro). */

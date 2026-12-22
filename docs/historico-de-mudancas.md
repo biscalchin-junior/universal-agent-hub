@@ -24,6 +24,17 @@ Modelo:
 
 ---
 
+## 2026-12-22: aprovar a solução autoriza também a trava que ela cita (F-37, Etapa 3), versão 0.7.1
+- **Pedido:** "olha como a sessão está andando e me perguntando no fim aqui sem aplicar o que de fato foi definido !", no
+  primeiro uso real (F-08); correção aprovada no chat.
+- **Antes:** o texto fixo da tarefa mandava pedir autorização para configuração e travas mesmo quando a solução aprovada as citava.
+- **Depois:** o que a solução manda alterar pelo nome já está autorizado. Commit, push, deploy, instalação, exclusão e trava ou
+  configuração não citada continuam pedindo. A tela lista os arquivos desse tipo citados na solução, antes do botão.
+- **Onde:** `COMO_TRABALHAR` e `travasCitadas` em `src/dominio/sintese.ts`, `src/dominio/decisao.ts`, `TRECHO_TAREFA` em
+  `src/vigia.ts`, `src/painel/app.js`, `AGENTS.md`, `CLAUDE.md` e manual.
+- **Atenção:** o aviso só reconhece nomes conhecidos, e aparece também quando o texto cita o arquivo para dizer "não mexer". Sala
+  que esperava decisão muda de texto ao atualizar.
+
 ## 2026-12-22: ganchos de senha do Codex e do Antigravity ampliados (F-08)
 - **Pedido:** "Quero resolver o item F-08 da fila"; escopo aprovado no painel (`docs/escopo-f08-gancho-de-senhas.md`).
 - **Antes:** os ganchos deixavam passar `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `*credentials*.json`,

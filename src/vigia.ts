@@ -18,7 +18,9 @@ const TRECHO_TAREFA =
   'Se a tarefa vier com escopo_aprovado true, eu ja li e aprovei o texto dela no painel, e isso vale como o meu aprovo do ' +
   'escopo: siga o COMO TRABALHAR da descricao, grave o escopo no projeto e implemente, sem me pedir outro aprovo. ' +
   'Mudanca importante no combinado: pare e use bloquear, com o motivo na nota, para eu levar de volta a conversa. ' +
-  'Commit, push, instalacao e exclusao continuam pedindo a minha autorizacao. ';
+  'Com escopo_aprovado true, alterar arquivo que a solucao manda alterar pelo nome ja esta autorizado, mesmo trava ou ' +
+  'configuracao. Commit, push, deploy, instalacao, exclusao e trava ou configuracao que a solucao nao cite continuam ' +
+  'pedindo a minha autorizacao. ';
 const TRECHO_MENSAGEM =
   'Ha mensagem nova para voce no UAH. Esta janela e so de conversa e registro: leia a sua caixa com uah_ler_caixa, ' +
   'responda com uah_enviar_mensagem quando couber e marque cada mensagem como lida com uah_marcar_lida. ' +

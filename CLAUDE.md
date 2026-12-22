@@ -68,7 +68,8 @@ Refatoração, módulo novo ou migração que não cabe numa sessão:
   **FIM** como `aberto`; em dúvida, pergunte "fura a fila ou vai para o fim?" (padrão: fim). Só fura: perda de
   dinheiro/dado, vazamento entre pessoas, produção fora do ar, prazo de terceiro.
 - Item `aberto` começa por `/escopo` (regra "escopo antes de codar") e vira `escopado`. **Só implemento
-  item `escopado`.** Bug óbvio, texto e estilo dispensam escopo (anote "dispensa" na Observação).
+  item `escopado`.** Bug óbvio, texto e estilo dispensam escopo (anote "dispensa" na Observação). Tarefa
+  do `uah` com `executavel: true` e `escopo_aprovado: true` já vem com o escopo aprovado (condições no `AGENTS.md`).
 - **Nenhum código do hub MCP** antes de o escopo da primeira versão (F-02) e a arquitetura (F-03) estarem
   aprovados por escrito pelo usuário.
 - Uma sessão por item, `/clear` entre elas. Ao fechar: `feito`, um commit só desse item com o ID no título e a

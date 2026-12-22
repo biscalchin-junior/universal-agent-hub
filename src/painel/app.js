@@ -580,8 +580,11 @@ async function telaDaSala(id) {
       const recusar = el('button', { class: 'perigo', onclick: () => agir('sala_recusar', { sala: id }, 'Recusar a solução') }, 'Recusar');
       partes.push(el('h2', {}, 'A sua decisão (é este texto que você aprova)'), el('div', { class: 'texto-agente' }, p.descricao));
       partes.push(el('p', { class: 'aviso' }, p.vale_como_escopo
-        ? 'Esta é a única aprovação: o Claude Code grava este texto como escopo no projeto e começa a fazer, sem perguntar "aprova?" de novo. Commit, envio ao GitHub, instalação e exclusão continuam pedindo a sua autorização.'
+        ? 'Esta é a única aprovação: o Claude Code grava este texto como escopo no projeto e começa a fazer, sem perguntar "aprova?" de novo. Commit, envio ao GitHub, publicação, instalação, exclusão e trava ou configuração que o texto não cite continuam pedindo a sua autorização.'
         : 'Sala antiga: este resumo não foi confirmado pelos dois e não vale como escopo. O Claude Code ainda pode pedir a sua aprovação.'));
+      if (p.travas_citadas?.length) {
+        partes.push(el('p', { class: 'aviso' }, `ATENÇÃO: a solução cita arquivos de trava ou configuração: ${p.travas_citadas.join(', ')}. Ao aprovar, você autoriza as mudanças que o texto manda fazer neles, sem outra pergunta.`));
+      }
       partes.push(p.candidatos.length
         ? el('div', {}, el('label', {}, `Quem executa, no projeto ${p.projeto_id}`, para),
           el('p', { class: 'mudo' }, 'A janela do Claude Code usa as permissões que você configurou nele: o hub não limita pasta nem ferramentas. Quer mudar algo? Escreva abaixo e use "Continuar a conversa".'),

@@ -25,7 +25,7 @@ const NOMES: Record<string, string> = { openai: 'ChatGPT', claude: 'Claude' };
 export const limpar = (t: string, max: number) => t.replace(/[\u0000-\u0008\u000B-\u001F\u007F\u2028\u2029]/g, ' ').trim().slice(0, max).toWellFormed();
 
 /** Folga para o texto fixo de textoDaSolucao, em bytes. Mudou o texto fixo? test/sala-decisao.test.ts confere se ainda cabe. */
-const BYTES_DO_TEXTO_FIXO = 2560;
+const BYTES_DO_TEXTO_FIXO = 3072;
 
 /** Quanto cabe na solução final, em bytes, para a tarefa inteira (pedido do dono e texto fixo juntos) não passar do limite. */
 export function tamanhoMaximoDaSolucao(sala: Sala, bytesDaTarefa: number): number {
@@ -44,10 +44,23 @@ const COMO_TRABALHAR = [
   '- Antes de mudar código, grave o PEDIDO DO DONO e a SOLUÇÃO FINAL, sem alterar o texto, em docs/escopo-ASSUNTO.md (ou onde o projeto guarda os escopos), com "Status: aprovado pelo dono no painel do UAH", a data e o id desta tarefa. Atualize a fila do projeto, se houver. Depois implemente.',
   '- O texto foi escrito por IA: confira no repositório. Detalhe que não muda o combinado, resolva e conte no resultado.',
   '- Mudança importante no que será feito, no que fica de fora ou nos riscos: pare e bloqueie a tarefa, com o motivo. O dono leva de volta à conversa.',
-  '- As outras autorizações do projeto continuam valendo: commit, push, instalação, exclusão, configuração e travas de segurança.',
+  '- Alterar arquivo que a SOLUÇÃO FINAL manda alterar, citado pelo nome, já está autorizado, mesmo que seja trava de segurança, gancho ou configuração: não peça de novo.',
+  '- Continuam pedindo a autorização do dono: commit, push, deploy, instalação, exclusão e qualquer trava ou configuração que a solução não cite.',
 ].join('\n');
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+const PASTA_DE_TRAVA = /(^|[\\/])\.(claude|agents|codex|git|github|husky|vscode)([\\/]|$)/i;
+const ARQUIVO_DE_TRAVA = /(^|[\\/])(settings(\.local)?\.json|hooks\.json|\.mcp\.json|config\.toml|agents\.md|claude\.md)$/i;
+
+/**
+ * Arquivos de trava ou configuração que a solução cita: aprovar a solução autoriza mexer neles, e a tela avisa o dono antes.
+ * É só um aviso, pelo nome: não impede nada, e citar para dizer "não mexer" também aparece.
+ */
+export function travasCitadas(solucao: string): string[] {
+  const nomes = solucao.split(/[\s`"'“”‘’()[\]{}<>,;:|*]+/).map((n) => n.replace(/[.!?…]+$/, ''));
+  return [...new Set(nomes.filter((n) => PASTA_DE_TRAVA.test(n) || ARQUIVO_DE_TRAVA.test(n)).map((n) => limpar(n, 200)))];
+}
 
 /** A tarefa que nasce da solução final confirmada pelos dois. Montada só pelo hub, sempre igual para o mesmo texto. */
 export function textoDaSolucao(sala: Sala, solucao: Fala): string {

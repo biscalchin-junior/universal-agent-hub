@@ -333,6 +333,11 @@ por dia, só uma em andamento por vez.
 a sala: o motivo aparece lá, e **"Levar de volta à conversa"** cancela a tarefa e deixa uma conversa nova já preenchida. O que
 ele já alterou nos arquivos não é desfeito.
 
+**O que a aprovação autoriza:** as mudanças que a solução manda fazer, inclusive em arquivo de trava ou configuração que ela
+cite pelo nome. Quando houver algum, a tela lista quais são: leia com atenção redobrada. Commit, envio ao GitHub, publicação,
+instalação, exclusão e trava ou configuração não citada continuam pedindo a sua autorização na janela do Claude Code. São
+orientações a ele, não um bloqueio do hub, e as confirmações do próprio Claude Code continuam aparecendo.
+
 - **Gasto:** cada fala gasta a cota das suas assinaturas. A cada 24 pedidos, a sala pausa e pergunta se você quer continuar.
 - Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Continuar a
   conversa"**.
@@ -398,6 +403,16 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.7.1 (22/12/2026)
+
+- **Menos perguntas repetidas:** arquivo de trava ou configuração que a solução aprovada na sala cita pelo nome já fica
+  autorizado, e o Claude Code é orientado a não pedir de novo. O que a solução não cita continua pedindo a sua autorização.
+- **Aviso antes de aprovar:** a tela lista os arquivos de trava ou configuração citados na solução.
+- **Travas de senha do Codex e do Antigravity:** protegem os mesmos tipos de arquivo que a do Claude Code, com limites
+  descritos neste manual. No Codex, confira se o gancho está confiado: sem isso, ele não protege.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5). Sala que já esperava a sua decisão
+  passa a mostrar o texto novo: leia antes de aprovar.
 
 ### 0.7.0 (22/12/2026)
 
@@ -487,8 +502,8 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
 atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
 
-1. **Ajustes da aprovação única** (F-37, terceira parte): acertar o manual e as regras depois do primeiro uso real. A conversa
-   livre (0.6.0) e a aprovação única (0.7.0) já estão prontas.
+1. **Retorno do Claude Code ao hub** (F-36): ver na própria sala o que ele perguntou e o texto final, em vez de só na janela
+   dele; depois, responder pelo painel.
 2. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.
@@ -503,9 +518,6 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
 11. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
 12. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-13. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
-    acabar ou parar no meio.
-
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.
 

@@ -290,7 +290,10 @@ executado sem o seu clique.
 projeto e implementar sem pedir outro "aprovo". O campo é calculado pelo hub e só sai em tarefa nascida de uma solução final
 confirmada, com a sua assinatura conferida; outro agente que copie o texto não o ganha. Resumo de sala anterior à F-37 também
 não. É uma orientação: o hub não controla o que o Claude Code faz, e regras do projeto que exijam aprovação no chat podem fazê-lo
-perguntar de novo. Commit, push, instalação e exclusão continuam pedindo autorização.
+perguntar de novo. Aprovar também autoriza alterar os arquivos de trava ou configuração que a solução manda alterar pelo nome; a
+tela lista os citados antes do botão. O aviso reconhece nomes comuns (`.claude/`, `.agents/`, `.codex/`, `.git/`, `.github/`,
+`AGENTS.md`, `CLAUDE.md`, `settings.json`, `hooks.json`, `.mcp.json` e parecidos) e não substitui a leitura do texto. Commit, push,
+deploy, instalação, exclusão e trava ou configuração não citada continuam pedindo autorização.
 
 **Se ele parar no meio:** mudança importante faz o Claude Code bloquear a tarefa com o motivo, que aparece na sala (reabra-a
 para atualizar). Dúvida pequena: responda na janela dele, e ele retoma. Mudou o combinado: **Levar de volta à conversa** cancela a
