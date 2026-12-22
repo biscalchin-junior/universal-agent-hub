@@ -198,6 +198,11 @@ const TITULOS_DO_RETORNO = {
   perguntou: 'O Claude Code perguntou', terminou: 'O Claude Code terminou a tarefa', parou: 'O Claude Code parou',
   andamento: 'O Claude Code continua trabalhando', permissao: 'O Claude Code espera uma permissão sua',
   erro: 'O Claude Code parou por um erro', fechou: 'A janela fechou e a tarefa não terminou',
+  respondeu: 'Você respondeu na janela dele',
+  // Passos da tarefa, na execução mostrada dentro da sala.
+  aprovada: 'Você aprovou a solução', aceitou: 'O Claude Code recebeu a tarefa', iniciou: 'O Claude Code começou',
+  retomou: 'O Claude Code retomou', bloqueou: 'O Claude Code bloqueou a tarefa', concluiu: 'O Claude Code deu a tarefa por concluída',
+  cancelada: 'A tarefa foi cancelada',
 };
 const DICAS_DO_RETORNO = {
   perguntou: 'Responda na janela dele.', parou: 'Se ele espera algo, responda na janela dele.', permissao: 'Aceite ou recuse na janela dele.',
@@ -206,9 +211,9 @@ const DICAS_DO_RETORNO = {
 
 function cartaoDoRetorno(r, ...extras) {
   const urgente = ['perguntou', 'permissao', 'erro', 'fechou'].includes(r.tipo);
-  return el('div', { class: 'cartao fala claude' },
+  return el('div', { class: `cartao fala ${['respondeu', 'aprovada', 'cancelada'].includes(r.tipo) ? 'dono' : 'claude'}` },
     el('strong', { class: urgente ? 'aviso' : '' }, TITULOS_DO_RETORNO[r.tipo] ?? r.tipo),
-    el('span', { class: 'mudo' }, ` · ${quando(r.criado_em)} · projeto ${r.projeto_id} · ${r.agente_id}${r.titulo ? ` · ${r.titulo}` : ''}`),
+    el('span', { class: 'mudo' }, ` · ${quando(r.criado_em)}${r.projeto_id ? ` · projeto ${r.projeto_id} · ${r.agente_id}` : ''}${r.titulo ? ` · ${r.titulo}` : ''}`),
     r.conteudo ? el('div', { class: 'texto-agente' }, r.conteudo) : null,
     DICAS_DO_RETORNO[r.tipo] ? el('p', { class: 'mudo' }, DICAS_DO_RETORNO[r.tipo]) : null,
     extras);
@@ -226,7 +231,7 @@ async function inicio() {
   if (d.retornos.length) {
     caixa.append(el('section', {}, el('h2', { class: 'aviso' }, `O Claude Code falou com você (${d.retornos.length})`),
       d.retornos.map((r) => cartaoDoRetorno(r, el('div', { class: 'botoes' },
-        r.sala_id ? el('button', { onclick: () => { salaAberta = r.sala_id; mostrar('sala'); } }, 'Abrir a sala') : null,
+        r.sala_id ? el('button', { class: 'principal', onclick: async () => { salaAberta = r.sala_id; await mostrar('sala'); $('execucao')?.lastElementChild?.scrollIntoView(); } }, 'Ver na sala') : null,
         el('button', { onclick: () => executar('marcar_retorno_visto', { retorno: r.id }, 'Marcar como visto') }, 'Marcar como visto'))))));
   }
   caixa.append(el('section', {}, el('h2', {}, 'Desde a sua última visita'),
@@ -371,7 +376,7 @@ async function conversas() {
     if (!sel.value) return;
     const d = await api('GET', `projeto?id=${encodeURIComponent(sel.value)}`);
     area.replaceChildren(
-      ...(d.retornos.length ? [el('section', {}, el('h2', {}, `O que o Claude Code disse nas janelas do vigia (${d.retornos.length})`), d.retornos.map((r) => cartaoDoRetorno(r)))] : []),
+      ...(d.retornos.length ? [el('section', {}, el('h2', {}, `Conversa nas janelas que o vigia abriu (${d.retornos.length}, a mais nova primeiro)`), d.retornos.map((r) => cartaoDoRetorno(r)))] : []),
       el('section', {}, el('h2', {}, `Tarefas (${d.tarefas.length})`),
         d.tarefas.map((t) => el('div', { class: 'cartao' },
           el('strong', {}, t.titulo), el('span', { class: 'mudo' }, ` · ${t.de_agente} → ${t.para_agente} · ${t.estado}${t.aprovacao_conferida === false ? ' · APROVAÇÃO INVÁLIDA' : ''}`),
@@ -577,13 +582,14 @@ async function telaDaSala(id) {
   const caixa = el('label', {}, 'Falar com eles (entra na próxima fala)', texto);
   const decisao = el('div');
   const controles = el('section', {}, decisao, caixa, botoes);
-  const retornos = el('section', { hidden: true });
+  // A execução continua a conversa: vem logo depois da última fala, na ordem em que aconteceu.
+  const execucao = el('div', { id: 'execucao' });
   const falhaDeLeitura = el('p', { class: 'erro' });
   const raiz = el('div', {},
     el('div', { class: 'botoes' }, el('button', { onclick: () => { salaAberta = null; mostrar('sala'); } }, '← Todas as salas')),
-    cabecalho, retornos, falas, aoVivo, falhaDeLeitura, controles);
+    cabecalho, falas, aoVivo, execucao, falhaDeLeitura, controles);
   let ultima = 0;
-  let ultimoRetorno = 0;
+  let mostrados = 0;
   let solucao = '';
   let desenhado = '';
   let relogio = null;
@@ -624,7 +630,7 @@ async function telaDaSala(id) {
         : el('div', {}, el('p', { class: 'aviso' }, 'Nenhum Claude Code pode executar tarefas neste projeto. Marque "executar tarefa" para ele em Projetos e acessos.'),
           recusar));
     }
-    if (d.tarefa_estado) partes.push(el('p', {}, `Tarefa: ${d.tarefa_estado} (ver em Mensagens e tarefas).`));
+    if (d.tarefa_estado) partes.push(el('p', {}, `Tarefa: ${d.tarefa_estado.replace('_', ' ')}. Esta tela se atualiza sozinha durante a execução.`));
     if (d.tarefa_bloqueio) {
       partes.push(el('h2', {}, 'O Claude Code parou e precisa de você'), el('div', { class: 'texto-agente' }, d.tarefa_bloqueio),
         el('p', { class: 'mudo' }, 'Se for só uma dúvida, responda na janela dele e ele retoma. Se muda o combinado, leve de volta: esta tarefa é cancelada e uma conversa nova abre já preenchida. O que ele já alterou nos arquivos não é desfeito.'),
@@ -645,6 +651,7 @@ async function telaDaSala(id) {
       el('p', { class: 'mudo' }, `Projeto ${s.projeto_id} · ${s.chamadas} pedidos aos modelos${s.estado === 'discutindo' ? ` (com ${s.max_chamadas}, a sala pergunta se você quer continuar)` : ''}`),
       // A conversa pode ser longa, e a decisão fica no fim dela.
       ...(d.proposta || d.tarefa_bloqueio ? [el('button', { class: 'principal', onclick: () => controles.scrollIntoView({ behavior: 'smooth' }) }, 'Ir para a decisão')] : []),
+      ...(d.execucao.length ? [el('button', { onclick: () => execucao.lastElementChild?.scrollIntoView({ behavior: 'smooth' }) }, 'Ir para a execução')] : []),
       el('div', { class: 'texto-agente' }, s.problema));
     const aberta = ['discutindo', 'pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
     const parada = ['pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
@@ -679,20 +686,20 @@ async function telaDaSala(id) {
       }
       const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_chamadas}|${d.tarefa_estado}`;
       if (marca !== desenhado) { desenharControles(d); desenhado = marca; }
-      if (d.retornos.length && d.retornos[0].id !== ultimoRetorno) {
-        ultimoRetorno = d.retornos[0].id;
-        const [novo, ...antigos] = d.retornos;
-        retornos.hidden = false;
-        retornos.replaceChildren(el('h2', {}, 'O que o Claude Code disse na janela dele'), cartaoDoRetorno(novo),
-          ...(antigos.length ? [el('details', {}, el('summary', {}, `Anteriores (${antigos.length})`), antigos.map((r) => cartaoDoRetorno(r)))] : []));
+      if (d.execucao.length > mostrados) {
+        if (!mostrados) execucao.append(el('h2', {}, 'Execução pelo Claude Code'));
+        // Só acrescenta: o que você está lendo não pula.
+        execucao.append(...d.execucao.slice(mostrados).map((r) => cartaoDoRetorno(r)));
+        mostrados = d.execucao.length;
       }
       aoVivo.replaceChildren(...(d.parcial ? [el('div', { class: `cartao fala ${d.parcial.autor}` },
         el('strong', {}, d.parcial.pesquisa ? 'O Claude Code está lendo o projeto para responder…' : `${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
         el('p', { class: 'mudo' }, 'Ela aparece inteira quando ficar pronta. Pode levar até 10 minutos.'))] : []));
       falhaDeLeitura.textContent = '';
-      // Depois de aprovada, a execução é consultada sem pressa: o que muda é o retorno do Claude Code.
-      repetir = ['discutindo', 'aprovada', 'executando'].includes(d.sala.estado);
-      espera = d.sala.estado === 'discutindo' ? 1000 : 10_000;
+      // Depois de aprovada, a execução é consultada sem pressa. O texto final chega um pouco depois de a tarefa concluir.
+      const acabouDeConcluir = d.sala.estado === 'concluida' && Date.now() - Date.parse(d.sala.atualizado_em) < 10 * 60_000;
+      repetir = ['discutindo', 'aprovada', 'executando'].includes(d.sala.estado) || acabouDeConcluir;
+      espera = d.sala.estado === 'discutindo' ? 1000 : 5000;
     } catch (e) {
       falhaDeLeitura.textContent = `Não consegui atualizar: ${e.message}`;
       repetir = true;

@@ -92,6 +92,31 @@ test('banco antigo atualiza: eventos intactos, um registro encadeado, retrato de
   }
 });
 
+test('passo real da versão 2 para a 3: os retornos gravados continuam iguais, com as travas, e aceitam a resposta do dono', () => {
+  const a = preparar();
+  try {
+    let b = a.abrir(MIGRACOES.slice(0, 1));
+    encher(b, 2);
+    b.db.exec("INSERT INTO projetos VALUES ('p', 'P', 'x', NULL); INSERT INTO agentes VALUES ('c', 'C', 'claude-code', 'x', NULL)");
+    b.db.exec("INSERT INTO retornos (projeto_id, agente_id, tipo, conteudo, criado_em) VALUES ('p', 'c', 'perguntou', 'azul?', 'x'), ('p', 'c', 'terminou', 'fim', 'y')");
+    const linhas = () => b.todos('SELECT * FROM retornos ORDER BY id');
+    const pecas = () => b.todos("SELECT type, name FROM sqlite_schema WHERE tbl_name = 'retornos' ORDER BY type, name");
+    const [antes, estrutura] = [linhas(), pecas()];
+    b.fechar();
+
+    b = a.abrir(MIGRACOES.slice(0, 2));
+    assert.deepEqual(linhas(), antes);
+    assert.deepEqual(pecas(), estrutura);
+    b.db.exec("INSERT INTO retornos (projeto_id, agente_id, tipo, conteudo, criado_em) VALUES ('p', 'c', 'respondeu', 'azul', 'z')");
+    assert.equal(Number(b.um<{ id: number }>('SELECT MAX(id) AS id FROM retornos')!.id), 3);
+    assert.throws(() => b.db.exec("UPDATE retornos SET conteudo = 'x'"), /imutavel/);
+    assert.throws(() => b.db.exec('DELETE FROM retornos'), /imutavel/);
+    b.fechar();
+  } finally {
+    apagarPasta(a.pasta);
+  }
+});
+
 test('falha em qualquer passo desfaz tudo, o retrato abre, e a próxima tentativa funciona', () => {
   const a = preparar();
   const quebra: Migracao = { descricao: 'quebra', aplicar: () => { throw new Error('falha injetada'); } };

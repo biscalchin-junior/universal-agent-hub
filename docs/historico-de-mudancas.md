@@ -24,6 +24,17 @@ Modelo:
 
 ---
 
+## 2026-12-22: a execução continua a conversa da sala (F-36, complemento da Etapa 1), versão 0.9.0
+- **Pedido:** "toda interação dessa sessão volta para a janela da sala a qual aquele pedido pertence... essa foi a minha ideia".
+- **Antes:** a sala mostrava os textos do Claude Code num bloco no topo, sem os passos nem o que o dono respondeu na janela, e parava
+  de se atualizar quando a tarefa concluía, antes de chegar o texto final.
+- **Depois:** abaixo da última fala, em ordem: aprovação, cada passo com a nota, perguntas, respostas do dono e texto final. O aviso do
+  Início leva à sala e some quando o dono responde na janela.
+- **Onde:** `execucaoDaTarefa` em `src/dominio/retornos.ts`, `lerEvento` em `src/gancho-retorno.ts` (ganchos `PostToolUse` de
+  `AskUserQuestion` e `UserPromptSubmit`), `src/painel/app.js`; o banco passa à versão 3 (tipo "respondeu").
+- **Atenção:** tudo que o dono digita nas janelas do vigia passa a ser gravado no hub. Tarefa pedida direto pelo ChatGPT não tem
+  sala: aparece só no Início e em "Mensagens e tarefas".
+
 ## 2026-12-22: o que o Claude Code pergunta e responde chega ao painel (F-36, Etapa 1), versão 0.8.0
 - **Pedido:** "o hub precisa ter o retorno do que a sessão do claude respondeu como pergunta e ou como texto de saida final [...] e
   não ficar só na sessão"; escopo em `docs/escopo-f36-retorno-do-claude-code.md`.

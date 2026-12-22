@@ -7,9 +7,9 @@ import { padraoDeSegredo, RE_ID_TAREFA } from './filtro.ts';
 import { obterTarefa, type Tarefa } from './tarefas.ts';
 
 /** O que a janela informa. O rótulo que o dono vê (TipoRetorno) é decidido pelo hub. */
-const ORIGENS = ['resposta', 'andamento', 'pergunta', 'permissao', 'erro', 'fechou'] as const;
+const ORIGENS = ['resposta', 'andamento', 'pergunta', 'permissao', 'erro', 'fechou', 'dono'] as const;
 type Origem = (typeof ORIGENS)[number];
-export type TipoRetorno = 'perguntou' | 'terminou' | 'parou' | 'andamento' | 'permissao' | 'erro' | 'fechou';
+export type TipoRetorno = 'perguntou' | 'terminou' | 'parou' | 'andamento' | 'permissao' | 'erro' | 'fechou' | 'respondeu';
 
 export interface Retorno {
   id: number;
@@ -41,6 +41,7 @@ function pareceTerPergunta(texto: string): boolean {
 
 function classificar(origem: Origem, tarefa: Tarefa | null, texto: string): TipoRetorno {
   if (origem === 'pergunta') return 'perguntou';
+  if (origem === 'dono') return 'respondeu';
   if (origem !== 'resposta') return origem;
   if (tarefa && FINAIS.includes(tarefa.estado)) return 'terminou';
   return pareceTerPergunta(texto) ? 'perguntou' : 'parou';
@@ -76,17 +77,33 @@ export function registrarRetorno(ctx: Contexto, agenteId: string, corpo: unknown
   ctx.banco.transacao(() => {
     ctx.banco.executar('INSERT INTO retornos (projeto_id, agente_id, tarefa_id, tipo, conteudo, criado_em) VALUES (?, ?, ?, ?, ?, ?)',
       projeto, agenteId, tarefa?.id ?? null, tipo, conteudo, agoraIso(ctx));
+    // Quem respondeu na janela já leu o que estava lá: o aviso do Início perde o sentido.
+    if (tipo === 'respondeu') marcarRetornoVisto(ctx, Number(ctx.banco.um<{ id: number }>('SELECT MAX(id) AS id FROM retornos')!.id));
     evento(ctx, { atorTipo: 'agente', atorId: agenteId, projetoId: projeto, acao: 'retorno_recebido', resultado: 'ok', seguranca: barrado,
       detalhe: { tipo, tarefa: tarefa?.id ?? null, ...(barrado ? { barrado: true } : {}) } });
   });
   return { ok: true, gravado: true };
 }
 
-/** Do mais novo para o mais antigo. */
-export function retornosDaTarefa(ctx: Contexto, tarefaId: string): Retorno[] {
-  return ctx.banco.todos<Retorno>('SELECT * FROM retornos WHERE tarefa_id = ? ORDER BY id DESC LIMIT 50', tarefaId);
+const PASSOS: Record<string, string> = {
+  aprovada: 'aprovada', aceita: 'aceitou', em_andamento: 'iniciou', concluida: 'concluiu', bloqueada: 'bloqueou', cancelada: 'cancelada',
+};
+
+/**
+ * A execução da tarefa em ordem de tempo: cada passo dela e tudo que foi dito na janela. É a continuação da conversa da sala de
+ * onde a tarefa saiu.
+ */
+export function execucaoDaTarefa(ctx: Contexto, tarefaId: string): { tipo: string; conteudo: string; criado_em: string }[] {
+  const passos = ctx.banco.todos<{ para_estado: string; de_estado: string; nota: string | null; criado_em: string }>(
+    'SELECT de_estado, para_estado, nota, criado_em FROM tarefa_transicoes WHERE tarefa_id = ? ORDER BY id', tarefaId,
+  ).map((p) => ({ tipo: p.de_estado === 'bloqueada' && p.para_estado === 'em_andamento' ? 'retomou' : PASSOS[p.para_estado] ?? p.para_estado, conteudo: p.nota ?? '', criado_em: p.criado_em }));
+  const ditos = ctx.banco.todos<Retorno>('SELECT * FROM retornos WHERE tarefa_id = ? ORDER BY id', tarefaId)
+    .map((r) => ({ tipo: r.tipo as string, conteudo: r.conteudo, criado_em: r.criado_em }));
+  // Ordenação estável: no mesmo instante, o passo vem antes do que foi dito.
+  return [...passos, ...ditos].sort((a, b) => (a.criado_em < b.criado_em ? -1 : a.criado_em > b.criado_em ? 1 : 0));
 }
 
+/** Do mais novo para o mais antigo. */
 export function retornosDoProjeto(ctx: Contexto, projetoId: string): Retorno[] {
   return ctx.banco.todos<Retorno>('SELECT * FROM retornos WHERE projeto_id = ? ORDER BY id DESC LIMIT 50', projetoId);
 }
@@ -96,7 +113,7 @@ export function retornosNaoVistos(ctx: Contexto): (Retorno & { titulo: string | 
   return ctx.banco.todos(
     `SELECT r.*, t.titulo, (SELECT s.id FROM salas s WHERE s.tarefa_id = r.tarefa_id LIMIT 1) AS sala_id
      FROM retornos r LEFT JOIN tarefas t ON t.id = r.tarefa_id
-     WHERE r.visto_em IS NULL AND r.tipo <> 'andamento' ORDER BY r.id DESC LIMIT 20`,
+     WHERE r.visto_em IS NULL AND r.tipo NOT IN ('andamento', 'respondeu') ORDER BY r.id DESC LIMIT 20`,
   );
 }
 

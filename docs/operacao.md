@@ -229,7 +229,8 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
   comando, e nenhum texto de agente entra no comando.
 - **Retorno ao hub (F-36):** ao ligar, o vigia grava `.local/ganchos-da-janela.json` e abre cada janela com ele (`--settings`). O
   Claude Code então chama `src/gancho-retorno.ts` quando para, pergunta, espera uma permissão ou falha, e o texto vai para
-  `POST /retorno`, com o token do próprio Claude Code. Aparece no **Início** (até **Marcar como visto**), na sala de onde a tarefa
+  `POST /retorno`, com o token do próprio Claude Code. O que você responde ou digita na janela vai junto (menos o pedido fixo do
+  vigia). Na sala, tudo aparece depois da última fala, em ordem, com os passos da tarefa. Aparece no **Início** (até **Marcar como visto**), na sala de onde a tarefa
   saiu e em **Mensagens e tarefas**. Vale também para a janela de mensagem, e só para janelas que o vigia abriu.
   - Só o dono lê: nenhuma ferramenta `uah_*` devolve o retorno. Texto com cara de credencial é trocado por um aviso.
   - Hub desligado: o gancho tenta por alguns segundos e avisa na janela que o texto ficou só nela.

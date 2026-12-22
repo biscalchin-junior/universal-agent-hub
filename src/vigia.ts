@@ -189,7 +189,8 @@ export function ganchosDaJanela(): Record<string, unknown> {
   return {
     hooks: {
       Stop: [{ hooks }], StopFailure: [{ hooks }],
-      PreToolUse: [{ matcher: 'AskUserQuestion', hooks }],
+      PreToolUse: [{ matcher: 'AskUserQuestion', hooks }], PostToolUse: [{ matcher: 'AskUserQuestion', hooks }],
+      UserPromptSubmit: [{ hooks }],
       Notification: [{ matcher: 'permission_prompt', hooks }],
     },
   };

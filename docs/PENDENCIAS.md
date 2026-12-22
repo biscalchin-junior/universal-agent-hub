@@ -8,9 +8,10 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0), com testes e prova num hub de teste.
-  - **Falta:** o usuário reabrir hub e vigia e ver no painel o retorno de uma tarefa real; depois, a Etapa 2 de
-    `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel).
+- **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0) e conferida pelo usuário com uma tarefa real;
+  na 0.9.0, a execução continua a conversa da sala.
+  - **Falta:** o usuário ver isso numa sala real, do pedido ao texto final. Depois, a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel). Primeiro, provar com o programa
+    real como o texto chega à janela; só depois, codar.
   - **Não mexer:** os ganchos de `ganchosDaJanela` em `src/vigia.ts` sem repetir a prova com o programa real.
   - **Verificar:** `npm run verificar`; Início do painel depois de uma tarefa. **Modelo:** mais capaz (Etapa 2).
 - **Onde parou (22/12/2026):** versão 0.3.0 enviada ao GitHub, com F-23 (pastas e vigia), F-25 (vigia para mensagens),
@@ -18,7 +19,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
   Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
   conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). As versões
-  0.6.0 a 0.7.1 (F-37), a 0.8.0 (F-36, Etapa 1) e a F-08 estão só no computador, **ainda não enviadas ao GitHub**: depende do pedido do usuário.
+  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1) e a F-08 estão só no computador, **ainda não enviadas ao GitHub**: depende do pedido do usuário.
 - **O que falta:**
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
   - F-32 (uso das assinaturas no canto do painel): escopo proposto no chat, aguardando o "aprovo".

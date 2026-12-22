@@ -288,7 +288,7 @@ Três peças, todas desligadas até você configurar:
    - para parar: **Ctrl+C** na janela do vigia.
 
 **O que ele disse aparece no painel:** nas janelas que o vigia abre, cada pergunta e cada texto final do Claude Code vão também
-para o hub. Veja no **"Início"**, na sala de onde a tarefa saiu e em **"Mensagens e tarefas"**. O painel avisa também se ele
+para o hub, e o que você escreve ou responde ali também: não cole senhas nem dados pessoais. Veja no **"Início"**, na sala de onde a tarefa saiu e em **"Mensagens e tarefas"**. O painel avisa também se ele
 espera uma permissão, parou por erro ou teve a janela fechada antes de terminar. A resposta, por enquanto, é dada na janela dele.
 Só você lê isso: não vai para o ChatGPT nem para outra IA pelo hub.
 
@@ -342,6 +342,10 @@ ele já alterou nos arquivos não é desfeito.
 cite pelo nome. Quando houver algum, a tela lista quais são: leia com atenção redobrada. Commit, envio ao GitHub, publicação,
 instalação, exclusão e trava ou configuração não citada continuam pedindo a sua autorização na janela do Claude Code. São
 orientações a ele, não um bloqueio do hub, e as confirmações do próprio Claude Code continuam aparecendo.
+
+**A execução aparece na mesma sala:** aprovada a solução, o vigia abre o Claude Code, e a conversa continua ali, em
+**"Execução pelo Claude Code"**: cada passo, o que ele perguntou, o que você respondeu na janela dele e o texto final. A tela se
+atualiza sozinha. Por enquanto, a resposta é dada na janela dele.
 
 - **Gasto:** cada fala gasta a cota das suas assinaturas. A cada 24 pedidos, a sala pausa e pergunta se você quer continuar.
 - Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Continuar a
@@ -408,6 +412,15 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.9.0 (22/12/2026)
+
+- **A execução continua a conversa na sala:** depois que você aprova a solução, a mesma sala mostra, logo abaixo da última fala
+  e em ordem, cada passo do Claude Code, o que ele perguntou, o que você respondeu na janela dele e o texto final.
+- **Aviso que leva ao lugar certo:** no Início, **"Ver na sala"** abre a sala já na execução. Respondeu na janela dele? O aviso
+  sai sozinho.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5). O hub atualiza o banco sozinho ao ligar;
+  depois disso, uma versão anterior não abre mais os seus dados.
 
 ### 0.8.0 (22/12/2026)
 

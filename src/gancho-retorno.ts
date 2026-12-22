@@ -13,7 +13,8 @@ const MAX_BYTES = 60_000;
 const ESPERAS_MS = [0, 1500, 4000];
 
 export interface Retorno {
-  origem: 'resposta' | 'andamento' | 'pergunta' | 'permissao' | 'erro' | 'fechou';
+  /** "dono" é o que o usuário respondeu ou escreveu na janela; "resposta" é do Claude Code. */
+  origem: 'resposta' | 'andamento' | 'pergunta' | 'permissao' | 'erro' | 'fechou' | 'dono';
   texto: string;
 }
 
@@ -35,8 +36,15 @@ function textoDasPerguntas(entrada: unknown): string {
   }).join('\n\n');
 }
 
-/** O que mandar ao hub para cada aviso do Claude Code; null = nada. */
-export function lerEvento(e: Record<string, any>): Retorno | null {
+/** As respostas escolhidas na pergunta com opções. Com uma só, basta ela: a pergunta já foi ao hub. */
+function textoDasRespostas(respostas: unknown): string {
+  if (!respostas || typeof respostas !== 'object') return '';
+  const pares = Object.entries(respostas).map(([p, r]) => [p, Array.isArray(r) ? r.join(', ') : str(r)] as const).filter(([, r]) => r);
+  return pares.length === 1 ? pares[0]![1] : pares.map(([p, r]) => `${p}\n→ ${r}`).join('\n\n');
+}
+
+/** O que mandar ao hub para cada aviso do Claude Code; null = nada. `pedidoDoVigia` abre a janela e não é fala do dono. */
+export function lerEvento(e: Record<string, any>, pedidoDoVigia = ''): Retorno | null {
   const montar = (origem: Retorno['origem'], texto: string): Retorno | null => (texto.trim() ? { origem, texto: caber(texto) } : null);
   switch (e.hook_event_name) {
     case 'Stop':
@@ -46,6 +54,13 @@ export function lerEvento(e: Record<string, any>): Retorno | null {
       return montar('erro', str(e.last_assistant_message) || str(e.error_details) || str(e.error) || 'erro sem detalhe');
     case 'PreToolUse':
       return e.tool_name === 'AskUserQuestion' ? montar('pergunta', textoDasPerguntas(e.tool_input)) : null;
+    case 'PostToolUse':
+      return e.tool_name === 'AskUserQuestion' ? montar('dono', textoDasRespostas(e.tool_response?.answers ?? e.tool_input?.answers)) : null;
+    case 'UserPromptSubmit': {
+      const texto = str(e.prompt).trim();
+      // Aviso automático de trabalho em segundo plano também entra por aqui.
+      return texto === pedidoDoVigia.trim() || texto.startsWith('<task-notification') ? null : montar('dono', texto);
+    }
     case 'Notification':
       if (e.notification_type !== 'permission_prompt') return null;
       // O aviso vem em inglês ("Claude needs your permission to use X"), e às vezes sem dizer para quê.
@@ -75,13 +90,14 @@ export async function enviarRetorno(base: string, token: string, projeto: string
 }
 
 async function principal(): Promise<void> {
-  const r = lerEvento(JSON.parse(readFileSync(0, 'utf8')));
-  if (!r) return;
   const v = (nome: string) => process.env[nome] ?? '';
+  const r = lerEvento(JSON.parse(readFileSync(0, 'utf8')), v('UAH_PEDIDO'));
+  if (!r) return;
   const base = v(VARIAVEIS_DO_RETORNO.base);
   const token = v(v(VARIAVEIS_DO_RETORNO.variavel));
   const tarefas = v(VARIAVEIS_DO_RETORNO.tarefas).split(',').filter(Boolean);
-  const ok = !!token && /^http:\/\/127\.0\.0\.1:\d+$/.test(base) && await enviarRetorno(base, token, v(VARIAVEIS_DO_RETORNO.projeto), tarefas, r);
+  const ok = !!token && /^http:\/\/127\.0\.0\.1:\d+$/.test(base) && await enviarRetorno(base, token, v(VARIAVEIS_DO_RETORNO.projeto), tarefas, r,
+    r.origem === 'dono' ? ESPERAS_MS.slice(0, 2) : ESPERAS_MS); // o Claude Code só segue depois do gancho: sem o hub, não o segura
   if (!ok) console.log(JSON.stringify({ systemMessage: 'O hub do UAH não recebeu este texto: ele só está nesta janela. Confira se o hub está ligado.' }));
 }
 

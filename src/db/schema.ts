@@ -38,6 +38,17 @@ CREATE TRIGGER retornos_sem_delete BEFORE DELETE ON retornos
 BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
 `),
   },
+  {
+    // F-36: tipo "respondeu" (o que o dono respondeu na janela). O CHECK só muda recriando a tabela; ninguém a referencia.
+    descricao: 'respostas do dono nos retornos',
+    aplicar: (db) => {
+      const pecas = db.prepare("SELECT type, sql FROM sqlite_schema WHERE tbl_name = 'retornos' AND sql IS NOT NULL").all() as { type: string; sql: string }[];
+      const tabela = pecas.find((p) => p.type === 'table')!.sql;
+      db.exec(tabela.replace('CREATE TABLE retornos', 'CREATE TABLE retornos_nova').replace("'fechou')", "'fechou','respondeu')"));
+      db.exec('INSERT INTO retornos_nova SELECT * FROM retornos; DROP TABLE retornos; ALTER TABLE retornos_nova RENAME TO retornos');
+      for (const p of pecas) if (p.type !== 'table') db.exec(p.sql);
+    },
+  },
 ];
 
 export const ESQUEMA_V1 = `

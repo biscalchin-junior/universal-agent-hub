@@ -63,7 +63,19 @@ test('o gancho lê cada aviso do Claude Code e ignora o que não interessa', () 
   assert.equal(lerEvento({ hook_event_name: 'Notification', notification_type: 'idle_prompt', message: 'x' }), null);
   const grande = lerEvento({ hook_event_name: 'Stop', last_assistant_message: 'ç'.repeat(50_000) })!.texto;
   assert.ok(Buffer.byteLength(grande) <= 64 * 1024 && grande.includes('[texto cortado') && !grande.includes('\uFFFD'));
-  assert.deepEqual(Object.keys((ganchosDaJanela() as any).hooks), ['Stop', 'StopFailure', 'PreToolUse', 'Notification']);
+  assert.deepEqual(Object.keys((ganchosDaJanela() as any).hooks), ['Stop', 'StopFailure', 'PreToolUse', 'PostToolUse', 'UserPromptSubmit', 'Notification']);
+});
+
+test('o que o dono responde na janela também vai, menos o pedido com que o vigia a abriu', () => {
+  const respondeu = (answers: unknown) => lerEvento({ hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_response: { answers } });
+  assert.deepEqual(respondeu({ 'Azul ou verde?': 'Verde' }), { origem: 'dono', texto: 'Verde' });
+  assert.equal(respondeu({ 'Cor?': 'Verde', 'Quais dias?': ['seg', 'ter'] })?.texto, 'Cor?\n→ Verde\n\nQuais dias?\n→ seg, ter');
+  assert.equal(respondeu(undefined), null);
+  assert.equal(lerEvento({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_response: { answers: { a: 'b' } } }), null);
+  const digitou = (prompt: string) => lerEvento({ hook_event_name: 'UserPromptSubmit', prompt }, 'Pedido fixo do vigia. ');
+  assert.deepEqual(digitou('pode seguir'), { origem: 'dono', texto: 'pode seguir' });
+  assert.equal(digitou('Pedido fixo do vigia.'), null);
+  assert.equal(digitou('<task-notification>x</task-notification>'), null);
 });
 
 test('de ponta a ponta: o programa do gancho entrega, o dono vê no Início e no projeto, e marca como visto', async () => {

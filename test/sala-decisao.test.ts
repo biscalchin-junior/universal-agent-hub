@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { apagarPasta, criarAmbiente, montarCenario, ClienteMcp, Dono } from './ajuda.ts';
 import type { Provedor } from '../src/dominio/coordenador.ts';
 import { LINHA_CONFIRMA, LINHA_SOLUCAO } from '../src/dominio/conversa.ts';
+import { enviarRetorno } from '../src/gancho-retorno.ts';
 import { verificarCorrente } from '../src/dominio/auditoria.ts';
 import { entrarSomenteLeitura } from '../src/dominio/contexto.ts';
 import { continuarSala, criarSala, gravarFala, mudarEstado, obterSala, type Fala, type Sala } from '../src/dominio/salas.ts';
@@ -193,6 +194,45 @@ test('o Claude Code para no meio: o dono vê o motivo na sala e só então pode 
     assert.deepEqual([d.sala.estado, d.tarefa_estado, d.tarefa_bloqueio], ['encerrada', 'cancelada', null]);
     assert.equal((await passo('retomar')).ok, false);
     assert.equal(verificarCorrente(amb.hub.ctx.banco).ok, true);
+  } finally { await fim(); }
+});
+
+test('a execução continua a conversa da sala: passos, perguntas, respostas e texto final, em ordem, só nela (F-36)', async () => {
+  const { amb, cen, dono, fim } = await preparar();
+  try {
+    const outra = await criar(dono);
+    assert.equal((await aprovar(dono, outra, await ler(dono, outra))).status, 200);
+    const id = await criar(dono);
+    assert.deepEqual((await ler(dono, id)).execucao, []);
+    const t = (await aprovar(dono, id, await ler(dono, id))).json.tarefa;
+    const claude = new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern');
+    // O relógio do teste é parado: cada passo anda um segundo, como na vida real.
+    const passo = async (acao: string, nota?: string) => {
+      amb.relogio.t += 1000;
+      assert.ok((await claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t, acao, ...(nota ? { nota } : {}) })).ok, acao);
+    };
+    const dizer = async (origem: 'pergunta' | 'dono' | 'resposta', texto: string) => {
+      amb.relogio.t += 1000;
+      assert.ok(await enviarRetorno(`http://127.0.0.1:${amb.porta}`, cen.tokens.claude!, 'proj-a', [t], { origem, texto }));
+    };
+    await passo('aceitar');
+    await passo('iniciar');
+    await dizer('pergunta', 'Memória ou disco?');
+    const aviso = (await dono.get('inicio')).json.retornos;
+    assert.deepEqual(aviso.map((r: any) => [r.tipo, r.sala_id]), [['perguntou', id]], 'o aviso do Início leva à sala certa');
+    await dizer('dono', 'Memória');
+    assert.deepEqual((await dono.get('inicio')).json.retornos, [], 'respondido na janela, o aviso sai do Início');
+    await passo('bloquear', 'falta um dado');
+    await passo('retomar');
+    await passo('concluir', 'cache pronto');
+    await dizer('resposta', 'Terminei: o cache está em memória.');
+    const d = await ler(dono, id, () => true);
+    assert.equal(d.sala.estado, 'concluida');
+    assert.deepEqual(d.execucao.map((x: any) => [x.tipo, x.conteudo]), [
+      ['aprovada', ''], ['aceitou', ''], ['iniciou', ''], ['perguntou', 'Memória ou disco?'], ['respondeu', 'Memória'],
+      ['bloqueou', 'falta um dado'], ['retomou', ''], ['concluiu', 'cache pronto'], ['terminou', 'Terminei: o cache está em memória.'],
+    ]);
+    assert.deepEqual((await ler(dono, outra, () => true)).execucao.map((x: any) => x.tipo), ['aprovada'], 'nada vaza para outra sala do projeto');
   } finally { await fim(); }
 });
 

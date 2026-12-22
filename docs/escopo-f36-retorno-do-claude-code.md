@@ -41,9 +41,14 @@ Janelas abertas com o mesmo comando do vigia, mais `--settings` com o caminho de
 
 ## Andamento
 
-- **Etapa 1 (22/12/2026): feita** (versão 0.8.0), com testes automáticos e a prova acima. Falta o usuário ver, no painel, o retorno
-  de uma tarefa real. Além do combinado, o painel avisa quando ele espera uma permissão, para por erro ou tem a janela fechada com
+- **Etapa 1 (22/12/2026): feita** (versão 0.8.0), com testes automáticos e a prova acima. **Teste real do usuário no mesmo dia, e
+  funcionou:** numa tarefa pedida pelo ChatGPT, a pergunta e o texto final apareceram no Início, e "Marcar como visto" tirou os
+  dois. A exibição dentro da sala ainda não foi vista com tarefa real. Além do combinado, o painel avisa quando ele espera uma permissão, para por erro ou tem a janela fechada com
   a tarefa pela metade.
+- **Complemento da Etapa 1 (22/12/2026): feito** (versão 0.9.0). O usuário explicou a ideia: "toda interação dessa sessão volta
+  para a janela da sala a qual aquele pedido pertence". A execução passou a continuar a conversa da sala, com os passos e as
+  respostas do dono. Provado com o Claude Code real num hub de teste: pergunta, resposta escolhida (`PostToolUse`) e texto final
+  chegaram em ordem, e `UserPromptSubmit` traz o que é digitado. Falta o usuário ver com uma sala real.
 - **Próxima, Etapa 2:** responder pelo painel, com o texto chegando à janela. Caminhos vistos na documentação, nenhum provado: o
   gancho `Stop` espera a resposta e devolve `decision: block` com o texto; `asyncRewake`; `--channels` (em teste pela Anthropic).
   Antes de codar, provar com o programa real e decidir como a janela distingue o dono de outro agente.
