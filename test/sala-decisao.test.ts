@@ -69,7 +69,9 @@ test('resumo: a sala para aguardando o dono, a discordância fica exposta e nenh
     assert.equal(d.falas.at(-1).tipo, 'sintese');
     assert.deepEqual(resumo.divergencias.map((x: any) => x.fala), [2, null], 'número de fala que não existe é descartado');
     assert.deepEqual(d.posicoes.map((p: any) => p.posicao), ['discorda', 'discorda']);
-    assert.match(d.proposta.descricao, /NÃO declararam acordo/);
+    assert.match(d.proposta.descricao, /NÃO declararam acordo \(ChatGPT: discorda; Claude: discorda\)/);
+    assert.match(sintese.pedidos[0]!.entrada, /\[fala 1: ChatGPT, rodada 1/);
+    assert.doesNotMatch(d.proposta.descricao + sintese.pedidos[0]!.entrada, /OpenAI/, 'o participante se chama ChatGPT (F-29)');
     assert.deepEqual(d.proposta.candidatos, ['claude']);
     assert.equal(quantas(amb), 0, 'texto de modelo dizendo "aprovado" não aprova nem cria nada');
     for (const para of ['codex-ficticio', 'so-b', 'chatgpt']) {

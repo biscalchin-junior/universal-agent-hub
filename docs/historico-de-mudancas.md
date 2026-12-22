@@ -24,6 +24,14 @@ Modelo:
 
 ---
 
+## 2026-12-22: o participante se chama "ChatGPT" nas falas e no plano (F-29)
+- **Pedido:** plano da sala de discussão aprovado pelo dono no painel, que incluía a F-29.
+- **Antes:** o painel dizia "ChatGPT", mas o texto enviado aos modelos e o plano diziam "OpenAI", e as falas repetiam isso.
+- **Depois:** "ChatGPT" em tudo o que os modelos leem e no plano.
+- **Onde:** `src/dominio/coordenador.ts` (`sistemaDe`, `NOME_DO_AUTOR`) e `src/dominio/sintese.ts` (`NOMES`); testes em
+  `test/salas.test.ts` e `test/sala-decisao.test.ts`.
+- **Atenção:** o autor gravado no banco continua `openai`, e os avisos de privacidade continuam citando a OpenAI.
+
 ## 2026-12-22: a sala de discussão conhece o projeto (F-33), versão 0.4.0
 - **Pedido:** "preciso que o chatgpt possa perguntar o que quiser para o claudecode e o claudecode possa responder para o
   chatgpt livremente (...) só deixar de fora o envio de dados sensiveis"; "o prompt que eu coloco no inicio tem de ser

@@ -92,8 +92,8 @@ const ESPERAS_MS = [1000, 4000];
 
 /** `restantes`: perguntas ao projeto que o ChatGPT ainda pode fazer (0 = não pode). */
 function sistemaDe(autor: VozDeModelo, restantes = 0, primeira = false): string {
-  const eu = autor === 'openai' ? 'o modelo da OpenAI' : 'o modelo da Claude (Anthropic)';
-  const outro = autor === 'openai' ? 'Claude' : 'OpenAI';
+  const eu = autor === 'openai' ? 'o ChatGPT' : 'o modelo da Claude (Anthropic)';
+  const outro = autor === 'openai' ? 'Claude' : 'ChatGPT';
   return [
     `Você é ${eu}, numa discussão técnica por escrito com o modelo ${outro}. Um humano, o dono, acompanha e pode intervir.`,
     'Responda em português do Brasil, de forma objetiva (até cerca de 400 palavras).',
@@ -126,7 +126,7 @@ const SISTEMA_PESQUISA = [
   'Responda em português do Brasil, completo e direto, até cerca de 900 palavras, citando os arquivos por caminho relativo. Separe o que confirmou do que supõe e diga o que não achou.',
 ].join('\n');
 
-const NOME_DO_AUTOR: Record<string, string> = { openai: 'OpenAI', claude: 'Claude', dono: 'Dono', sistema: 'Hub' };
+const NOME_DO_AUTOR: Record<string, string> = { openai: 'ChatGPT', claude: 'Claude', dono: 'Dono', sistema: 'Hub' };
 
 function recortar(texto: string, max: number): string {
   return texto.length <= max ? texto : `${texto.slice(0, max).toWellFormed()}… [cortado pelo hub]`;

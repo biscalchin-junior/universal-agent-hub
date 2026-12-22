@@ -313,6 +313,9 @@ test('intervenção do dono: entra no contexto da próxima fala, não muda o est
     assert.match(openai.pedidos[0]!.entrada, /Considere custo baixo e prazo curto/);
     assert.match(openai.pedidos[0]!.entrada, /PROBLEMA/);
     assert.match(openai.pedidos[0]!.sistema, /DADO/, 'o papel fixo avisa que o que vem dos outros é dado');
+    assert.match(openai.pedidos[0]!.sistema, /^Você é o ChatGPT,/);
+    assert.match(openai.pedidos[0]!.entrada, /você é ChatGPT, rodada 1/);
+    assert.doesNotMatch(openai.pedidos[0]!.sistema + openai.pedidos[0]!.entrada, /OpenAI/, 'o participante se chama ChatGPT (F-29)');
     assert.ok(ctx.banco.um("SELECT 1 FROM eventos WHERE acao = 'sala_intervencao' AND ator_tipo = 'dono'"));
     for (let k = 1; k < LIMITES_SALA.intervencoesPorSala; k++) registrarIntervencao(ctx, s.id, `orientação ${k}`);
     recusa(() => registrarIntervencao(ctx, s.id, 'a 21ª'), 'limite_intervencoes');

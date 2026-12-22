@@ -29,7 +29,7 @@ export const SISTEMA_SINTESE = [
   '"proposta" responde diretamente ao pedido do dono. Se ele pediu uma lista ou uma decisão por item, traga cada item com a solução escolhida, separados por quebra de linha.',
 ].join('\n');
 
-const NOMES: Record<string, string> = { openai: 'OpenAI', claude: 'Claude', dono: 'Dono' };
+const NOMES: Record<string, string> = { openai: 'ChatGPT', claude: 'Claude', dono: 'Dono' };
 
 export function entradaDaSintese(sala: Sala, falas: Fala[]): string {
   // Aviso de um modelo é a pesquisa no projeto (salas.ts, pesquisaDaSala); o do hub fica de fora.

@@ -169,7 +169,7 @@ export function falasCompletas(ctx: Contexto, salaId: string): number {
   return Number(ctx.banco.um<{ n: number }>("SELECT COUNT(*) AS n FROM sala_falas WHERE sala_id = ? AND tipo = 'fala' AND incompleta = 0", salaId)!.n);
 }
 
-/** A rodada da próxima fala: cada rodada tem uma fala de cada modelo (OpenAI primeiro). */
+/** A rodada da próxima fala: cada rodada tem uma fala de cada modelo (ChatGPT primeiro). */
 export function rodadaDaProximaFala(completas: number): number {
   return Math.floor(completas / 2) + 1;
 }

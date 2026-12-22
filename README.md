@@ -395,6 +395,7 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 - A sala **pausa e pergunta a você** quando a resposta depende de uma decisão sua, e termina antes quando os dois já
   concordam no essencial.
 - **Sem limite de salas por dia** (eram 3). Continua uma em andamento por vez.
+- As falas e o plano chamam o participante de **ChatGPT**, e não mais de "OpenAI".
 - **Ao atualizar:** feche e abra de novo o hub **e o vigia**. Para usar a leitura, veja "Sala de discussão", no fim da
   seção 10.
 
