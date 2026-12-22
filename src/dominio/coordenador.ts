@@ -191,19 +191,37 @@ function entradaDaPesquisa(sala: Sala, falas: Fala[], pergunta: Fala, refazer: b
   ].join('\n\n');
 }
 
-/** Separa o texto livre do JSON depois do marcador. `objeto` null = sem marcador ou JSON inválido. */
+function lerObjeto(cru: string): Record<string, unknown> | null {
+  try {
+    const o: unknown = JSON.parse(cru);
+    return o && typeof o === 'object' && !Array.isArray(o) ? o as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Bloco que fecha o texto sem o marcador (o ChatGPT às vezes o esquece): só vale na ÚLTIMA linha, sozinho nela. */
+function blocoNoFim(texto: string): { antes: string; objeto: Record<string, unknown> } | null {
+  const semCerca = texto.replace(/\s*```$/, '');
+  const inicio = semCerca.lastIndexOf('\n') + 1;
+  const objeto = lerObjeto(semCerca.slice(inicio).trim());
+  if (!objeto || (typeof objeto.posicao !== 'string' && typeof objeto.pergunta_ao_projeto !== 'string')) return null;
+  const antes = semCerca.slice(0, inicio).trimEnd();
+  return { antes: (semCerca === texto ? antes : antes.replace(/```(?:json)?$/i, '')).trim(), objeto };
+}
+
+/** Separa o texto livre do JSON final. `objeto` null = sem bloco no fim ou JSON inválido. */
 function separar(bruto: string): { conteudo: string; objeto: Record<string, unknown> | null } {
   const texto = bruto.trim();
   const i = texto.lastIndexOf(MARCADOR);
-  if (i < 0) return { conteudo: texto, objeto: null };
-  const conteudo = texto.slice(0, i).trim() || texto.replace(MARCADOR, '').trim();
-  const cru = texto.slice(i + MARCADOR.length).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  try {
-    const o: unknown = JSON.parse(cru);
-    return { conteudo, objeto: o && typeof o === 'object' && !Array.isArray(o) ? o as Record<string, unknown> : null };
-  } catch {
-    return { conteudo, objeto: null };
+  if (i < 0) {
+    const fim = blocoNoFim(texto);
+    return fim ? { conteudo: fim.antes || texto, objeto: fim.objeto } : { conteudo: texto, objeto: null };
   }
+  const conteudo = texto.slice(0, i).trim() || texto.replace(MARCADOR, '').trim();
+  const objeto = lerObjeto(texto.slice(i + MARCADOR.length).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+  // Bloco escrito duas vezes: vale o de depois do marcador, e o repetido sai do texto que o dono lê.
+  return { conteudo: (objeto && blocoNoFim(conteudo)?.antes) || conteudo, objeto };
 }
 
 const textoCurto = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max).toWellFormed() : null);
@@ -213,7 +231,7 @@ export function lerPergunta(bruto: string): { entendeu: string; pergunta: string
   const { conteudo, objeto } = separar(bruto);
   const pergunta = textoCurto(objeto?.pergunta_ao_projeto, 6000);
   if (!pergunta) return null;
-  return { entendeu: bruto.trim().startsWith(MARCADOR) ? '(sem comentário)' : conteudo, pergunta };
+  return { entendeu: bruto.trim().startsWith(MARCADOR) || conteudo.startsWith('{') ? '(sem comentário)' : conteudo, pergunta };
 }
 
 export interface Analise {

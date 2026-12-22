@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-33`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-35`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,15 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-22: o bloco de posição não aparece mais no texto das falas (F-35)
+- **Pedido:** "conserta o defeito das falas", depois de uma sala em que `{"posicao":...}` apareceu em duas falas do ChatGPT.
+- **Antes:** o hub só lia o bloco depois da linha `---UAH---`. Sem ela, a fala ficava "não declarou posição"; com o bloco
+  repetido, a cópia sobrava no texto.
+- **Depois:** o bloco também é lido sem a linha, quando está sozinho na última linha da fala, e a cópia repetida sai do texto.
+- **Onde:** `blocoNoFim` e `separar` em `src/dominio/coordenador.ts`; teste em `test/salas.test.ts`.
+- **Atenção:** havendo a linha, só vale o bloco depois dela, mesmo quebrado. Bloco citado no meio do texto não conta. As falas
+  já gravadas não mudam.
 
 ## 2026-12-22: o participante se chama "ChatGPT" nas falas e no plano (F-29)
 - **Pedido:** plano da sala de discussão aprovado pelo dono no painel, que incluía a F-29.

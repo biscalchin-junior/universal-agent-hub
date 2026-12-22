@@ -396,6 +396,7 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
   concordam no essencial.
 - **Sem limite de salas por dia** (eram 3). Continua uma em andamento por vez.
 - As falas e o plano chamam o participante de **ChatGPT**, e não mais de "OpenAI".
+- Correção: a posição do ChatGPT é reconhecida mesmo fora do formato pedido, e o código dela não aparece mais na fala.
 - **Ao atualizar:** feche e abra de novo o hub **e o vigia**. Para usar a leitura, veja "Sala de discussão", no fim da
   seção 10.
 

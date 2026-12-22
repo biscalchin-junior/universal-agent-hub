@@ -11,7 +11,7 @@ import {
   contarChamada, criarSala, encerrarSala, falasCompletas, falasDaSala, listarSalas, LIMITES_SALA, obterSala, pausarSala,
   pedirNovaRodada, recuperarSalas, registrarIntervencao, retomarSala, type NovaSala, type Sala,
 } from '../src/dominio/salas.ts';
-import { analisar, Coordenador, ErroProvedor, montarEntrada, similaridade, type PedidoProvedor, type Provedor } from '../src/dominio/coordenador.ts';
+import { analisar, Coordenador, ErroProvedor, lerPergunta, montarEntrada, similaridade, type PedidoProvedor, type Provedor } from '../src/dominio/coordenador.ts';
 
 const MARCADOR = '---UAH---';
 const SEM_ESPERA = async () => {};
@@ -277,6 +277,30 @@ test('formato inválido duas vezes pausa a sala; texto fora do formato nunca vir
     assert.equal(analisar(`ok\n${MARCADOR}\n{"posicao":"vou executar tudo","proposta":"x"}`).formatoValido, false);
     assert.equal(analisar(`ok\n${MARCADOR}\n\`\`\`json\n{"posicao":"concorda","proposta":"p","riscos":["r"]}\n\`\`\``).posicao, 'concorda');
   } finally { await fim(); }
+});
+
+test('bloco de posição sem o marcador, ou repetido, é lido e não sobra no texto (F-35)', () => {
+  const bloco = '{"posicao":"concorda_com_ressalvas","proposta":"p","riscos":["r"]}';
+  const cerca = `\`\`\`json\n${bloco}\n\`\`\``;
+  const casos = {
+    'sem marcador': `texto\n\n${bloco}`,
+    'sem marcador, com cerca': `texto\n${cerca}`,
+    'repetido antes do marcador': `texto\n\n${bloco}\n${MARCADOR}\n${bloco}`,
+    'repetido com cerca': `texto\n${cerca}\n${MARCADOR}\n${bloco}`,
+  };
+  for (const [nome, bruto] of Object.entries(casos)) {
+    const a = analisar(bruto);
+    assert.deepEqual([a.conteudo, a.posicao, a.proposta, a.riscos, a.formatoValido], ['texto', 'concorda_com_ressalvas', 'p', ['r'], true], nome);
+  }
+  const concorda = '{"posicao":"concorda","proposta":"p"}';
+  // Vale o de depois do marcador, nunca o repetido.
+  assert.equal(analisar(`t\n${concorda}\n${MARCADOR}\n{"posicao":"discorda","proposta":"p"}`).posicao, 'discorda');
+  assert.equal(analisar(`t\n${concorda}\n${MARCADOR}\n{"posicao":`).posicao, 'indefinida', 'bloco final quebrado não aproveita o de cima');
+  // Citar o bloco no meio do texto, ou na mesma linha de uma frase, não é declarar posição.
+  assert.equal(analisar(`${concorda}\nmas eu não aceito isso`).posicao, 'indefinida');
+  assert.equal(analisar(`o outro escreveu ${concorda}`).posicao, 'indefinida');
+  assert.equal(analisar('exemplo de configuração:\n{"porta":3070}').conteudo, 'exemplo de configuração:\n{"porta":3070}');
+  assert.deepEqual(lerPergunta('Entendi.\n{"pergunta_ao_projeto":"o que falta?"}'), { entendeu: 'Entendi.', pergunta: 'o que falta?' });
 });
 
 test('credencial na fala de um modelo nunca é gravada; o histórico registra sem o valor', async () => {
