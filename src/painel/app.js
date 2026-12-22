@@ -368,29 +368,34 @@ const ESTADOS_DA_SALA = {
   encerrada: 'encerrada', recusada: 'recusada', interrompida: 'interrompida', falhou: 'falhou',
 };
 const MOTIVOS_DA_SALA = {
-  dono: 'por você', concordancia_declarada: 'os dois declararam concordar (confira nas falas)',
-  concordancia_com_ressalvas: 'os dois concordam, com ressalvas (confira nas falas); mais rodadas só repetiriam',
-  pergunta_ao_dono: 'eles precisam de uma resposta sua: leia a "PERGUNTA AO DONO" na última fala, responda em "Enviar orientação" e clique em "Retomar"',
-  pasta_nao_ligada: 'o vigia não achou a pasta deste projeto; ligue-a com npm run uah -- ligar-pasta (veja o manual) e use "Retomar"',
+  dono: 'por você', dono_continuou: 'você mandou continuar',
+  solucao_confirmada: 'um escreveu a solução final e o outro confirmou; leia e decida',
+  aviso_de_gasto: 'eles já conversaram um bom trecho. Quer que continuem? Cada fala gasta a cota das suas assinaturas',
+  pasta_nao_ligada: 'o vigia não achou a pasta deste projeto; ligue-a com npm run uah -- ligar-pasta (veja o manual) e use "Continuar a conversa"',
   tarefa_iniciada: 'o Claude Code começou', tarefa_concluida: 'o Claude Code terminou',
-  sem_progresso: 'um dos modelos começou a se repetir', formato_invalido: 'as respostas vieram fora do formato',
+  sem_progresso: 'um dos modelos começou a se repetir; escreva algo para destravar e continue',
+  // Daqui até limite_tamanho, só em salas anteriores à conversa livre (F-37).
+  concordancia_declarada: 'os dois declararam concordar (confira nas falas)',
+  concordancia_com_ressalvas: 'os dois concordam, com ressalvas (confira nas falas)',
+  pergunta_ao_dono: 'eles precisam de uma resposta sua: leia a "PERGUNTA AO DONO" na última fala e continue',
+  formato_invalido: 'as respostas vieram fora do formato', nova_rodada: 'mais uma rodada',
   limite_rodadas: 'chegou ao limite de rodadas', limite_chamadas: 'chegou ao limite de chamadas',
   limite_tamanho: 'chegou ao limite de tamanho', segredo_no_contexto: 'o texto a enviar parecia conter uma credencial',
   erro_interno: 'erro interno do hub', erro_provedor: 'o provedor não respondeu',
-  erro_provedor_interrompido: 'a resposta não chegou inteira; a cota pode já ter sido gasta, por isso não repeti sozinho. "Retomar" pede de novo',
-  fala_cortada: 'a fala passou do tamanho máximo e veio cortada; "Retomar" pede de novo',
+  erro_provedor_interrompido: 'a resposta não chegou inteira; a cota pode já ter sido gasta, por isso não repeti sozinho. "Continuar a conversa" pede de novo',
+  fala_cortada: 'a fala passou do tamanho máximo e veio cortada; "Continuar a conversa" pede de novo',
   projeto_arquivado: 'o projeto foi arquivado', somente_leitura: 'o hub esteve em modo somente leitura',
   erro_provedor_recusado: 'o provedor recusou o pedido',
-  vigia_desligado: 'o vigia não respondeu; ligue-o (vigiar-uah.cmd) e use "Retomar"',
-  cota_esgotada: 'a cota da assinatura acabou por enquanto; retome mais tarde',
-  login_vencido: 'o login do programa venceu; entre de novo nele e retome (a janela do vigia diz qual)',
+  vigia_desligado: 'o vigia não respondeu; ligue-o (vigiar-uah.cmd) e use "Continuar a conversa"',
+  cota_esgotada: 'a cota da assinatura acabou por enquanto; continue mais tarde',
+  login_vencido: 'o login do programa venceu; entre de novo nele e continue (a janela do vigia diz qual)',
   programa_ausente: 'o Codex ou o Claude Code não foi encontrado neste computador (a janela do vigia diz qual)',
   acesso_indevido: 'o programa tentou usar uma ferramenta; a resposta foi descartada',
-  hub_reiniciado: 'o hub foi religado', nova_rodada: 'mais uma rodada',
+  hub_reiniciado: 'o hub foi religado',
 };
 const AUTORES_DA_SALA = { openai: 'ChatGPT', claude: 'Claude', dono: 'Você', sistema: 'Hub' };
 const POSICOES_DA_SALA = {
-  concorda: 'concorda', concorda_com_ressalvas: 'concorda com ressalvas', discorda: 'discorda',
+  concorda: 'confirmou', concorda_com_ressalvas: 'concorda com ressalvas', discorda: 'discorda',
   precisa_de_informacao: 'precisa de informação', indefinida: 'não declarou posição',
 };
 let salaAberta = null;
@@ -409,21 +414,26 @@ function cartaoDoResumo(f) {
 }
 
 function cartaoDaFala(f) {
-  if (f.tipo === 'sintese') return cartaoDoResumo(f);
-  // Aviso de um modelo é a pesquisa no projeto: pergunta do ChatGPT ou resposta do Claude Code.
-  if (f.tipo === 'aviso' && f.autor !== 'sistema') {
-    const pergunta = f.autor === 'openai';
+  if (f.tipo === 'sintese') {
+    // De autor "sistema" é o resumo das salas antigas; de um modelo, a solução final que ele propõe.
+    if (f.autor === 'sistema') return cartaoDoResumo(f);
     return el('div', { class: `cartao fala ${f.autor}` },
-      el('strong', {}, pergunta ? 'ChatGPT pergunta ao Claude Code' : 'Claude Code responde, lendo o projeto'),
+      el('strong', {}, `${AUTORES_DA_SALA[f.autor]} escreveu uma solução final`),
+      el('span', { class: 'mudo' }, ` · nº ${f.ordem} · só vale se o outro confirmar e você aprovar`),
+      el('div', { class: 'texto-agente' }, f.conteudo));
+  }
+  // Aviso de um modelo é a pesquisa no projeto: a pergunta de um dos dois ou a resposta do Claude Code.
+  if (f.tipo === 'aviso' && f.autor !== 'sistema') {
+    return el('div', { class: `cartao fala ${f.autor}` },
+      el('strong', {}, f.proposta ? `${AUTORES_DA_SALA[f.autor]} pergunta ao projeto` : 'Claude Code responde, lendo o projeto'),
       el('span', { class: 'mudo' }, ` · nº ${f.ordem}${f.modelo ? ` · ${f.modelo}` : ''}`),
-      pergunta ? el('p', { class: 'mudo' }, 'O que ele entendeu:') : null,
       el('div', { class: 'texto-agente' }, f.conteudo),
       f.proposta ? el('div', { class: 'texto-agente' }, el('strong', {}, 'Pergunta: '), f.proposta) : null);
   }
   const posicao = f.posicao ? ` · ${POSICOES_DA_SALA[f.posicao] ?? f.posicao}` : '';
   return el('div', { class: `cartao fala ${f.autor}` },
     el('strong', {}, AUTORES_DA_SALA[f.autor] ?? f.autor),
-    el('span', { class: 'mudo' }, ` · fala nº ${f.ordem} · rodada ${f.rodada}${posicao}${f.modelo ? ` · ${f.modelo}` : ''}${f.incompleta ? ' · INCOMPLETA' : ''}`),
+    el('span', { class: 'mudo' }, ` · nº ${f.ordem}${posicao}${f.modelo ? ` · ${f.modelo}` : ''}${f.incompleta ? ' · INCOMPLETA' : ''}`),
     el('div', { class: 'texto-agente' }, f.conteudo),
     f.proposta ? el('p', {}, el('strong', {}, 'Proposta: '), f.proposta) : null,
     f.riscos.length ? el('ul', {}, f.riscos.map((r) => el('li', {}, `Risco: ${r}`))) : null);
@@ -462,9 +472,7 @@ async function sala() {
   const emAndamento = d.salas.find((s) => s.estado === 'discutindo' || s.estado === 'pausada');
   const projeto = el('select', {}, ativos.map((x) => el('option', { value: x.id }, x.id)));
   const titulo = el('input', { type: 'text', maxlength: 120, placeholder: 'Assunto em poucas palavras' });
-  const problema = el('textarea', { rows: 8, placeholder: 'Descreva a ideia ou o problema' });
-  const rodadas = el('select', {}, Array.from({ length: d.rodadas_teto }, (_, i) => el('option', { value: i + 1 }, i + 1)));
-  rodadas.value = String(d.rodadas_padrao);
+  const problema = el('textarea', { rows: 8, placeholder: 'Escreva do seu jeito: uma ideia, um problema ou vários assuntos' });
   const abrir = (id) => { salaAberta = id; return mostrar('sala'); };
   const leitura = el('div');
   const lendo = new Set(d.leitura);
@@ -477,8 +485,8 @@ async function sala() {
     });
     leitura.replaceChildren(...[
       el('p', { class: ligada ? 'ok' : 'aviso' }, ligada
-        ? `Leitura do projeto LIGADA: o ChatGPT interpreta o seu pedido e pergunta ao Claude Code, que lê a pasta de "${id}" e responde. Trechos do projeto vão para a OpenAI e a Anthropic.`
-        : `Leitura do projeto desligada: os modelos só sabem o que você escrever. Ligue uma vez para o Claude Code poder ler a pasta de "${id}" e responder ao ChatGPT.`),
+        ? `Leitura do projeto LIGADA: os dois podem perguntar ao Claude Code, que lê a pasta de "${id}" e responde. Trechos do projeto vão para a OpenAI e a Anthropic.`
+        : `Leitura do projeto desligada: os modelos só sabem o que você escrever. Ligue uma vez para o Claude Code poder ler a pasta de "${id}" e responder às perguntas deles.`),
       ligada ? null : el('p', { class: 'mudo' }, 'Arquivos de senha, chaves e bancos ficam bloqueados. Dados de clientes no meio de um arquivo comum podem escapar: não ligue em projeto que tenha isso.'),
       el('button', { type: 'button', onclick: trocar }, ligada ? 'Desligar a leitura' : 'Ligar a leitura deste projeto'),
     ].filter(Boolean));
@@ -496,15 +504,14 @@ async function sala() {
     nova = el('div', {},
       el('p', { class: 'aviso' }, 'O que você escrever aqui é enviado à OpenAI e à Anthropic pelas suas assinaturas e gasta a cota delas. Não cole senhas, chaves nem dados pessoais ou de clientes.'),
       el('p', { class: 'mudo' }, 'Antes da primeira sala, desligue o uso para treinamento nas configurações de privacidade das duas contas.'),
-      el('label', {}, 'Projeto', projeto), leitura, el('label', {}, 'Título', titulo), el('label', {}, 'Problema', problema),
-      el('label', {}, 'Rodadas (cada uma é uma fala de cada modelo)', rodadas),
+      el('label', {}, 'Projeto', projeto), leitura, el('label', {}, 'Título', titulo), el('label', {}, 'O que você quer', problema),
       el('button', { class: 'principal', onclick: () => executar('sala_criar',
-        { projeto: projeto.value, titulo: titulo.value, problema: problema.value, max_rodadas: Number(rodadas.value) },
-        'Iniciar discussão', (r) => abrir(r.sala)) }, 'Iniciar discussão'));
+        { projeto: projeto.value, titulo: titulo.value, problema: problema.value },
+        'Iniciar conversa', (r) => abrir(r.sala)) }, 'Iniciar conversa'));
   }
   return el('div', {},
     el('section', {}, el('h1', {}, 'Sala de discussão'),
-      el('p', { class: 'mudo' }, 'O ChatGPT (pelo Codex) e o Claude (pelo Claude Code) discutem em rodadas, pelas suas assinaturas. Com a leitura do projeto ligada, o Claude Code lê a pasta para responder ao ChatGPT. Ninguém altera arquivos nem executa nada.'),
+      el('p', { class: 'mudo' }, 'O ChatGPT (pelo Codex) e o Claude (pelo Claude Code) conversam livremente, pelas suas assinaturas, até um escrever a solução final e o outro confirmar. Você entra quando quiser e decide no fim. Com a leitura do projeto ligada, o Claude Code lê a pasta para responder aos dois. Ninguém altera arquivos nem executa nada.'),
       nova),
     el('section', {}, el('h2', {}, `Salas (${d.salas.length})`),
       d.salas.length
@@ -519,8 +526,8 @@ async function telaDaSala(id) {
   const falas = el('div');
   const aoVivo = el('div');
   const botoes = el('div', { class: 'botoes' });
-  const texto = el('textarea', { rows: 3, placeholder: 'Sua orientação para os modelos' });
-  const caixa = el('label', {}, 'Intervir (entra na próxima fala)', texto);
+  const texto = el('textarea', { rows: 3, placeholder: 'Responda, corrija ou acrescente' });
+  const caixa = el('label', {}, 'Falar com eles (entra na próxima fala)', texto);
   const decisao = el('div');
   const controles = el('section', {}, decisao, caixa, botoes);
   const falhaDeLeitura = el('p', { class: 'erro' });
@@ -540,20 +547,13 @@ async function telaDaSala(id) {
     await ler();
   });
   const orientar = () => {
-    if (!texto.value.trim()) { alert('Escreva a orientação antes.'); return; }
-    agir('sala_intervir', { sala: id, texto: texto.value }, 'Intervir');
+    if (!texto.value.trim()) { alert('Escreva a mensagem antes.'); return; }
+    agir('sala_intervir', { sala: id, texto: texto.value }, 'Enviar mensagem');
   };
 
-  /** Posições calculadas pelo hub e, se for a hora, o texto exato da tarefa que você aprovaria. */
+  /** Se for a hora, o texto exato da tarefa que você aprovaria. */
   function desenharDecisao(d) {
-    const s = d.sala;
-    const semAcordo = d.posicoes.length < 2 || d.posicoes.some((p) => p.posicao !== 'concorda');
     const partes = [];
-    if (['sintese_pronta', 'aguardando_decisao'].includes(s.estado)) {
-      partes.push(el('p', { class: semAcordo ? 'aviso' : 'mudo' },
-        `${semAcordo ? 'Sem acordo declarado. ' : ''}Última posição: ${d.posicoes.map((p) => `${AUTORES_DA_SALA[p.autor]} ${POSICOES_DA_SALA[p.posicao] ?? p.posicao} (fala nº ${p.fala})`).join(' · ') || 'nenhuma'}`));
-    }
-    if (d.resumindo) partes.push(el('p', {}, 'Gerando o resumo…'));
     if (d.proposta) {
       const p = d.proposta;
       const para = el('select', {}, p.candidatos.map((c) => el('option', { value: c }, c)));
@@ -576,20 +576,18 @@ async function telaDaSala(id) {
     desenharDecisao(d);
     cabecalho.replaceChildren(el('h1', {}, s.titulo),
       el('p', {}, el('strong', {}, ESTADOS_DA_SALA[s.estado] ?? s.estado), s.motivo_estado ? ` — ${MOTIVOS_DA_SALA[s.motivo_estado] ?? s.motivo_estado}` : ''),
-      el('p', { class: 'mudo' }, `Projeto ${s.projeto_id} · até ${s.max_rodadas} rodadas · ${s.chamadas} de ${s.max_chamadas} pedidos aos modelos`),
+      el('p', { class: 'mudo' }, `Projeto ${s.projeto_id} · ${s.chamadas} pedidos aos modelos${s.estado === 'discutindo' ? ` (com ${s.max_chamadas}, a sala pergunta se você quer continuar)` : ''}`),
       el('div', { class: 'texto-agente' }, s.problema));
     const aberta = ['discutindo', 'pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
     const parada = ['pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
     controles.hidden = !aberta && !['aprovada', 'executando', 'concluida'].includes(s.estado);
     caixa.hidden = !aberta;
     botoes.replaceChildren(...[
-      aberta ? el('button', { class: 'principal', onclick: orientar }, 'Enviar orientação') : null,
+      s.estado === 'discutindo' ? el('button', { class: 'principal', onclick: orientar }, 'Enviar') : null,
       s.estado === 'discutindo' ? el('button', { onclick: () => agir('sala_pausar', { sala: id }, 'Pausar') }, 'Pausar') : null,
-      s.estado === 'pausada' ? el('button', { onclick: () => agir('sala_retomar', { sala: id }, 'Retomar') }, 'Retomar') : null,
-      parada ? el('button', { onclick: () => agir('sala_nova_rodada', { sala: id, orientacao: texto.value }, 'Mais uma rodada') },
-        s.estado === 'aguardando_decisao' ? 'Pedir ajustes (mais uma rodada)' : 'Mais uma rodada') : null,
-      s.estado === 'sintese_pronta' && d.pode_resumir && !d.resumindo
-        ? el('button', { onclick: () => agir('sala_resumir', { sala: id }, 'Gerar resumo') }, 'Gerar resumo') : null,
+      // Leva junto o que estiver escrito no campo, se houver.
+      parada ? el('button', { class: s.estado === 'aguardando_decisao' ? '' : 'principal', onclick: () => agir('sala_continuar', { sala: id, orientacao: texto.value }, 'Continuar a conversa') },
+        'Continuar a conversa') : null,
       aberta ? el('button', { class: 'perigo', onclick: () => agir('sala_encerrar', { sala: id }, 'Encerrar') }, 'Encerrar') : null,
       s.estado === 'aprovada' ? el('button', { class: 'perigo', onclick: () => agir('sala_encerrar', { sala: id }, 'Cancelar a tarefa') }, 'Cancelar a tarefa e encerrar') : null,
     ].filter(Boolean));
@@ -609,14 +607,14 @@ async function telaDaSala(id) {
         falas.append(cartaoDaFala(f));
         ultima = f.ordem;
       }
-      const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_rodadas}|${d.resumindo}|${d.tarefa_estado}`;
+      const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_chamadas}|${d.tarefa_estado}`;
       if (marca !== desenhado) { desenharControles(d); desenhado = marca; }
       aoVivo.replaceChildren(...(d.parcial ? [el('div', { class: `cartao fala ${d.parcial.autor}` },
         el('strong', {}, d.parcial.pesquisa ? 'O Claude Code está lendo o projeto para responder…' : `${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
-        el('p', { class: 'mudo' }, 'Ela aparece inteira quando ficar pronta. Pode levar até 5 minutos.'))] : []));
+        el('p', { class: 'mudo' }, 'Ela aparece inteira quando ficar pronta. Pode levar até 10 minutos.'))] : []));
       falhaDeLeitura.textContent = '';
       // Depois de aprovada, a execução não é consultada a cada segundo: reabra a sala para ver o andamento.
-      repetir = d.sala.estado === 'discutindo' || d.resumindo;
+      repetir = d.sala.estado === 'discutindo';
     } catch (e) {
       falhaDeLeitura.textContent = `Não consegui atualizar: ${e.message}`;
       repetir = true;

@@ -13,8 +13,8 @@ import { RE_SLUG } from './filtro.ts';
 import type { Coordenador } from './coordenador.ts';
 import type { FilaDeFalas } from './fila-de-falas.ts';
 import {
-  conferirNovaSala, conferirOrientacao, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala, pedirNovaRodada,
-  recuperarSalas, registrarIntervencao, retomarSala,
+  conferirNovaSala, conferirOrientacao, continuarSala, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala,
+  recuperarSalas, registrarIntervencao,
 } from './salas.ts';
 import { aprovarSala, dadosDaAprovacao, encerrarSalaETarefa, recusarSala } from './decisao.ts';
 
@@ -59,9 +59,8 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
       exigirVigia(sala);
       const n = conferirNovaSala(ctx, {
         projeto: slug(e.projeto, 'projeto'), titulo: texto(e.titulo, 'titulo'), problema: texto(e.problema, 'problema', 20_000),
-        maxRodadas: Number(e.max_rodadas),
       });
-      return { projeto: n.projeto, titulo: n.titulo, problema: n.problema, max_rodadas: n.maxRodadas };
+      return { projeto: n.projeto, titulo: n.titulo, problema: n.problema };
     }
     case 'sala_leitura': {
       const p = obterProjeto(ctx, slug(e.projeto, 'projeto'));
@@ -72,21 +71,11 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
     case 'sala_encerrar':
     case 'sala_recusar':
       return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id };
-    case 'sala_resumir': {
-      exigirVigia(sala);
-      if (!sala.coordenador.temSintese) throw new ErroUAH('sem_resumo', 'O resumo não está disponível neste hub.', 409);
-      const s = obterSala(ctx, texto(e.sala, 'sala', 48));
-      if (s.estado !== 'sintese_pronta') throw new ErroUAH('estado', 'Esta sala não está esperando um resumo.', 409);
-      return { sala: s.id };
-    }
     case 'sala_aprovar':
       return dadosDaAprovacao(ctx, texto(e.sala, 'sala', 48), slug(e.para, 'para'));
-    case 'sala_retomar':
-      exigirVigia(sala);
-      return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id };
     case 'sala_intervir':
       return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id, texto: conferirOrientacao(texto(e.texto, 'texto', 10_000)) };
-    case 'sala_nova_rodada': {
+    case 'sala_continuar': {
       exigirVigia(sala);
       const orientacao = texto(e.orientacao, 'orientacao', 10_000);
       return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id, orientacao: orientacao.trim() ? conferirOrientacao(orientacao) : '' };
@@ -173,7 +162,7 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       return s.id;
     });
 
-  /** Sala que parou no meio por causa do modo somente leitura volta pausada, para o dono poder retomar. */
+  /** Sala que parou no meio por causa do modo somente leitura volta pausada, para o dono poder continuar. */
   const voltarAEscrever = () => {
     sairSomenteLeitura(ctx);
     recuperarSalas(ctx, 'somente_leitura', (id) => sala.coordenador.estaRodando(id));
@@ -181,7 +170,7 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
 
   switch (acao) {
     case 'sala_criar': {
-      const id = naSala(() => criarSala(ctx, { projeto: d.projeto, titulo: d.titulo, problema: d.problema, maxRodadas: d.max_rodadas }).id);
+      const id = naSala(() => criarSala(ctx, { projeto: d.projeto, titulo: d.titulo, problema: d.problema }).id);
       sala.coordenador.conduzir(id);
       return { sala: id };
     }
@@ -191,11 +180,8 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
         registro({ ligar: d.ligar === true }, d.projeto);
         return { ok: true };
       });
-    case 'sala_retomar':
-    case 'sala_nova_rodada': {
-      const id = naSala(() => (acao === 'sala_retomar' ? retomarSala(ctx, d.sala) : pedirNovaRodada(ctx, d.sala, d.orientacao)).id);
-      // Um resumo ainda sendo gerado ficou velho: cancela antes de continuar.
-      if (acao === 'sala_nova_rodada') sala.coordenador.cancelar(id);
+    case 'sala_continuar': {
+      const id = naSala(() => continuarSala(ctx, d.sala, d.orientacao).id);
       sala.coordenador.conduzir(id);
       return { sala: id };
     }
@@ -207,10 +193,6 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
     }
     case 'sala_recusar':
       return { sala: naSala(() => recusarSala(ctx, d.sala).id) };
-    case 'sala_resumir':
-      registro({ sala: d.sala }, obterSala(ctx, d.sala).projeto_id);
-      sala.coordenador.conduzir(d.sala);
-      return { sala: d.sala };
     case 'sala_aprovar':
       return ctx.banco.transacao(() => {
         const r = aprovarSala(ctx, d as ReturnType<typeof dadosDaAprovacao>, { desafioId, texto: a.texto, assinatura: a.assinatura, chaveVersao: a.chaveVersao, ponta: a.ponta! });

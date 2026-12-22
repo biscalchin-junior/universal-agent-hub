@@ -19,23 +19,14 @@ export const POSICOES = ['concorda', 'concorda_com_ressalvas', 'discorda', 'prec
 export type Posicao = (typeof POSICOES)[number];
 
 export const LIMITES_SALA = {
-  rodadasPadrao: 2,
-  rodadasTeto: 8,
-  /** Consenso declarado só vale a partir desta rodada: modelos tendem a concordar de cara. */
-  rodadasMinimasParaConsenso: 2,
-  /** Folga de chamadas além de 2 por rodada: repetições depois de erro e a síntese (Etapa 4). */
-  chamadasExtras: 4,
-  caracteresPorRodada: 15_000,
-  caracteresTeto: 200_000,
-  intervencoesPorSala: 20,
+  /** Aviso de gasto (F-37): a cada tantos pedidos aos modelos, a sala pausa e pergunta ao dono se continua. */
+  chamadasPorTrecho: 24,
+  intervencoesPorSala: 60,
   bytesProblema: 16_384,
   bytesIntervencao: 8_192,
   /** Teto do texto que vai a um provedor numa chamada. */
-  contextoMaxCaracteres: 100_000,
-  /** Perguntas do ChatGPT ao Claude Code sobre o projeto (F-33), fora da conta das rodadas. */
-  perguntasPorSala: 6,
-  /** Folga de texto para as respostas da pesquisa. */
-  caracteresDaPesquisa: 90_000,
+  contextoMaxCaracteres: 200_000,
+  /** Resposta do Claude Code a uma pergunta sobre o projeto (F-33). */
   bytesDaResposta: 24 * 1024,
 } as const;
 
@@ -56,14 +47,22 @@ export function definirLeitura(ctx: Contexto, projetoId: string, ligar: boolean)
 }
 
 /**
- * A pesquisa no projeto dentro das falas. É gravada como "aviso" de um modelo: pergunta do ChatGPT (`conteudo` = o que ele
- * entendeu, `proposta` = a pergunta) e resposta do Claude Code. Assim não conta como rodada nem como posição, e o banco
- * que já existe aceita. Aviso do hub tem autor "sistema".
+ * A pesquisa no projeto dentro das falas. É gravada como "aviso" de um modelo: a pergunta de um dos dois (`conteudo` = o
+ * que ele estava pensando, `proposta` = a pergunta) e a resposta do Claude Code (sem `proposta`). Assim não conta como a vez
+ * de ninguém, e o banco que já existe aceita. Aviso do hub tem autor "sistema".
  */
-export function pesquisaDaSala(falas: Fala[]): { itens: Fala[]; perguntas: number; pendente: Fala | null } {
+export function pesquisaDaSala(falas: Fala[]): { itens: Fala[]; pendente: Fala | null } {
   const itens = falas.filter((f) => f.tipo === 'aviso' && f.autor !== 'sistema');
   const ultima = itens.at(-1);
-  return { itens, perguntas: itens.filter((f) => f.autor === 'openai').length, pendente: ultima?.autor === 'openai' ? ultima : null };
+  return { itens, pendente: ultima?.proposta ? ultima : null };
+}
+
+/**
+ * A versão atual da solução final (F-37): "sintese" escrita por um MODELO. A de autor "sistema" é o resumo das salas
+ * antigas, que ninguém confirmou.
+ */
+export function solucaoDaSala(falas: Fala[]): Fala | null {
+  return falas.filter((f) => f.tipo === 'sintese' && f.autor !== 'sistema').at(-1) ?? null;
 }
 
 /** Estados em que a sala ainda gasta chamadas ou espera o dono: só uma por vez. */
@@ -71,10 +70,11 @@ const ESTADOS_ATIVOS: EstadoSala[] = ['discutindo', 'pausada'];
 /** Estados dos quais o dono ainda pode falar com a sala. */
 const ESTADOS_ABERTOS: EstadoSala[] = ['discutindo', 'pausada', 'sintese_pronta', 'aguardando_decisao'];
 
+// "sintese_pronta" só existe em sala anterior à F-37: hoje a conversa pausa ou chega a uma solução confirmada.
 const TRANSICOES: Record<EstadoSala, EstadoSala[]> = {
-  discutindo: ['pausada', 'sintese_pronta', 'encerrada', 'falhou'],
+  discutindo: ['pausada', 'aguardando_decisao', 'encerrada', 'falhou'],
   pausada: ['discutindo', 'encerrada'],
-  sintese_pronta: ['aguardando_decisao', 'discutindo', 'encerrada'],
+  sintese_pronta: ['discutindo', 'encerrada'],
   aguardando_decisao: ['aprovada', 'discutindo', 'recusada', 'encerrada'],
   aprovada: ['executando', 'falhou', 'encerrada'],
   executando: ['concluida', 'falhou', 'interrompida'],
@@ -94,9 +94,8 @@ export interface Sala {
   problema: string;
   estado: EstadoSala;
   motivo_estado: string | null;
-  max_rodadas: number;
+  /** Onde a sala pausa para o aviso de gasto. Sobe quando o dono manda continuar. */
   max_chamadas: number;
-  max_caracteres: number;
   chamadas: number;
   caracteres: number;
   tarefa_id: string | null;
@@ -125,7 +124,7 @@ interface LinhaFala extends Omit<Fala, 'riscos' | 'incompleta'> {
   incompleta: number;
 }
 
-const COLUNAS_SALA = 'id, projeto_id, titulo, problema, estado, motivo_estado, max_rodadas, max_chamadas, max_caracteres, chamadas, caracteres, tarefa_id, criado_em, atualizado_em';
+const COLUNAS_SALA = 'id, projeto_id, titulo, problema, estado, motivo_estado, max_chamadas, chamadas, caracteres, tarefa_id, criado_em, atualizado_em';
 
 function exigirEscrita(ctx: Contexto): void {
   if (motivoSomenteLeitura(ctx)) throw new ErroUAH('somente_leitura', MSG.somenteLeitura, 423);
@@ -191,24 +190,19 @@ export interface NovaSala {
   projeto: string;
   titulo: string;
   problema: string;
-  maxRodadas?: number;
 }
 
 /**
  * Confere o pedido de sala sem gravar nada e devolve os textos já aparados. O painel usa antes de montar o texto a
  * assinar, para uma credencial colada no problema nunca chegar ao banco (nem dentro do desafio).
  */
-export function conferirNovaSala(ctx: Contexto, d: NovaSala): Required<NovaSala> {
+export function conferirNovaSala(ctx: Contexto, d: NovaSala): NovaSala {
   const projeto = obterProjeto(ctx, d.projeto);
   if (!projeto || projeto.arquivado_em) throw new ErroUAH('nao_encontrado', MSG.projeto, 404);
   const titulo = validarTexto(d.titulo, 'titulo', 240);
   if (titulo.length > 120) throw new ErroUAH('tamanho', 'O título passou de 120 caracteres.');
   const problema = validarTexto(d.problema, 'problema', LIMITES_SALA.bytesProblema);
-  const maxRodadas = d.maxRodadas ?? LIMITES_SALA.rodadasPadrao;
-  if (!Number.isInteger(maxRodadas) || maxRodadas < 1 || maxRodadas > LIMITES_SALA.rodadasTeto) {
-    throw new ErroUAH('limite_invalido', `O número de rodadas vai de 1 a ${LIMITES_SALA.rodadasTeto}.`);
-  }
-  return { projeto: d.projeto, titulo, problema, maxRodadas };
+  return { projeto: d.projeto, titulo, problema };
 }
 
 /** O mesmo, para a fala ou orientação do dono. */
@@ -230,24 +224,20 @@ function exigirProjetoAtivo(ctx: Contexto, s: Sala): void {
 /** Ato do dono (a rota do painel confere sessão e assinatura antes de chamar). */
 export function criarSala(ctx: Contexto, d: NovaSala): Sala {
   exigirEscrita(ctx);
-  const { titulo, problema, maxRodadas: rodadas } = conferirNovaSala(ctx, d);
+  const { titulo, problema } = conferirNovaSala(ctx, d);
   return ctx.banco.transacao(() => {
     exigirNenhumaAtiva(ctx);
     const id = novoId('s');
     const agora = agoraIso(ctx);
-    // Cada pergunta ao projeto são duas chamadas (perguntar e responder), mais duas de folga.
-    const lendo = leituraLigada(ctx, d.projeto);
-    const chamadasDaPesquisa = lendo ? LIMITES_SALA.perguntasPorSala * 2 + 2 : 0;
-    const textoDaPesquisa = lendo ? LIMITES_SALA.caracteresDaPesquisa : 0;
+    // max_rodadas e max_caracteres não valem mais nada desde a F-37: o banco ainda as exige, então levam um valor fixo.
     ctx.banco.executar(
       `INSERT INTO salas (id, projeto_id, titulo, problema, estado, max_rodadas, max_chamadas, max_caracteres, criado_em, atualizado_em)
-       VALUES (?, ?, ?, ?, 'discutindo', ?, ?, ?, ?, ?)`,
-      id, d.projeto, titulo, problema, rodadas, rodadas * 2 + LIMITES_SALA.chamadasExtras + chamadasDaPesquisa,
-      Math.min(rodadas * LIMITES_SALA.caracteresPorRodada + textoDaPesquisa, LIMITES_SALA.caracteresTeto), agora, agora,
+       VALUES (?, ?, ?, ?, 'discutindo', 1, ?, 1, ?, ?)`,
+      id, d.projeto, titulo, problema, LIMITES_SALA.chamadasPorTrecho, agora, agora,
     );
     ctx.banco.executar("INSERT INTO sala_transicoes (sala_id, de_estado, para_estado, ator_tipo, motivo, criado_em) VALUES (?, 'novo', 'discutindo', 'dono', NULL, ?)", id, agora);
     evento(ctx, { atorTipo: 'dono', projetoId: d.projeto, acao: 'sala_criada', resultado: 'ok',
-      detalhe: { sala: id, max_rodadas: rodadas, bytes_problema: Buffer.byteLength(problema) } });
+      detalhe: { sala: id, bytes_problema: Buffer.byteLength(problema) } });
     return obterSala(ctx, id);
   });
 }
@@ -280,12 +270,6 @@ export function pausarSala(ctx: Contexto, salaId: string): Sala {
   return mudarEstado(ctx, salaId, 'pausada', { tipo: 'dono' }, 'dono');
 }
 
-export function retomarSala(ctx: Contexto, salaId: string): Sala {
-  exigirEscrita(ctx);
-  exigirProjetoAtivo(ctx, obterSala(ctx, salaId));
-  return mudarEstado(ctx, salaId, 'discutindo', { tipo: 'dono' });
-}
-
 /** O dono arquivou o projeto: as salas abertas dele terminam. Devolve quais, para interromper a chamada em andamento. */
 export function encerrarSalasDoProjeto(ctx: Contexto, projetoId: string): string[] {
   const ids = ctx.banco.todos<{ id: string }>(
@@ -309,41 +293,20 @@ export function espelharTarefaNaSala(ctx: Contexto, tarefaId: string, estadoDaTa
 }
 
 /**
- * Mais uma rodada (a base do "pedir ajustes"): ajusta os limites para caber uma rodada, nunca acima do teto,
- * grava a orientação do dono, se houver, e volta a discutir.
+ * O dono manda a conversa seguir: depois de uma pausa, do aviso de gasto ou de ler a solução final. Libera mais um trecho
+ * de pedidos aos modelos e grava o que ele escreveu, se escreveu.
  */
-export function pedirNovaRodada(ctx: Contexto, salaId: string, orientacao?: string): Sala {
+export function continuarSala(ctx: Contexto, salaId: string, orientacao = ''): Sala {
   exigirEscrita(ctx);
-  const texto = orientacao?.trim() ? validarTexto(orientacao, 'orientacao', LIMITES_SALA.bytesIntervencao) : null;
   return ctx.banco.transacao(() => {
     const s = obterSala(ctx, salaId);
-    if (!(['pausada', 'sintese_pronta', 'aguardando_decisao'] as EstadoSala[]).includes(s.estado)) {
-      throw new ErroUAH('transicao_invalida', 'A sala não pode ganhar mais uma rodada neste estado.', 409);
-    }
     exigirProjetoAtivo(ctx, s);
-    // Parada para o resumo não conta como ativa: outra sala pode ter começado nesse meio-tempo.
+    // Esperando a decisão do dono não conta como ativa: outra sala pode ter começado nesse meio-tempo.
     exigirNenhumaAtiva(ctx, salaId);
-    const falas = falasCompletas(ctx, salaId);
-    // Pausada: uma a mais que o combinado. Parada (concordância, repetição, limite): só uma além das que já houve.
-    const maxRodadas = (s.estado === 'pausada' ? s.max_rodadas : Math.ceil(falas / 2)) + 1;
-    if (maxRodadas > LIMITES_SALA.rodadasTeto) {
-      throw new ErroUAH('limite_teto', `A sala já está no teto de ${LIMITES_SALA.rodadasTeto} rodadas. Encerre ou recuse.`, 409);
-    }
-    const usados = s.caracteres + (texto?.length ?? 0);
-    if (usados >= LIMITES_SALA.caracteresTeto) {
-      throw new ErroUAH('limite_teto', 'A sala já está no teto de tamanho de texto. Encerre ou recuse.', 409);
-    }
-    // Chamadas e texto contam a partir do que já foi gasto: senão a rodada nova poderia parar antes da primeira fala.
-    const novasFalas = maxRodadas * 2 - falas;
-    const maxChamadas = Math.max(s.max_chamadas, s.chamadas + novasFalas + LIMITES_SALA.chamadasExtras);
-    const maxCaracteres = Math.max(s.max_caracteres,
-      Math.min(usados + Math.ceil(novasFalas / 2) * LIMITES_SALA.caracteresPorRodada, LIMITES_SALA.caracteresTeto));
-    ctx.banco.executar('UPDATE salas SET max_rodadas = ?, max_chamadas = ?, max_caracteres = ?, atualizado_em = ? WHERE id = ?',
-      maxRodadas, maxChamadas, maxCaracteres, agoraIso(ctx), salaId);
-    if (texto) gravarFala(ctx, s, { autor: 'dono', tipo: 'intervencao', conteudo: texto });
-    evento(ctx, { atorTipo: 'dono', projetoId: s.projeto_id, acao: 'sala_nova_rodada', resultado: 'ok',
-      detalhe: { sala: salaId, max_rodadas: maxRodadas, com_orientacao: !!texto } });
-    return mudarEstado(ctx, salaId, 'discutindo', { tipo: 'dono' }, 'nova_rodada');
+    if (orientacao.trim()) registrarIntervencao(ctx, salaId, orientacao);
+    ctx.banco.executar('UPDATE salas SET max_chamadas = ?, atualizado_em = ? WHERE id = ?',
+      Math.max(s.max_chamadas, s.chamadas + LIMITES_SALA.chamadasPorTrecho), agoraIso(ctx), salaId);
+    return mudarEstado(ctx, salaId, 'discutindo', { tipo: 'dono' }, 'dono_continuou');
   });
 }
 
@@ -396,7 +359,8 @@ export function gravarFala(ctx: Contexto, sala: Sala, f: NovaFala): Fala {
     // Fala de modelo e intervenção do dono levam o número da rodada em que acontecem (a da próxima fala completa).
     const rodada = rodadaDaProximaFala(falasCompletas(ctx, sala.id));
     const id = novoId('f');
-    const posicao = f.tipo === 'fala' ? (barrado ? 'indefinida' : (f.posicao ?? 'indefinida')) : null;
+    // Fala comum não tem posição (F-37): só quem confirma a solução final do outro leva "concorda".
+    const posicao = f.tipo === 'fala' && !barrado ? (f.posicao ?? null) : null;
     ctx.banco.executar(
       `INSERT INTO sala_falas (id, sala_id, ordem, rodada, autor, tipo, posicao, proposta, riscos, conteudo, incompleta, modelo, criado_em)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

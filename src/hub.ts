@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { Banco } from './db/banco.ts';
 import type { Migracao } from './db/schema.ts';
 import { conferirContaDoServico, type Config } from './config.ts';
-import { Coordenador, type Provedor, type VozDeModelo } from './dominio/coordenador.ts';
+import { Coordenador, type Provedor } from './dominio/coordenador.ts';
+import type { VozDeModelo } from './dominio/conversa.ts';
 import { FilaDeFalas } from './dominio/fila-de-falas.ts';
 import { criarContexto, criarAlerta, entrarSomenteLeitura, evento, type Contexto } from './dominio/contexto.ts';
 import { verificarCorrente, ponta } from './dominio/auditoria.ts';
@@ -19,7 +20,7 @@ import { isoDe } from './util.ts';
 
 const HORA = 3600_000;
 
-export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { sintese?: Provedor; pesquisa?: Provedor };
+export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { pesquisa?: Provedor };
 
 export interface OpcoesHub {
   config: Config;
@@ -37,16 +38,16 @@ export interface OpcoesHub {
 }
 
 /** Tempo total de uma fala pelas assinaturas: os programas são lentos e a espera na fila conta junto. */
-const TEMPO_FALA_ASSINATURA_MS = 300_000;
+const TEMPO_FALA_ASSINATURA_MS = 600_000;
 
 /** A sala fala pelas assinaturas: o hub só deixa o pedido na fila e o vigia busca. O hub não fala com provedor nenhum. */
 function montarSala(ctx: Contexto, op: OpcoesHub): Conducao {
   if (op.provedoresDaSala) {
-    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { sintetizador: op.provedoresDaSala.sintese, pesquisador: op.provedoresDaSala.pesquisa }) };
+    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { pesquisador: op.provedoresDaSala.pesquisa }) };
   }
   const fila = new FilaDeFalas(op.silencioDoVigiaMs);
   const coordenador = new Coordenador(ctx, { openai: fila.provedor('codex'), claude: fila.provedor('claude') },
-    { sintetizador: fila.provedor('claude', 'resumo'), pesquisador: fila.provedor('claude', 'pesquisa'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
+    { pesquisador: fila.provedor('claude', 'pesquisa'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
   return { coordenador, fila };
 }
 

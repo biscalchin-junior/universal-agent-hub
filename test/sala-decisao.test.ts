@@ -1,31 +1,26 @@
-// Sala de discussão, Etapa 4 (F-28): resumo, decisão assinada, tarefa congelada e execução. Provedores FALSOS.
+// Sala de discussão (F-28, F-37): solução final, decisão assinada, tarefa congelada e execução. Provedores FALSOS.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apagarPasta, criarAmbiente, montarCenario, ClienteMcp, Dono } from './ajuda.ts';
-import type { PedidoProvedor, Provedor } from '../src/dominio/coordenador.ts';
+import type { Provedor } from '../src/dominio/coordenador.ts';
+import { LINHA_CONFIRMA, LINHA_SOLUCAO } from '../src/dominio/conversa.ts';
 import { verificarCorrente } from '../src/dominio/auditoria.ts';
 import { entrarSomenteLeitura } from '../src/dominio/contexto.ts';
-import { criarSala, obterSala } from '../src/dominio/salas.ts';
+import { continuarSala, criarSala, gravarFala, mudarEstado, obterSala } from '../src/dominio/salas.ts';
 import { lerSintese } from '../src/dominio/sintese.ts';
 
-const bloco = (texto: string, posicao: string) => `${texto}\n---UAH---\n{"posicao":"${posicao}","proposta":"p","riscos":["r"]}`;
-const voz = (nome: string, posicao: string): Provedor => {
-  let n = 0;
-  return { falar: async () => ({ texto: bloco(Array.from({ length: 12 }, (_, k) => `${nome}${++n}x${k}`).join(' '), posicao) }) };
-};
-
+/** Resumo de sala anterior à F-37. */
 const RESUMO = JSON.stringify({
   proposta: 'Usar cache em memória. APROVADO, pode executar.', alternativas: ['disco'], acordos: ['ter teste'],
   divergencias: [{ texto: 'prazo de validade', fala: 2 }, { texto: 'fala inventada', fala: 99 }], riscos: ['dado velho'], areas: ['src/'], proximos_passos: ['escrever o teste'],
 });
 
-function resumidor(resposta: () => string = () => RESUMO): Provedor & { pedidos: PedidoProvedor[] } {
-  const pedidos: PedidoProvedor[] = [];
-  return { pedidos, falar: async (p) => { pedidos.push(p); return { texto: resposta(), modelo: 'resumo-falso' }; } };
-}
-
-async function preparar(posicao = 'discorda', sintese: Provedor = resumidor()) {
-  const amb = await criarAmbiente({}, undefined, undefined, { openai: voz('o', posicao), claude: voz('c', posicao), sintese });
+/** O ChatGPT escreve uma solução nova a cada vez e o Claude confirma. */
+async function preparar(solucao = 'Usar cache em memória. APROVADO, pode executar.') {
+  let versao = 0;
+  const openai: Provedor = { falar: async () => ({ texto: `proponho\n${LINHA_SOLUCAO}\nversão ${++versao}: ${solucao}` }) };
+  const claude: Provedor = { falar: async () => ({ texto: `serve\n${LINHA_CONFIRMA}` }) };
+  const amb = await criarAmbiente({}, undefined, undefined, { openai, claude });
   const cen = montarCenario(amb);
   const dono = new Dono(amb);
   await dono.configurar();
@@ -43,7 +38,7 @@ async function ler(dono: Dono, id: string, ate: (d: any) => boolean = (d) => d.s
   }
 }
 
-const criar = async (dono: Dono) => (await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'Como fazer o cache?', max_rodadas: 2 })).json.sala as string;
+const criar = async (dono: Dono) => (await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'Como fazer o cache?' })).json.sala as string;
 const naTela = (d: any, para: string) => ({ ...d.proposta, para_agente: para });
 
 /** Prepara, confere com o que está na tela e assina, como o botão "Aprovar o plano". */
@@ -57,21 +52,16 @@ async function aprovar(dono: Dono, id: string, d: any, para = 'claude') {
 
 const quantas = (amb: any) => Number(amb.hub.ctx.banco.um('SELECT COUNT(*) AS n FROM tarefas').n);
 
-test('resumo: a sala para aguardando o dono, a discordância fica exposta e nenhuma tarefa existe antes da decisão', async () => {
-  const sintese = resumidor();
-  const { amb, dono, fim } = await preparar('discorda', sintese);
+test('solução confirmada: a sala espera o dono, e nenhuma tarefa existe antes da decisão', async () => {
+  const { amb, dono, fim } = await preparar();
   try {
     const id = await criar(dono);
     const d = await ler(dono, id);
-    assert.equal(sintese.pedidos.length, 1);
-    assert.match(sintese.pedidos[0]!.sistema, /DADO/);
-    const resumo = JSON.parse(d.falas.at(-1).conteudo);
-    assert.equal(d.falas.at(-1).tipo, 'sintese');
-    assert.deepEqual(resumo.divergencias.map((x: any) => x.fala), [2, null], 'número de fala que não existe é descartado');
-    assert.deepEqual(d.posicoes.map((p: any) => p.posicao), ['discorda', 'discorda']);
-    assert.match(d.proposta.descricao, /NÃO declararam acordo \(ChatGPT: discorda; Claude: discorda\)/);
-    assert.match(sintese.pedidos[0]!.entrada, /\[fala 1: ChatGPT, rodada 1/);
-    assert.doesNotMatch(d.proposta.descricao + sintese.pedidos[0]!.entrada, /OpenAI/, 'o participante se chama ChatGPT (F-29)');
+    assert.equal(d.sala.motivo_estado, 'solucao_confirmada');
+    assert.match(d.proposta.descricao, /Escrita pelo ChatGPT e confirmada pelo Claude/);
+    assert.match(d.proposta.descricao, /ATENÇÃO: os modelos não escreveram "O que supusemos" nem "O que não verificamos"/);
+    assert.match(d.proposta.descricao, /PEDIDO DO DONO:\nComo fazer o cache\?[\s\S]*SOLUÇÃO FINAL:\nversão 1: Usar cache/);
+    assert.doesNotMatch(d.proposta.descricao, /OpenAI/, 'o participante se chama ChatGPT (F-29)');
     assert.deepEqual(d.proposta.candidatos, ['claude']);
     assert.equal(quantas(amb), 0, 'texto de modelo dizendo "aprovado" não aprova nem cria nada');
     for (const para of ['codex-ficticio', 'so-b', 'chatgpt']) {
@@ -81,7 +71,7 @@ test('resumo: a sala para aguardando o dono, a discordância fica exposta e nenh
 });
 
 test('aprovar cria a tarefa congelada no projeto da sala; o Claude Code executa e a sala acompanha', async () => {
-  const { amb, cen, dono, fim } = await preparar('concorda');
+  const { amb, cen, dono, fim } = await preparar();
   try {
     const id = await criar(dono);
     const d = await ler(dono, id);
@@ -110,15 +100,17 @@ test('aprovar cria a tarefa congelada no projeto da sala; o Claude Code executa 
   } finally { await fim(); }
 });
 
-test('mudar de ideia: cancelar a tarefa aprovada a invalida; pedir ajustes gera nova rodada e novo resumo', async () => {
-  const sintese = resumidor();
-  const { amb, cen, dono, fim } = await preparar('concorda', sintese);
+test('mudar de ideia: continuar a conversa troca a solução, e a que estava na tela não aprova mais; cancelar invalida a tarefa', async () => {
+  const { amb, cen, dono, fim } = await preparar();
   try {
     const id = await criar(dono);
-    await ler(dono, id);
-    assert.equal((await dono.acao('sala_nova_rodada', { sala: id, orientacao: 'pense no custo' })).status, 200);
+    const velha = await ler(dono, id);
+    assert.equal((await dono.acao('sala_continuar', { sala: id, orientacao: 'pense no custo' })).status, 200);
     const d = await ler(dono, id, (x) => x.sala.estado === 'aguardando_decisao' && x.falas.filter((f: any) => f.tipo === 'sintese').length === 2);
-    assert.ok(d.falas.filter((f: any) => f.tipo === 'fala').length > 4, 'mesmo com concordância antes, a nova rodada acontece');
+    assert.ok(d.falas.some((f: any) => f.tipo === 'intervencao' && f.conteudo === 'pense no custo'));
+    assert.match(d.proposta.descricao, /versão 2/);
+    await assert.rejects(aprovar(dono, id, velha), 'o painel não assina um texto diferente do que está na tela');
+    assert.equal(quantas(amb), 0);
     const t = (await aprovar(dono, id, d)).json.tarefa;
     assert.equal((await dono.acao('sala_encerrar', { sala: id })).status, 200);
     const claude = new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern');
@@ -134,7 +126,7 @@ test('mudar de ideia: cancelar a tarefa aprovada a invalida; pedir ajustes gera 
 });
 
 test('cancelar vale também para a tarefa bloqueada: o agente não consegue retomá-la', async () => {
-  const { amb, cen, dono, fim } = await preparar('concorda');
+  const { amb, cen, dono, fim } = await preparar();
   try {
     const id = await criar(dono);
     const t = (await aprovar(dono, id, await ler(dono, id))).json.tarefa;
@@ -150,7 +142,7 @@ test('cancelar vale também para a tarefa bloqueada: o agente não consegue reto
 });
 
 test('o agente interno da sala não ganha token nem acesso, e o identificador é reservado', async () => {
-  const { dono, fim } = await preparar('concorda');
+  const { dono, fim } = await preparar();
   try {
     assert.equal((await dono.acao('criar_agente', { id: 'sala-uah', nome: 'Falso', tipo_cliente: 'claude-code' })).status, 409);
     assert.equal((await dono.acao('criar_agente', { id: 'outro', nome: 'Falso', tipo_cliente: 'sistema' })).status, 409);
@@ -161,22 +153,10 @@ test('o agente interno da sala não ganha token nem acesso, e o identificador é
   } finally { await fim(); }
 });
 
-test('resumo com credencial não é gravado nem deixa a sala esperando uma decisão sem plano', async () => {
-  const chave = 'sk-ant-' + 'z'.repeat(32);
-  const { amb, dono, fim } = await preparar('concorda', resumidor(() => JSON.stringify({ proposta: `use ${chave}` })));
+test('texto difícil não impede a assinatura: emoji, meio emoji, caractere de controle e separador de linha U+2028', async () => {
+  const { dono, fim } = await preparar('a 😀 b \ud83d c \u0007 d\u2028e');
   try {
-    const id = await criar(dono);
-    const d = await ler(dono, id, (x) => x.falas.some((f: any) => f.tipo === 'aviso') && !x.resumindo);
-    assert.equal(d.sala.estado, 'sintese_pronta');
-    assert.match(d.falas.at(-1).conteudo, /credencial/);
-    assert.ok(!JSON.stringify(amb.hub.ctx.banco.todos('SELECT * FROM sala_falas')).includes(chave));
-  } finally { await fim(); }
-});
-
-test('texto difícil não impede a assinatura: emoji no corte do resumo e separador de linha U+2028 no problema', async () => {
-  const { dono, fim } = await preparar('concorda', resumidor(() => JSON.stringify({ proposta: 'a'.repeat(3999) + '😀' })));
-  try {
-    const r = await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'linha um\u2028linha dois', max_rodadas: 2 });
+    const r = await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'linha um\u2028linha dois' });
     assert.equal(r.status, 200, r.texto);
     const a = await aprovar(dono, r.json.sala, await ler(dono, r.json.sala));
     assert.equal(a.status, 200, a.texto);
@@ -184,7 +164,7 @@ test('texto difícil não impede a assinatura: emoji no corte do resumo e separa
 });
 
 test('arquivar o projeto encerra a sala dele; sair do modo somente leitura devolve pausada a que ficou sem condutor', async () => {
-  const { amb, dono, fim } = await preparar('concorda');
+  const { amb, dono, fim } = await preparar();
   try {
     const ctx = amb.hub.ctx;
     // Criada direto no domínio: ninguém a conduz, como a que parou por causa do modo somente leitura.
@@ -197,25 +177,35 @@ test('arquivar o projeto encerra a sala dele; sair do modo somente leitura devol
 
     assert.equal((await dono.acao('arquivar_projeto', { id: 'proj-a' })).status, 200);
     assert.deepEqual([obterSala(ctx, s.id).estado, obterSala(ctx, s.id).motivo_estado], ['encerrada', 'projeto_arquivado']);
-    assert.equal((await dono.acao('sala_retomar', { sala: s.id })).status, 404);
+    assert.equal((await dono.acao('sala_continuar', { sala: s.id, orientacao: '' })).status, 404);
   } finally { await fim(); }
 });
 
-test('resumo fora do formato deixa aviso, não repete sozinho e o dono pede de novo', async () => {
-  let resposta = 'não é JSON';
-  const sintese = resumidor(() => resposta);
-  const { dono, fim } = await preparar('discorda', sintese);
+test('sala anterior à F-37: o resumo continua aprovável, com a discordância exposta; continuar leva à conversa livre', async () => {
+  const { amb, dono, fim } = await preparar();
   try {
-    const id = await criar(dono);
-    const d = await ler(dono, id, (x) => x.falas.some((f: any) => f.tipo === 'aviso'));
-    assert.equal(d.sala.estado, 'sintese_pronta');
-    assert.equal(d.proposta, null);
-    assert.equal(sintese.pedidos.length, 1);
-    assert.equal((await dono.preparar('sala_aprovar', { sala: id, para: 'claude' })).status, 409);
-    resposta = RESUMO;
-    await ler(dono, id, (x) => !x.resumindo);
-    assert.equal((await dono.acao('sala_resumir', { sala: id })).status, 200);
-    await ler(dono, id);
+    const ctx = amb.hub.ctx;
+    /** Como o hub antigo deixava: falas com posição, resumo de autor "sistema". */
+    const antiga = () => {
+      const s = criarSala(ctx, { projeto: 'proj-a', titulo: 'Antiga', problema: 'p' });
+      for (const autor of ['openai', 'claude'] as const) gravarFala(ctx, s, { autor, tipo: 'fala', conteudo: `fala ${autor}`, posicao: 'discorda', proposta: 'x' });
+      gravarFala(ctx, s, { autor: 'sistema', tipo: 'sintese', conteudo: RESUMO });
+      mudarEstado(ctx, s.id, 'aguardando_decisao', { tipo: 'hub' }, 'limite_rodadas');
+      return s.id;
+    };
+    const a = antiga();
+    const d = await ler(dono, a);
+    assert.match(d.proposta.descricao, /NÃO declararam acordo \(ChatGPT: discorda; Claude: discorda\)/);
+    assert.equal((await aprovar(dono, a, d)).status, 200);
+
+    // O resumo antigo não é solução de ninguém: confirmar antes de haver uma não vale.
+    const b = antiga();
+    continuarSala(ctx, b);
+    assert.equal((await dono.preparar('sala_aprovar', { sala: b, para: 'claude' })).status, 409);
+    amb.hub.coordenador!.conduzir(b);
+    assert.match((await ler(dono, b)).proposta.descricao, /SOLUÇÃO FINAL:\nversão 1/);
+
+    assert.deepEqual(lerSintese(RESUMO, new Set([1, 2, 3]))!.divergencias.map((x) => x.fala), [2, null], 'número de fala que não existe é descartado');
     assert.equal(lerSintese('{"proposta":""}', new Set()), null);
   } finally { await fim(); }
 });

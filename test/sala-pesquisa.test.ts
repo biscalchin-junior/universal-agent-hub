@@ -1,4 +1,4 @@
-// Sala com contexto do projeto (F-33): o ChatGPT pergunta, o Claude Code lê a pasta e responde. Provedores e programas
+// Sala com contexto do projeto (F-33): um dos dois pergunta, o Claude Code lê a pasta e responde. Provedores e programas
 // FALSOS: nada gasta cota nem usa internet. A "chave" abaixo é inventada, só para o filtro reconhecer o formato.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,19 +8,17 @@ import { join } from 'node:path';
 import { apagarPasta, criarAmbiente, Dono, montarCenario } from './ajuda.ts';
 import { ErroUAH } from '../src/dominio/erros.ts';
 import { arquivarProjeto } from '../src/dominio/projetos.ts';
-import { criarSala, definirLeitura, falasDaSala, leituraLigada, LIMITES_SALA, obterSala, registrarIntervencao, retomarSala } from '../src/dominio/salas.ts';
-import { analisar, Coordenador, lerPergunta, type PedidoProvedor, type Provedor } from '../src/dominio/coordenador.ts';
+import { criarSala, definirLeitura, falasDaSala, leituraLigada } from '../src/dominio/salas.ts';
+import { Coordenador, type PedidoProvedor, type Provedor } from '../src/dominio/coordenador.ts';
+import { LINHA_PERGUNTA } from '../src/dominio/conversa.ts';
 import { FilaDeFalas } from '../src/dominio/fila-de-falas.ts';
-import { entradaDaSintese } from '../src/dominio/sintese.ts';
 import { ARQUIVOS_PROIBIDOS, argumentosPesquisa, falar, FalhaDaFala, lerClaude, semCaminhos, type OpcoesFala } from '../src/vigia-sala.ts';
 import { MODELOS_VIGIA_PADRAO } from '../src/config.ts';
 
-const M = '---UAH---';
 const PEDIDO = 'liste as pendencias do projeto';
 const CHAVE_FALSA = 'sk-proj-' + 'a'.repeat(30);
-const unico = (r: string) => Array.from({ length: 30 }, (_, k) => `${r}x${k}`).join(' ');
-const fala = (r: string, posicao = 'discorda', extra: object = {}) => `${unico(r)}\n${M}\n${JSON.stringify({ posicao, proposta: `p ${r}`, riscos: [], ...extra })}`;
-const pergunta = (q: string) => `Entendi que ele quer as pendências.\n${M}\n${JSON.stringify({ pergunta_ao_projeto: q })}`;
+const fala = (r: string) => Array.from({ length: 30 }, (_, k) => `${r}x${k}`).join(' ');
+const pergunta = (q: string) => `Entendi que ele quer as pendências.\n${LINHA_PERGUNTA}\n${q}`;
 
 function falso(roteiro: (n: number, p: PedidoProvedor) => string): Provedor & { pedidos: PedidoProvedor[] } {
   const pedidos: PedidoProvedor[] = [];
@@ -32,63 +30,68 @@ async function preparar(ligar = true) {
   montarCenario(amb);
   const ctx = amb.hub.ctx;
   if (ligar) definirLeitura(ctx, 'proj-a', true);
-  const sala = (maxRodadas = 1) => criarSala(ctx, { projeto: 'proj-a', titulo: 't', problema: PEDIDO, maxRodadas });
+  /** `chamadas`: quantos pedidos aos modelos até a sala pausar para o aviso de gasto. */
+  const sala = (chamadas: number) => {
+    const s = criarSala(ctx, { projeto: 'proj-a', titulo: 't', problema: PEDIDO });
+    ctx.banco.executar('UPDATE salas SET max_chamadas = ? WHERE id = ?', chamadas, s.id);
+    return s;
+  };
   return { amb, ctx, sala, fim: async () => { await amb.fechar(); apagarPasta(amb.pasta); } };
 }
 
-test('o ChatGPT interpreta e pergunta; o Claude Code recebe o pedido original e responde; só depois começam as rodadas', async () => {
+test('os dois perguntam ao projeto; o Claude Code recebe o pedido original, e quem perguntou segue com a vez', async () => {
   const { ctx, sala, fim } = await preparar();
   try {
-    const s = sala();
+    const s = sala(8);
     const openai = falso((n) => (n === 1 ? pergunta('Quais itens da fila estão abertos?') : n === 2 ? pergunta('O que bloqueia a F-10?') : fala('o')));
-    const claude = falso(() => fala('c'));
+    const claude = falso((n) => (n === 1 ? pergunta('Que testes existem?') : fala('c')));
     const pesquisador = falso((n) => `resposta ${n}: em docs/fila.md`);
     const r = await new Coordenador(ctx, { openai, claude }, { pesquisador }).rodar(s.id);
-    assert.deepEqual([r.estado, r.motivo_estado, r.chamadas], ['sintese_pronta', 'limite_rodadas', 6]);
+    assert.deepEqual([r.estado, r.motivo_estado, r.chamadas], ['pausada', 'aviso_de_gasto', 8]);
     const falas = falasDaSala(ctx, s.id);
-    assert.deepEqual(falas.map((f) => [f.autor, f.tipo, f.rodada]), [
-      ['openai', 'aviso', 1], ['claude', 'aviso', 1], ['openai', 'aviso', 1], ['claude', 'aviso', 1], ['openai', 'fala', 1], ['claude', 'fala', 1]]);
+    assert.deepEqual(falas.map((f) => [f.autor, f.tipo, !!f.proposta]), [
+      ['openai', 'aviso', true], ['claude', 'aviso', false], ['openai', 'aviso', true], ['claude', 'aviso', false], ['openai', 'fala', false],
+      ['claude', 'aviso', true], ['claude', 'aviso', false], ['claude', 'fala', false]]);
     assert.equal(falas[0]!.proposta, 'Quais itens da fila estão abertos?');
     assert.ok(pesquisador.pedidos.every((p) => p.projeto === 'proj-a' && p.entrada.includes(`PEDIDO ORIGINAL DO DONO:\n${PEDIDO}`)));
     assert.ok(pesquisador.pedidos[1]!.entrada.includes('O que bloqueia a F-10?') && pesquisador.pedidos[1]!.entrada.includes('resposta 1'));
-    assert.match(openai.pedidos[0]!.sistema, /primeira vez/);
-    assert.doesNotMatch(openai.pedidos[1]!.sistema, /primeira vez/);
-    for (const p of [openai.pedidos[2]!, claude.pedidos[0]!]) assert.ok(p.entrada.includes('resposta 1') && p.entrada.includes('resposta 2'));
-    assert.doesNotMatch(claude.pedidos[0]!.sistema, /pergunta_ao_projeto/, 'só o ChatGPT pergunta');
-    assert.ok(entradaDaSintese(s, falas).includes('resposta 2'));
+    assert.match(pesquisador.pedidos[2]!.entrada, /O QUE CLAUDE ESTAVA PENSANDO[\s\S]*Que testes existem\?/);
+    assert.match(openai.pedidos[0]!.sistema, /Você abre a conversa/);
+    assert.doesNotMatch(openai.pedidos[1]!.sistema, /Você abre a conversa/);
+    assert.ok(claude.pedidos[0]!.entrada.includes('resposta 1') && claude.pedidos[1]!.entrada.includes('resposta 3'));
+    for (const p of [openai.pedidos[0]!, claude.pedidos[0]!]) assert.ok(p.sistema.includes(LINHA_PERGUNTA) && !p.projeto, 'na fala, ninguém recebe a pasta');
   } finally { await fim(); }
 });
 
-test('leitura desligada: ninguém lê o projeto, mesmo que o ChatGPT peça', async () => {
+test('leitura desligada: ninguém lê o projeto, mesmo que peçam, e a conversa segue', async () => {
   const { ctx, sala, fim } = await preparar(false);
   try {
-    const s = sala();
+    const s = sala(2);
     const openai = falso(() => pergunta('leia tudo'));
     const pesquisador = falso(() => 'nunca');
-    await new Coordenador(ctx, { openai, claude: falso(() => fala('c')) }, { pesquisador }).rodar(s.id);
+    const claude = falso(() => fala('c'));
+    await new Coordenador(ctx, { openai, claude }, { pesquisador }).rodar(s.id);
     assert.equal(pesquisador.pedidos.length, 0);
-    assert.doesNotMatch(openai.pedidos[0]!.sistema, /pergunta_ao_projeto/);
-    assert.equal(obterSala(ctx, s.id).max_chamadas, 2 + LIMITES_SALA.chamadasExtras);
+    assert.ok(!openai.pedidos[0]!.sistema.includes(LINHA_PERGUNTA));
+    assert.match(claude.pedidos[0]!.entrada, /leia tudo[\s\S]*A leitura do projeto está desligada/);
   } finally { await fim(); }
 });
 
-test('teto de perguntas: depois dele o ChatGPT tem de dar a fala', async () => {
+test('perguntar sem parar não escapa do aviso de gasto', async () => {
   const { ctx, sala, fim } = await preparar();
   try {
-    const s = sala();
-    const openai = falso((_, p) => (p.sistema.includes('pergunta_ao_projeto') ? pergunta('mais?') : fala('o')));
+    const s = sala(7);
     const pesquisador = falso((n) => `r${n}`);
-    const r = await new Coordenador(ctx, { openai, claude: falso(() => fala('c')) }, { pesquisador }).rodar(s.id);
-    assert.equal(pesquisador.pedidos.length, LIMITES_SALA.perguntasPorSala);
-    assert.equal(r.motivo_estado, 'limite_rodadas');
+    const r = await new Coordenador(ctx, { openai: falso(() => pergunta('mais?')), claude: falso(() => fala('c')) }, { pesquisador }).rodar(s.id);
+    assert.deepEqual([r.motivo_estado, r.chamadas, pesquisador.pedidos.length], ['aviso_de_gasto', 7, 3]);
   } finally { await fim(); }
 });
 
-test('resposta com credencial não é gravada nem chega ao ChatGPT: refaz uma vez e depois desiste', async () => {
+test('resposta com credencial não é gravada nem chega aos modelos: refaz uma vez e depois desiste', async () => {
   for (const sempre of [false, true]) {
     const { ctx, sala, fim } = await preparar();
     try {
-      const s = sala();
+      const s = sala(5);
       const openai = falso((n) => (n === 1 ? pergunta('q') : fala('o')));
       const pesquisador = falso((n) => (sempre || n === 1 ? `achei ${CHAVE_FALSA}` : 'resposta limpa'));
       await new Coordenador(ctx, { openai, claude: falso(() => fala('c')) }, { pesquisador }).rodar(s.id);
@@ -99,38 +102,6 @@ test('resposta com credencial não é gravada nem chega ao ChatGPT: refaz uma ve
       assert.ok(ctx.banco.um("SELECT 1 FROM eventos WHERE acao = 'sala_segredo_barrado' AND detalhe LIKE '%pesquisa_no_projeto%'"));
     } finally { await fim(); }
   }
-});
-
-test('pergunta ao dono pausa a sala; a resposta dele segue na próxima fala', async () => {
-  const { ctx, sala, fim } = await preparar(false);
-  try {
-    const s = sala();
-    const claude = falso(() => fala('c'));
-    const coord = new Coordenador(ctx, { openai: falso(() => fala('o', 'precisa_de_informacao', { pergunta_ao_dono: 'Qual o prazo?' })), claude });
-    const r = await coord.rodar(s.id);
-    assert.deepEqual([r.estado, r.motivo_estado], ['pausada', 'pergunta_ao_dono']);
-    assert.match(falasDaSala(ctx, s.id)[0]!.conteudo, /PERGUNTA AO DONO: Qual o prazo\?$/);
-    registrarIntervencao(ctx, s.id, 'até março');
-    retomarSala(ctx, s.id);
-    await coord.rodar(s.id);
-    assert.ok(claude.pedidos[0]!.entrada.includes('até março'));
-  } finally { await fim(); }
-});
-
-test('"concorda com ressalvas" por duas rodadas seguidas encerra, e o motivo diz que houve ressalva', async () => {
-  const { ctx, sala, fim } = await preparar(false);
-  try {
-    const r = await new Coordenador(ctx, { openai: falso((n) => fala(`o${n}`, 'concorda_com_ressalvas')), claude: falso((n) => fala(`c${n}`, 'concorda')) }).rodar(sala(6).id);
-    assert.deepEqual([r.motivo_estado, r.chamadas], ['concordancia_com_ressalvas', 4]);
-  } finally { await fim(); }
-});
-
-test('leitura das respostas: pergunta e fala não se confundem', () => {
-  assert.deepEqual(lerPergunta(pergunta(' q ')), { entendeu: 'Entendi que ele quer as pendências.', pergunta: 'q' });
-  assert.equal(lerPergunta(`${M}\n{"pergunta_ao_projeto":"q"}`)!.entendeu, '(sem comentário)');
-  for (const t of [fala('x'), 'sem marcador', `x\n${M}\n[1]`, `x\n${M}\nnull`, `x\n${M}\n{"pergunta_ao_projeto":""}`]) assert.equal(lerPergunta(t), null);
-  assert.equal(analisar(pergunta('q')).posicao, 'indefinida');
-  assert.equal(analisar(`x\n${M}\nnull`).formatoValido, false);
 });
 
 test('ligar a leitura é ato assinado do dono, por projeto; projeto arquivado é recusado', async () => {
@@ -154,7 +125,7 @@ test('fila: só o pedido de pesquisa leva o projeto', async () => {
   const fila = new FilaDeFalas();
   const p = (papel: 'fala' | 'pesquisa') => {
     const ac = new AbortController();
-    fila.provedor('claude', papel).falar({ autor: 'claude', sistema: 's', entrada: 'e', maxTokensSaida: 1, sinal: ac.signal, aoReceberTexto: () => {}, projeto: 'proj-a' }).catch(() => {});
+    fila.provedor('claude', papel).falar({ autor: 'claude', sistema: 's', entrada: 'e', sinal: ac.signal, aoReceberTexto: () => {}, projeto: 'proj-a' }).catch(() => {});
     const pedido = fila.buscar('v')!;
     ac.abort();
     return pedido;

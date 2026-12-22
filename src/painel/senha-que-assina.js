@@ -94,13 +94,11 @@ async function impressaoDaTarefa(t) {
  */
 export async function dadosEsperados(acao, e, naTela) {
   switch (acao) {
-    case 'sala_criar': return { projeto: e.projeto, titulo: e.titulo.trim(), problema: e.problema.trim(), max_rodadas: e.max_rodadas };
+    case 'sala_criar': return { projeto: e.projeto, titulo: e.titulo.trim(), problema: e.problema.trim() };
     case 'sala_leitura': return { projeto: e.projeto, ligar: e.ligar === true };
     case 'sala_pausar':
-    case 'sala_retomar':
     case 'sala_encerrar':
-    case 'sala_recusar':
-    case 'sala_resumir': return { sala: e.sala };
+    case 'sala_recusar': return { sala: e.sala };
     // naTela = o texto da tarefa que o dono leu, com o destinatário escolhido.
     case 'sala_aprovar':
       return {
@@ -108,7 +106,7 @@ export async function dadosEsperados(acao, e, naTela) {
         hash_conteudo: await impressaoDaTarefa({ ...naTela, para_agente: e.para }),
       };
     case 'sala_intervir': return { sala: e.sala, texto: e.texto.trim() };
-    case 'sala_nova_rodada': return { sala: e.sala, orientacao: e.orientacao.trim() };
+    case 'sala_continuar': return { sala: e.sala, orientacao: e.orientacao.trim() };
     case 'decidir_tarefa':
       return {
         tarefa: naTela.id, projeto: naTela.projeto_id, de: naTela.de_agente, para: naTela.para_agente, titulo: naTela.titulo,

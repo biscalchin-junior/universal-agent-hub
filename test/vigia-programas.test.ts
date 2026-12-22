@@ -87,7 +87,7 @@ test('fala: texto só pela entrada padrão, pasta vazia, sem "@" e sem chave nem
   assert.deepEqual(ambienteLimpo({ Path: 'p', NODE_OPTIONS: 'x', OPENAI_API_KEY: 'x' }), { Path: 'p' });
 });
 
-test('argumentos: as travas da Etapa 1 estão todas lá; o resumo usa o modelo leve', async () => {
+test('argumentos: as travas da Etapa 1 estão todas lá; a prova usa o modelo leve e a fala, o outro', async () => {
   const c = argumentosClaude('m', 'a');
   assert.equal(c[c.indexOf('--tools') + 1], '');
   assert.equal(c[c.indexOf('--setting-sources') + 1], '');
@@ -101,9 +101,8 @@ test('argumentos: as travas da Etapa 1 estão todas lá; o resumo usa o modelo l
   assert.ok(prepararEntrada('/x @a').startsWith('CONTEÚDO DA SALA'));
 
   const { op, chamadas } = montar();
-  await falar(pedido('claude', { papel: 'resumo' }), nunca(), op);
-  const ultima = chamadas().at(-1);
-  assert.equal(ultima.args[ultima.args.indexOf('--model') + 1], 'claude-haiku-5-5');
+  await falar(pedido('claude'), nunca(), op);
+  assert.deepEqual(chamadas().map((x) => x.args[x.args.indexOf('--model') + 1]), [MODELOS_VIGIA_PADRAO.resumo, MODELOS_VIGIA_PADRAO.claude]);
 });
 
 test('prova da isca: uma vez por versão; quem lê o arquivo, ou roda ferramenta, não fala na sala', async () => {
@@ -194,7 +193,7 @@ async function comHub(controle: Record<string, unknown>) {
   const m = montar(controle);
   const avisos: string[] = [];
   const op: OpcoesSala = { ...m.op, base: `http://127.0.0.1:${amb.porta}`, token, intervaloSinalMs: 50, esperaEntregaMs: 5, log: (t) => avisos.push(t) };
-  const s = criarSala(ctx, { projeto: 'proj-a', titulo: 'Cache', problema: 'Como organizar o cache?', maxRodadas: 1 });
+  const s = criarSala(ctx, { projeto: 'proj-a', titulo: 'Cache', problema: 'Como organizar o cache?' });
   amb.hub.coordenador!.conduzir(s.id);
   /** Atende a próxima fala, esperando o coordenador colocá-la na fila. */
   const atender = async () => {
@@ -208,13 +207,12 @@ async function comHub(controle: Record<string, unknown>) {
 }
 
 test('hub e vigia juntos: as duas falas entram na sala; sem pedido, não chama programa', async () => {
-  const resposta = 'fala\n---UAH---\n{"posicao":"discorda","proposta":"p","riscos":[]}';
-  const { ctx, op, s, chamadas, atender, fim } = await comHub({ resposta });
+  const { amb, ctx, op, s, chamadas, atender, fim } = await comHub({ resposta: 'fala livre' });
   try {
     await atender();
     await atender();
-    assert.deepEqual(falasDaSala(ctx, s.id).map((f) => [f.autor, f.posicao, f.modelo]), [['openai', 'discorda', null], ['claude', 'discorda', 'claude-falso']]);
-    await atender(); // o resumo
+    assert.deepEqual(falasDaSala(ctx, s.id).map((f) => [f.autor, f.conteudo, f.modelo]), [['openai', 'fala livre', null], ['claude', 'fala livre', 'claude-falso']]);
+    amb.hub.coordenador!.pausar(s.id);
     const antes = chamadas().length;
     assert.equal(await atenderUmaFala(op), false);
     assert.equal(chamadas().length, antes);

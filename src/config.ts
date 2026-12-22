@@ -40,6 +40,7 @@ export interface Config {
 export interface ModelosDoVigia {
   codex: string | null;
   claude: string;
+  /** O modelo leve. Desde a F-37 não há mais resumo: só faz a prova da isca. O nome ficou para não quebrar configurações. */
   resumo: string;
 }
 

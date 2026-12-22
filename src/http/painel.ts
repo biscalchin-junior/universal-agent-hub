@@ -12,14 +12,13 @@ import {
   redefinirSenhaComRecuperacao,
 } from '../dominio/dono.ts';
 import { executarAcao, prepararAcao, type Conducao } from '../dominio/acoes.ts';
-import { falasDaSala, leituraLigada, listarSalas, LIMITES_SALA, obterSala } from '../dominio/salas.ts';
+import { falasDaSala, leituraLigada, listarSalas, obterSala } from '../dominio/salas.ts';
 import { padraoDeSegredo } from '../dominio/filtro.ts';
 import { listarProjetos, listarAcessos } from '../dominio/projetos.ts';
 import { listarAgentes, AVISO_VENCIMENTO_MS, TIPO_VIGIA_DA_SALA } from '../dominio/agentes.ts';
 import { mensagensDoProjeto } from '../dominio/mensagens.ts';
 import { obterTarefa, tarefasDoProjeto } from '../dominio/tarefas.ts';
 import { propostaDeTarefa } from '../dominio/decisao.ts';
-import { posicoesFinais } from '../dominio/sintese.ts';
 import { verificarCorrente } from '../dominio/auditoria.ts';
 import { situacaoDasCopias } from '../copias/copias.ts';
 import { LimitadorDeTaxa } from '../dominio/limites.ts';
@@ -155,7 +154,6 @@ export class Painel {
         return json(res, 200, {
           vigia_ligado: this.sala.fila?.vigiaLigado ?? true,
           vigia_cadastrado: listarAgentes(ctx).some((a) => a.tipo_cliente === TIPO_VIGIA_DA_SALA && !a.arquivado_em),
-          rodadas_padrao: LIMITES_SALA.rodadasPadrao, rodadas_teto: LIMITES_SALA.rodadasTeto,
           salas: listarSalas(ctx, null),
           leitura: listarProjetos(ctx).map((p) => p.id).filter((id) => leituraLigada(ctx, id)),
         });
@@ -167,9 +165,6 @@ export class Painel {
         if (parcial && padraoDeSegredo(parcial.texto)) parcial = { ...parcial, texto: '[trecho escondido pelo hub: parecia conter uma credencial]' };
         return json(res, 200, {
           sala, falas: falasDaSala(ctx, sala.id, depois), parcial,
-          resumindo: sala.estado === 'sintese_pronta' && this.sala.coordenador.estaRodando(sala.id),
-          pode_resumir: this.sala.coordenador.temSintese,
-          posicoes: posicoesFinais(falasDaSala(ctx, sala.id)),
           proposta: propostaDeTarefa(ctx, sala),
           tarefa_estado: sala.tarefa_id ? (obterTarefa(ctx, sala.tarefa_id)?.estado ?? null) : null,
         });

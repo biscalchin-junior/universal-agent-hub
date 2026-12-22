@@ -230,11 +230,12 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
 - **Efeito no Histórico:** cada conferência do vigia chama `uah_listar_tarefas` e `uah_ler_caixa`, que registram
   `tarefas_listadas` e `caixa_lida`. Com o vigia ligado, isso dá até duas linhas por projeto ligado por minuto.
 
-### 6.1. Sala de discussão (F-28)
+### 6.1. Sala de discussão (F-28, conversa livre desde a F-37)
 
-ChatGPT e Claude discutem um problema seu na aba **Sala** do painel, pelas suas **assinaturas**, sem API paga nem chave de
+ChatGPT e Claude conversam livremente sobre um assunto seu, até uma solução final dos dois, na aba **Sala** do painel, pelas suas **assinaturas**, sem API paga nem chave de
 API. O hub só guarda a conversa e deixa cada fala numa fila. O vigia, na sua conta do Windows, busca a fala, pergunta ao
-Codex (login do ChatGPT) ou ao Claude Code (assinatura) e entrega o texto. Decisões em `docs/escopo-sala-assinaturas.md`.
+Codex (login do ChatGPT) ou ao Claude Code (assinatura) e entrega o texto. Decisões em `docs/escopo-sala-assinaturas.md` e,
+para a conversa livre, `docs/escopo-f37-conversa-livre.md`.
 
 **Antes da primeira sala:**
 
@@ -251,33 +252,39 @@ Codex (login do ChatGPT) ou ao Claude Code (assinatura) e entrega o texto. Decis
 
 O token vale 90 dias: para renovar, **Agentes → Trocar token** no vigia da sala e repita os passos 5 e 6.
 
-- **Sem o vigia ligado,** o painel não deixa iniciar, retomar nem pedir rodada ou resumo, e diz o que fazer. Se ele parar no
+- **Sem o vigia ligado,** o painel não deixa iniciar nem continuar uma conversa, e diz o que fazer. Se ele parar no
   meio, a sala **pausa** em 45 segundos.
 - **Primeira fala de cada versão dos programas:** o vigia confere, com um arquivo de teste, que o programa não lê arquivos.
   Custa uma chamada curta. Se reprovar, a sala pausa.
 - **Modelos (opcional):** `"modelosVigia": { "codex": null, "claude": "claude-sonnet-5-5", "resumo": "claude-haiku-5-5" }` na
-  configuração. `null` usa o padrão do próprio Codex.
+  configuração. `null` usa o padrão do próprio Codex. `resumo` hoje só faz a conferência com o arquivo de teste: a solução
+  final é escrita pelos próprios participantes.
 - **Leitura do projeto (F-33, desligada por padrão):** na aba **Sala**, escolha o projeto e clique em **Ligar a leitura deste
-  projeto**. O ChatGPT passa a fazer até 6 perguntas por sala ao Claude Code, que só lê a pasta (ligada antes com
-  `ligar-pasta`). Arquivos de senha, chave, credencial e banco ficam bloqueados, conferidos com arquivos-isca a cada versão
+  projeto**. O ChatGPT e o Claude passam a perguntar ao projeto quantas vezes precisarem, e o Claude Code responde: ele só
+  lê a pasta (ligada antes com `ligar-pasta`). Arquivos de senha, chave, credencial e banco ficam bloqueados, conferidos com arquivos-isca a cada versão
   do Claude Code. Decisões em `docs/escopo-f33-sala-com-contexto.md`.
 - **O que sai do computador:** o texto da sala (problema, falas, orientações) e, só com a leitura ligada, trechos do
   projeto. Vai para a OpenAI e a Anthropic pelas suas contas pessoais, com as regras de privacidade delas. Não ligue a
   leitura em projeto com dados reais de clientes.
 - **Quando pausa sozinha:** vigia desligado, cota esgotada, login vencido, programa não encontrado, tentativa de usar
-  ferramenta, resposta vazia ou cortada, ou demora de mais de 5 minutos. O motivo aparece na tela e o detalhe, na janela do
-  vigia. Nada se repete sozinho, para não gastar cota duas vezes: **Retomar** pede de novo. Arquivar o projeto encerra as
-  salas abertas dele.
+  ferramenta, resposta vazia ou cortada, ou demora de mais de 10 minutos numa fala. O motivo aparece na tela e o detalhe, na
+  janela do vigia. Nada se repete sozinho, para não gastar cota duas vezes: **Continuar a conversa** pede de novo. Arquivar o
+  projeto encerra as salas abertas dele.
+- **Aviso de gasto:** a cada 24 pedidos aos modelos (falas e leituras do projeto), a sala pausa e pergunta se você quer
+  continuar. Também pausa se um participante repetir quase a mesma fala.
 
-**Usar a sala:** aba **Sala** → escolha o projeto, título, problema e número de rodadas → **Iniciar discussão**. Cada fala
-aparece inteira, quando fica pronta. Dá para **Intervir** (entra na próxima fala), **Pausar**, **Retomar**, pedir **Mais uma
-rodada** (até 8) e **Encerrar**. Só uma sala em andamento por vez, até 3 por dia; o padrão são 2 rodadas.
+**Usar a sala:** aba **Sala** → escolha o projeto, escreva o título e o assunto (pode ser mais de um) → **Iniciar
+conversa**. Não há rodadas nem formato: os dois argumentam, perguntam ao projeto e mudam de ideia. Cada fala aparece
+inteira, quando fica pronta. Você pode escrever a qualquer momento e **Enviar** (até 60 recados por sala), **Pausar**, **Continuar a
+conversa** e **Encerrar**. Dúvida para você não trava: eles dizem qual é a suposição e seguem. Só uma sala em andamento por
+vez, sem limite por dia.
 
-**Decidir:** quando a discussão para, um modelo mais leve do Claude (`modelosVigia.resumo`) escreve o **resumo** e o painel mostra o texto exato da tarefa. Você pode **Aprovar o plano**
-(a tarefa nasce aprovada para o Claude Code do projeto, que precisa ter "executar tarefa"; o vigia abre a janela como em
-qualquer tarefa), **Pedir ajustes** (mais uma rodada e novo resumo), **Recusar** ou **Encerrar**. Antes de o Claude Code
-começar, "Cancelar a tarefa e encerrar" invalida o plano aprovado, mesmo que ele já tenha aceitado ou bloqueado a tarefa. Se o resumo falhar, use **Gerar resumo**. Nada é
-criado nem executado sem o seu clique.
+**Decidir:** quando acham que chegaram lá, um escreve a **solução final** e o outro confirma ou continua. Vale só a última
+versão, e ninguém confirma a própria. Confirmada, o painel mostra o texto exato da tarefa. Você pode **Aprovar o plano** (a
+tarefa nasce aprovada para o Claude Code do projeto, que precisa ter "executar tarefa"; o vigia abre a janela como em qualquer
+tarefa), **Continuar a conversa** com um recado seu, **Recusar** ou **Encerrar**. Antes de o Claude Code começar, "Cancelar a
+tarefa e encerrar" invalida o plano aprovado, mesmo que ele já tenha aceitado ou bloqueado a tarefa. Nada é criado nem
+executado sem o seu clique. A aprovação valer também como escopo escrito é a Etapa 2 da F-37, ainda não feita.
 
 ## 7. Cópias e restauração (DS7, P-1)
 

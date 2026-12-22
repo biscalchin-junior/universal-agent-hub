@@ -1,18 +1,21 @@
-// Decisão do dono sobre a síntese de uma sala (F-28, Etapa 4): o que pode ser aprovado, a tarefa congelada que nasce
+// Decisão do dono sobre a solução final de uma sala (F-28, F-37): o que pode ser aprovado, a tarefa congelada que nasce
 // da aprovação assinada, a recusa e o encerramento. Só o executor de ações do painel chama as que gravam.
 import { ErroUAH, MSG } from './erros.ts';
 import { agoraIso, type Contexto } from './contexto.ts';
 import { agentesDoProjeto, obterProjeto } from './projetos.ts';
 import { encerrarSala, falasDaSala, mudarEstado, obterSala, type Sala } from './salas.ts';
-import { lerSintese, posicoesFinais, textoDaTarefa, type Sintese } from './sintese.ts';
+import { lerSintese, posicoesFinais, textoDaSolucao, textoDaTarefa } from './sintese.ts';
 import { AGENTE_DA_SALA } from './agentes.ts';
 import { cancelarTarefaDaSala, criarTarefaAprovadaDaSala, hashDaTarefa, obterTarefa, type Assinado } from './tarefas.ts';
 
-/** O resumo mais recente, já gravado como fala imutável. */
-export function sinteseDaSala(ctx: Contexto, salaId: string): Sintese | null {
-  const falas = falasDaSala(ctx, salaId);
-  const s = falas.filter((f) => f.tipo === 'sintese').at(-1);
-  return s ? lerSintese(s.conteudo, new Set(falas.map((f) => f.ordem))) : null;
+/** O texto que o dono aprovaria agora: a última solução final dos modelos ou, em sala antiga, o resumo. */
+function planoDaSala(ctx: Contexto, sala: Sala): string | null {
+  const falas = falasDaSala(ctx, sala.id);
+  const ultima = falas.filter((f) => f.tipo === 'sintese').at(-1);
+  if (!ultima) return null;
+  if (ultima.autor !== 'sistema') return textoDaSolucao(sala, ultima);
+  const resumo = lerSintese(ultima.conteudo, new Set(falas.map((f) => f.ordem)));
+  return resumo && textoDaTarefa(sala, resumo, posicoesFinais(falas));
 }
 
 /** Quem pode receber a tarefa: Claude Code com "executar tarefa" NO PROJETO DA SALA (nunca em outro). */
@@ -23,11 +26,10 @@ export function executoresDaSala(ctx: Contexto, sala: Sala): string[] {
 /** A tarefa que seria criada se o dono aprovasse agora (sem o destinatário, que ele escolhe). */
 export function propostaDeTarefa(ctx: Contexto, sala: Sala) {
   if (sala.estado !== 'aguardando_decisao') return null;
-  const s = sinteseDaSala(ctx, sala.id);
-  if (!s) return null;
+  const descricao = planoDaSala(ctx, sala);
+  if (!descricao) return null;
   return {
-    projeto_id: sala.projeto_id, de_agente: AGENTE_DA_SALA, titulo: sala.titulo,
-    descricao: textoDaTarefa(sala, s, posicoesFinais(falasDaSala(ctx, sala.id))),
+    projeto_id: sala.projeto_id, de_agente: AGENTE_DA_SALA, titulo: sala.titulo, descricao,
     candidatos: executoresDaSala(ctx, sala),
   };
 }

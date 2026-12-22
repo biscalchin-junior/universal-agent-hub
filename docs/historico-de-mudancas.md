@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-36`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-37`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,20 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-22: conversa livre e solução final na sala (F-37, Etapa 1), versão 0.6.0
+- **Pedido:** "eu queria algo mais fluido que as ias fossem livres para pensar processar argumentar e trazer soluções eu não
+  quero engessar"; escopo aprovado em `docs/escopo-f37-conversa-livre.md`.
+- **Antes:** rodadas contadas, posição obrigatória em cada fala, até 6 perguntas ao projeto (só o ChatGPT), pausa a cada
+  dúvida para o dono e um resumo escrito por um modelo de fora.
+- **Depois:** texto livre; os dois perguntam ao projeto; um escreve a solução final e o outro confirma, e esse texto é o que o
+  dono aprova. A cada 24 pedidos aos modelos a sala pausa e pergunta se continua.
+- **Onde:** `src/dominio/conversa.ts` (novo), `coordenador.ts`, `salas.ts`, `sintese.ts`, `decisao.ts` e `acoes.ts` na mesma
+  pasta, `src/http/painel.ts`, `src/vigia-sala.ts` e `src/painel/`. Ações assinadas: `sala_continuar` no lugar de
+  `sala_retomar`, `sala_nova_rodada` e `sala_resumir`.
+- **Atenção:** o banco não mudou: `max_rodadas` e `max_caracteres` recebem um valor fixo e não valem mais nada. A solução
+  final é gravada como fala do tipo `sintese` com o modelo como autor; com autor `sistema`, é resumo de sala antiga. A
+  confirmação não vale se o dono escreveu enquanto ela era preparada. Hub e vigia precisam ser reabertos juntos.
 
 ## 2026-12-22: o hub atualiza o banco sozinho ao ligar (F-20), versão 0.5.0
 - **Pedido:** plano da sala aprovado pelo dono no painel e "Aprovo" no escopo (`docs/escopo-f20-atualizacao-do-banco.md`).

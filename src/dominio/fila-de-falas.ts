@@ -7,7 +7,7 @@ import { novoId } from '../util.ts';
 
 export type Programa = 'codex' | 'claude';
 /** `pesquisa` (F-33): o Claude Code lê a pasta do projeto, só leitura, para responder a uma pergunta. */
-export type Papel = 'fala' | 'resumo' | 'pesquisa';
+export type Papel = 'fala' | 'pesquisa';
 
 /** O que o vigia recebe. Não leva modelo, opção nem caminho: nada do hub entra na linha de comando dos programas. */
 export interface PedidoDeFala {

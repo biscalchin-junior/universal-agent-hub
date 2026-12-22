@@ -292,10 +292,11 @@ nenhum.
 
 ### Sala de discussão (opcional, em teste)
 
-O ChatGPT e o Claude discutem um problema seu, em rodadas, e você acompanha na aba **"Sala"** do painel. Usa as suas
+O ChatGPT e o Claude conversam livremente sobre um assunto seu, até uma solução final em que os dois concordem, e você
+acompanha na aba **"Sala"** do painel. Usa as suas
 assinaturas (ChatGPT, pelo Codex, e Claude, pelo Claude Code): não precisa de chave de API e não há cobrança à parte, mas
 **gasta a cota** delas. Nenhum dos dois altera arquivos nem executa nada. Se você ligar a leitura de um projeto, o Claude
-Code lê a pasta dele para responder às perguntas do ChatGPT; sem isso, eles só conhecem o que você escreveu.
+Code lê a pasta dele para responder às perguntas dos dois; sem isso, eles só conhecem o que você escreveu.
 
 **Ligar (só na primeira vez):**
 
@@ -312,18 +313,23 @@ Code lê a pasta dele para responder às perguntas do ChatGPT; sem isso, eles s�
 **Deixar a sala conhecer o projeto (uma vez por projeto):** a pasta precisa estar ligada ao hub (comando `ligar-pasta`, na
 parte anterior). Na aba "Sala", escolha o projeto e clique em **"Ligar a leitura deste projeto"**. O mesmo lugar desliga.
 
-- O ChatGPT interpreta o seu pedido e faz até 6 perguntas por sala ao Claude Code, que lê código e documentos e responde.
-  As perguntas e as respostas aparecem na tela. Se algo depender de você, a sala pausa e pergunta.
+- Os dois perguntam ao projeto quando precisam, e o Claude Code lê código e documentos e responde. As perguntas e as
+  respostas aparecem na tela.
 - **Trechos do projeto vão para a OpenAI e a Anthropic.** Arquivos de senha, chave, credencial e banco ficam bloqueados, e
   resposta com cara de credencial é barrada. Dado pessoal escrito no meio de um arquivo comum **não tem essa trava**: não
   ligue a leitura em projeto com dados reais de clientes.
 
-**Usar:** na aba "Sala", escolha o projeto, escreva o título e o problema e clique em **"Iniciar discussão"**. Cada fala
-aparece quando fica pronta. Você pode intervir, pausar, pedir mais uma rodada ou encerrar. No fim aparecem o resumo e o
-texto exato da tarefa: **"Aprovar o plano"** manda para o Claude Code; **"Recusar"** não faz nada. Não há limite
-de salas por dia, só uma em andamento por vez; cada sala gasta a cota das suas assinaturas.
+**Usar:** na aba "Sala", escolha o projeto, escreva o título e o assunto (pode ser mais de um) e clique em **"Iniciar
+conversa"**. Cada fala aparece quando fica pronta. Você pode escrever quando quiser (**"Enviar"**), pausar ou encerrar. Se
+eles tiverem uma dúvida para você, dizem o que estão supondo e seguem; responda se quiser mudar o rumo.
 
-- Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Retomar"**.
+No fim, um escreve a **solução final** e o outro confirma. Aparece o texto exato da tarefa: **"Aprovar o plano"** manda para o
+Claude Code; **"Continuar a conversa"** devolve aos dois, com o seu recado; **"Recusar"** não faz nada. Não há limite de salas
+por dia, só uma em andamento por vez.
+
+- **Gasto:** cada fala gasta a cota das suas assinaturas. A cada 24 pedidos, a sala pausa e pergunta se você quer continuar.
+- Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Continuar a
+  conversa"**.
 - O que você escreve vai para a OpenAI e a Anthropic. **Não cole senhas, chaves nem dados pessoais ou de clientes.**
 
 ## 11. Problemas comuns
@@ -386,6 +392,15 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.6.0 (22/12/2026)
+
+- **Conversa livre na sala:** o ChatGPT e o Claude conversam sem rodadas, sem formato e sem número máximo de perguntas ao
+  projeto, e agora os dois podem perguntar. Você escreve quando quiser.
+- **Solução final dos dois:** um escreve, o outro confirma ou continua. O texto confirmado é o que você aprova, no lugar do
+  resumo que era feito por fora.
+- **Aviso de gasto:** a cada 24 pedidos aos modelos, a sala pausa e pergunta se você quer continuar.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5). As salas antigas continuam lá.
 
 ### 0.5.0 (22/12/2026)
 
@@ -455,22 +470,24 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
 atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
 
-1. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
+1. **Uma aprovação só** (F-37, segunda parte): a solução final que você aprova na sala já vale como escopo, e o Claude Code
+   começa sem pedir outro "aprovo". A primeira parte, a conversa livre, já está na versão 0.6.0.
+2. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.
-2. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
-3. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
-4. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
-5. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
-6. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
-7. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
-8. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
-9. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+3. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
+4. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
+5. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
+6. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
+7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
+8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
+9. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
+10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
     no painel, sem rodar comando.
-10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-11. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
-12. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-13. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
+11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+12. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
+13. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+14. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
     acabar ou parar no meio.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o

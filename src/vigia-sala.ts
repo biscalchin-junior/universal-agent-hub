@@ -15,7 +15,7 @@ export const VARIAVEL_TOKEN_SALA = 'UAH_TOKEN_VIGIA_SALA';
 export const INTERVALO_BUSCA_MS = 3_000;
 const INTERVALO_SINAL_MS = 10_000;
 /** Igual ao teto do hub: passou disso, ninguém mais espera a fala. */
-const TEMPO_MAX_MS = 300_000;
+const TEMPO_MAX_MS = 600_000;
 const SAIDA_MAX_BYTES = 8 * 1024 * 1024;
 /** Folga abaixo do corpo máximo que o hub aceita (128 KB). */
 const TEXTO_MAX_BYTES = 100 * 1024;
@@ -363,7 +363,7 @@ export function semCaminhos(texto: string, pasta: string): string {
   return trocar(trocar(texto, pasta, '.'), homedir(), '~');
 }
 
-/** O Claude Code lê a pasta do projeto, só leitura, e responde à pergunta do ChatGPT. */
+/** O Claude Code lê a pasta do projeto, só leitura, e responde à pergunta de um dos dois. */
 async function pesquisar(pedido: PedidoDeFala, p: Executavel, sinal: AbortSignal, op: OpcoesFala): Promise<RespostaDaFala> {
   const ligada = op.pastaDoProjeto?.(pedido.projeto ?? '') ?? null;
   if (!ligada) throw new FalhaDaFala('pasta_nao_ligada', `nenhuma pasta ligada ao projeto ${pedido.projeto}`);
@@ -415,7 +415,7 @@ export async function falar(pedido: PedidoDeFala, sinal: AbortSignal, op: Opcoes
     return r;
   }
   await provarAcessoZero(pedido.programa, p, sinal, op);
-  const modelo = pedido.programa === 'codex' ? op.modelos.codex : pedido.papel === 'resumo' ? op.modelos.resumo : op.modelos.claude;
+  const modelo = pedido.programa === 'codex' ? op.modelos.codex : op.modelos.claude;
   const s = await perguntar(pedido.programa, p, modelo, pedido.sistema, prepararEntrada(pedido.entrada), sinal, op);
   const r = pedido.programa === 'claude' ? lerClaude(s.texto) : lerCodex(s.texto);
   if (Buffer.byteLength(r.texto, 'utf8') > TEXTO_MAX_BYTES) throw new FalhaDaFala('interrompido', 'resposta grande demais');
@@ -450,7 +450,7 @@ async function chamarHub(base: string, token: string, rota: string, corpo: unkno
 
 function pedidoValido(p: any): p is PedidoDeFala {
   return !!p && [p.id, p.sistema, p.entrada].every((c) => typeof c === 'string' && c) && ['codex', 'claude'].includes(p.programa)
-    && (['fala', 'resumo'].includes(p.papel) || (p.papel === 'pesquisa' && p.programa === 'claude' && typeof p.projeto === 'string'));
+    && (p.papel === 'fala' ||(p.papel === 'pesquisa' && p.programa === 'claude' && typeof p.projeto === 'string'));
 }
 
 export interface OpcoesSala extends OpcoesFala {
@@ -469,7 +469,7 @@ export async function atenderUmaFala(op: OpcoesSala): Promise<boolean> {
   if (!pedidoValido(pedido)) throw new HubRecusou(200, 'O hub mandou um pedido que este vigia não entende.');
   const quem = pedido.programa === 'codex' ? 'ChatGPT (Codex)' : 'Claude';
   log(pedido.papel === 'pesquisa' ? `Sala: o Claude Code está lendo o projeto ${pedido.projeto} (só leitura).`
-    : `Sala: pedindo ${pedido.papel === 'resumo' ? 'o resumo' : 'uma fala'} ao ${quem}.`);
+    : `Sala: pedindo uma fala ao ${quem}.`);
   const ac = new AbortController();
   const sinal = setInterval(() => {
     // Hub fora do ar não cancela aqui: ele pode voltar, e a entrega diz se a fala ainda serve.

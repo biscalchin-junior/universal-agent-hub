@@ -9,9 +9,9 @@ import { ErroUAH } from '../src/dominio/erros.ts';
 import { entrarSomenteLeitura } from '../src/dominio/contexto.ts';
 import { arquivarAgente, criarAgente, formatoDeTokenValido, revogarTodosDoAgente, trocarToken } from '../src/dominio/agentes.ts';
 import { definirAcesso } from '../src/dominio/projetos.ts';
-import { criarSala, falasDaSala, obterSala, retomarSala, type Sala } from '../src/dominio/salas.ts';
+import { continuarSala, criarSala, falasDaSala, obterSala, type Sala } from '../src/dominio/salas.ts';
+import { LINHA_CONFIRMA, LINHA_SOLUCAO } from '../src/dominio/conversa.ts';
 
-const fala = (texto: string, posicao = 'discorda') => `${texto}\n---UAH---\n${JSON.stringify({ posicao, proposta: `proposta ${texto}`, riscos: [] })}`;
 const TODAS = { ler: true, enviar_mensagem: true, pedir_tarefa: true, executar_tarefa: true };
 
 class VigiaFalso {
@@ -44,8 +44,8 @@ async function preparar(silencioDoVigiaMs?: number) {
   const { tokens } = montarCenario(amb);
   const ctx = amb.hub.ctx;
   const vigia = new VigiaFalso(amb, criarAgente(ctx, { id: 'vigia', nome: 'Vigia da sala', tipoCliente: 'vigia-sala' }).token);
-  const abrir = (maxRodadas = 1): Sala => {
-    const s = criarSala(ctx, { projeto: 'proj-a', titulo: 'Cache', problema: 'Como organizar o cache?', maxRodadas });
+  const abrir = (): Sala => {
+    const s = criarSala(ctx, { projeto: 'proj-a', titulo: 'Cache', problema: 'Como organizar o cache?' });
     amb.hub.coordenador!.conduzir(s.id);
     return s;
   };
@@ -62,7 +62,7 @@ async function ate(cond: () => boolean): Promise<void> {
 
 const recusa = (fn: () => unknown, codigo: string) => assert.throws(fn, (e: unknown) => e instanceof ErroUAH && e.codigo === codigo);
 
-test('sala de ponta a ponta pelo vigia: Codex, Claude e resumo, até a decisão do dono', async () => {
+test('sala de ponta a ponta pelo vigia: o Codex e o Claude conversam até a decisão do dono', async () => {
   const { ctx, vigia, abrir, fim } = await preparar();
   try {
     const s = abrir();
@@ -71,22 +71,20 @@ test('sala de ponta a ponta pelo vigia: Codex, Claude e resumo, até a decisão 
     assert.deepEqual([a.programa, a.papel], ['codex', 'fala']);
     assert.match(a.entrada, /Como organizar o cache/);
     assert.equal((await vigia.post('continua', { id: a.id })).json.continua, true);
-    assert.equal((await vigia.post('entregar', { id: a.id, texto: fala('fala\u0007 do codex'), modelo: 'gpt-x' })).status, 200);
+    assert.equal((await vigia.post('entregar', { id: a.id, texto: 'fala\u0007 do codex', modelo: 'gpt-x' })).status, 200);
     assert.equal((await vigia.post('entregar', { id: a.id, texto: 'de novo' })).status, 409, 'a mesma fala não entra duas vezes');
 
     const b = await vigia.esperarPedido();
     assert.deepEqual([b.programa, b.papel], ['claude', 'fala']);
     assert.match(b.entrada, /fala do codex/, 'sem o caractere de controle');
-    await vigia.post('entregar', { id: b.id, texto: fala('fala do claude') });
+    await vigia.post('entregar', { id: b.id, texto: `minha proposta\n${LINHA_SOLUCAO}\nusar cache local` });
 
     const c = await vigia.esperarPedido();
-    assert.deepEqual([c.programa, c.papel], ['claude', 'resumo']);
-    await vigia.post('entregar', { id: c.id, texto: JSON.stringify({
-      proposta: 'usar cache local', alternativas: [], acordos: [], divergencias: [], riscos: [], areas: [], proximos_passos: ['medir'],
-    }) });
-    await ate(() => obterSala(ctx, s.id).estado !== 'sintese_pronta');
+    assert.deepEqual([c.programa, c.papel], ['codex', 'fala']);
+    await vigia.post('entregar', { id: c.id, texto: `serve\n${LINHA_CONFIRMA}` });
+    await ate(() => obterSala(ctx, s.id).estado !== 'discutindo');
     assert.equal(obterSala(ctx, s.id).estado, 'aguardando_decisao');
-    assert.deepEqual(falasDaSala(ctx, s.id).map((f) => [f.autor, f.tipo]), [['openai', 'fala'], ['claude', 'fala'], ['sistema', 'sintese']]);
+    assert.deepEqual(falasDaSala(ctx, s.id).map((f) => [f.autor, f.tipo]), [['openai', 'fala'], ['claude', 'fala'], ['claude', 'sintese'], ['openai', 'fala']]);
     assert.equal(falasDaSala(ctx, s.id)[0]!.modelo, 'gpt-x');
     const buscas = ctx.banco.todos<{ ator_id: string; detalhe: string }>("SELECT ator_id, detalhe FROM eventos WHERE acao = 'vigia_buscou_fala'");
     assert.equal(buscas.length, 3, 'a pergunta vazia não vai ao histórico');
@@ -148,7 +146,7 @@ test('vigia desligado: a sala pausa com o motivo, antes e depois de buscar a fal
     assert.equal(obterSala(ctx, s.id).chamadas, 1, 'não repete sozinho');
 
     await ate(() => !amb.hub.coordenador!.estaRodando(s.id));
-    retomarSala(ctx, s.id);
+    continuarSala(ctx, s.id);
     amb.hub.coordenador!.conduzir(s.id);
     const p = await vigia.esperarPedido();
     // Dando sinal, a fala pode demorar mais que o limite de silêncio.
@@ -159,7 +157,7 @@ test('vigia desligado: a sala pausa com o motivo, antes e depois de buscar a fal
     }
     await ate(() => obterSala(ctx, s.id).estado === 'pausada');
     assert.equal(obterSala(ctx, s.id).motivo_estado, 'vigia_desligado');
-    assert.equal((await vigia.post('entregar', { id: p.id, texto: fala('tarde demais') })).status, 409);
+    assert.equal((await vigia.post('entregar', { id: p.id, texto: 'tarde demais' })).status, 409);
     assert.equal(falasDaSala(ctx, s.id).length, 0);
   } finally { await fim(); }
 });
@@ -180,7 +178,7 @@ test('falhas informadas pelo vigia pausam a sala com o motivo certo; motivo ou c
       assert.equal((await vigia.post('falha', { id: p.id, motivo: informado })).status, 200);
       await ate(() => obterSala(ctx, s.id).estado === 'pausada' && !amb.hub.coordenador!.estaRodando(s.id));
       assert.equal(obterSala(ctx, s.id).motivo_estado, motivo);
-      retomarSala(ctx, s.id);
+      continuarSala(ctx, s.id);
       amb.hub.coordenador!.conduzir(s.id);
     }
     const ev = ctx.banco.todos<{ seguranca: number; detalhe: string }>("SELECT seguranca, detalhe FROM eventos WHERE acao = 'sala_falha_provedor'");
@@ -195,11 +193,11 @@ test('o dono pausa: o vigia fica sabendo e a resposta atrasada não entra; vigia
     const p = await vigia.esperarPedido();
     amb.hub.coordenador!.pausar(s.id);
     assert.equal((await vigia.post('continua', { id: p.id })).json.continua, false);
-    assert.equal((await vigia.post('entregar', { id: p.id, texto: fala('atrasada') })).status, 409);
+    assert.equal((await vigia.post('entregar', { id: p.id, texto: 'atrasada' })).status, 409);
     assert.equal((await vigia.post('buscar')).json.pedido, null);
 
     await ate(() => !amb.hub.coordenador!.estaRodando(s.id));
-    retomarSala(ctx, s.id);
+    continuarSala(ctx, s.id);
     amb.hub.coordenador!.conduzir(s.id);
     await vigia.esperarPedido();
     assert.equal((await vigia.post('buscar')).json.pedido, null, 'perguntar de novo quer dizer que a resposta se perdeu');
@@ -242,11 +240,11 @@ test('pelo painel: o dono cria a credencial, o vigia aparece ligado e a sala ini
     assert.deepEqual(await situacao(), [true, false]);
     assert.equal((await new VigiaFalso(amb, r.json.token).post('buscar')).json.pedido, null);
     assert.deepEqual(await situacao(), [true, true]);
-    const criada = await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'Como organizar?', max_rodadas: 1 });
+    const criada = await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'Como organizar?' });
     assert.equal(criada.status, 200, criada.texto);
     await ate(() => obterSala(amb.hub.ctx, criada.json.sala).estado === 'pausada');
     assert.deepEqual(await situacao(), [true, false]);
-    assert.equal((await dono.preparar('sala_retomar', { sala: criada.json.sala })).status, 409);
+    assert.equal((await dono.preparar('sala_continuar', { sala: criada.json.sala, orientacao: '' })).status, 409);
     assert.equal((await dono.acao('sala_encerrar', { sala: criada.json.sala })).status, 200, 'encerrar não depende do vigia');
   } finally { await amb.fechar(); apagarPasta(amb.pasta); }
 });
