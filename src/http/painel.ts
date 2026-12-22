@@ -19,6 +19,7 @@ import { listarAgentes, AVISO_VENCIMENTO_MS, TIPO_VIGIA_DA_SALA } from '../domin
 import { mensagensDoProjeto } from '../dominio/mensagens.ts';
 import { motivoDoBloqueio, obterTarefa, tarefasDoProjeto } from '../dominio/tarefas.ts';
 import { propostaDeTarefa } from '../dominio/decisao.ts';
+import { retornosDaTarefa, retornosDoProjeto, retornosNaoVistos } from '../dominio/retornos.ts';
 import { verificarCorrente } from '../dominio/auditoria.ts';
 import { situacaoDasCopias } from '../copias/copias.ts';
 import { LimitadorDeTaxa } from '../dominio/limites.ts';
@@ -169,6 +170,7 @@ export class Painel {
           proposta: propostaDeTarefa(ctx, sala),
           tarefa_estado: tarefa?.estado ?? null,
           tarefa_bloqueio: tarefa ? motivoDoBloqueio(ctx, tarefa) : null,
+          retornos: tarefa ? retornosDaTarefa(ctx, tarefa.id) : [],
         });
       }
       case 'inicio': {
@@ -187,6 +189,7 @@ export class Painel {
           desde_a_ultima_visita: { decisoes, tentativas_recusadas: Number(tentativas) },
           senha_trocada_recentemente: trocada && agora - Date.parse(trocada) < 7 * 24 * 3600_000 ? trocada : null,
           alertas: ctx.banco.todos('SELECT id, tipo, texto, criado_em FROM alertas WHERE visto_em IS NULL ORDER BY id DESC'),
+          retornos: retornosNaoVistos(ctx),
           pendentes: Number(ctx.banco.um<{ n: number }>("SELECT COUNT(*) AS n FROM tarefas WHERE estado = 'proposta'")!.n),
           somente_leitura: motivoSomenteLeitura(ctx),
           restauracao_pendente: ctx.banco.meta('restauracao_pendente') ? JSON.parse(ctx.banco.meta('restauracao_pendente')!) : null,
@@ -203,7 +206,7 @@ export class Painel {
       case 'projeto': {
         const id = q.get('id') ?? '';
         if (!RE_SLUG.test(id)) return json(res, 400, { erro: 'Projeto inválido.' });
-        return json(res, 200, { mensagens: mensagensDoProjeto(ctx, id), tarefas: tarefasDoProjeto(ctx, id) });
+        return json(res, 200, { mensagens: mensagensDoProjeto(ctx, id), tarefas: tarefasDoProjeto(ctx, id), retornos: retornosDoProjeto(ctx, id) });
       }
       case 'historico': {
         const projeto = q.get('projeto') || null;

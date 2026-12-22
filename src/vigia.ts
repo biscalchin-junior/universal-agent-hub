@@ -2,8 +2,10 @@
 // Claude Code e só leitura, se há tarefa aprovada ou mensagem não lida; havendo, abre uma janela do Claude Code na
 // pasta do projeto. Nenhum texto vindo de agente entra no comando: a pasta vem do disco e o pedido é fixo.
 import { spawn } from 'node:child_process';
-import { join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { carregarConfig, MODELOS_VIGIA_PADRAO, raizDoProjeto } from './config.ts';
+import { enviarRetorno, VARIAVEIS_DO_RETORNO } from './gancho-retorno.ts';
 import { VARIAVEL_TOKEN_SALA, vigiarSala } from './vigia-sala.ts';
 import { subpastas, VARIAVEL_TOKEN_PADRAO } from './dominio/pastas.ts';
 
@@ -176,19 +178,38 @@ export async function mensagensNaoLidas(base: string, token: string, projeto: st
 export interface Janela {
   aoFechar: (fn: () => void) => void;
 }
-export type AbrirJanela = (pasta: string, projeto: string, pedido: string, modo: ModoJanela) => Janela;
+export type AbrirJanela = (pasta: string, projeto: string, pedido: string, modo: ModoJanela, tarefas: string[]) => Janela;
 
 /**
- * Abre uma janela nova do Claude Code na pasta. Pasta, título e pedido vão por variável de ambiente e entre aspas, para
- * o cmd não interpretar nada do nome da pasta; o "start /WAIT" faz o vigia saber quando a janela fechou.
+ * Ganchos só desta janela (F-36), somados aos do usuário e do projeto: levam ao hub o que o Claude Code perguntou ou respondeu.
+ * Provado com o programa real em 22/12/2026 (docs/escopo-f36-retorno-do-claude-code.md).
  */
-export const abrirClaudeCode: AbrirJanela = (pasta, projeto, pedido, modo) => {
+export function ganchosDaJanela(): Record<string, unknown> {
+  const hooks = [{ type: 'command', command: process.execPath, args: [join(import.meta.dirname, 'gancho-retorno.ts')], timeout: 30 }];
+  return {
+    hooks: {
+      Stop: [{ hooks }], StopFailure: [{ hooks }],
+      PreToolUse: [{ matcher: 'AskUserQuestion', hooks }],
+      Notification: [{ matcher: 'permission_prompt', hooks }],
+    },
+  };
+}
+
+/**
+ * Abre uma janela nova do Claude Code na pasta. Pasta, título, ganchos e pedido vão por variável de ambiente e entre aspas,
+ * para o cmd não interpretar nada do nome da pasta; o "start /WAIT" faz o vigia saber quando a janela fechou.
+ */
+export const abridorDoClaudeCode = (retorno: { base: string; variavel: string; arquivoGanchos: string }): AbrirJanela => (pasta, projeto, pedido, modo, tarefas) => {
   // O pedido vem primeiro: --allowedTools e --disallowedTools aceitam lista e engoliriam um texto solto depois deles.
   const poderes = modo === 'escriba' ? ` ${ARGUMENTOS_ESCRIBA}` : '';
-  const filho = spawn('cmd.exe', ['/d', '/s', '/c', `start "%UAH_TITULO%" /D "%UAH_PASTA%" /WAIT claude "%UAH_PEDIDO%"${poderes}`], {
+  const filho = spawn('cmd.exe', ['/d', '/s', '/c', `start "%UAH_TITULO%" /D "%UAH_PASTA%" /WAIT claude "%UAH_PEDIDO%" --settings "%UAH_GANCHOS%"${poderes}`], {
     windowsVerbatimArguments: true,
     stdio: 'ignore',
-    env: { ...process.env, UAH_TITULO: `UAH - ${projeto}`, UAH_PASTA: pasta, UAH_PEDIDO: pedido },
+    env: {
+      ...process.env, UAH_TITULO: `UAH - ${projeto}`, UAH_PASTA: pasta, UAH_PEDIDO: pedido, UAH_GANCHOS: retorno.arquivoGanchos,
+      [VARIAVEIS_DO_RETORNO.base]: retorno.base, [VARIAVEIS_DO_RETORNO.variavel]: retorno.variavel,
+      [VARIAVEIS_DO_RETORNO.projeto]: projeto, [VARIAVEIS_DO_RETORNO.tarefas]: tarefas.join(','),
+    },
   });
   return { aoFechar: (fn) => { filho.on('exit', fn); filho.on('error', fn); } };
 };
@@ -232,7 +253,10 @@ export async function rodada(op: OpcoesRodada): Promise<string[]> {
       .filter(Boolean).join(' e ');
     const modo: ModoJanela = c.tarefas.length ? 'completo' : 'escriba';
     op.log(`Abrindo o Claude Code${modo === 'escriba' ? ' (modo escriba: só conversa e registro em .md)' : ''} em ${c.pasta} (${oque} no projeto ${c.projeto}).`);
-    op.abrir(c.pasta, c.projeto, pedidoPara(c.tarefas.length > 0, c.mensagens.length > 0), modo).aoFechar(() => op.estado.abertas.delete(c.projeto));
+    op.abrir(c.pasta, c.projeto, pedidoPara(c.tarefas.length > 0, c.mensagens.length > 0), modo, c.tarefas).aoFechar(() => {
+      // O hub só avisa o dono se ficou tarefa pela metade.
+      if (op.estado.abertas.delete(c.projeto) && c.tarefas.length) void enviarRetorno(op.base, op.token, c.projeto, c.tarefas, { origem: 'fechou', texto: '' });
+    });
   }
   const pendentes = candidatos.filter((c) => !escolhidos.includes(c) && !op.estado.abertas.has(c.projeto) &&
     [...c.tarefas, ...c.mensagens].some((id) => !op.estado.itensVistos.has(id)));
@@ -264,10 +288,14 @@ async function principal(): Promise<void> {
   if (!mensagens) console.log('  Mensagens não abrem janela (--so-tarefas).');
   console.log('  Quando a janela do Claude Code terminar, feche-a: enquanto ela estiver aberta, o vigia não abre outra no mesmo projeto.');
   console.log('  Para parar: Ctrl+C nesta janela.');
+  const arquivoGanchos = join(raizDoProjeto(), '.local', 'ganchos-da-janela.json');
+  mkdirSync(dirname(arquivoGanchos), { recursive: true });
+  writeFileSync(arquivoGanchos, JSON.stringify(ganchosDaJanela(), null, 2));
+  const abrir = abridorDoClaudeCode({ base, variavel, arquivoGanchos });
   let ultimoErro = '';
   const conferir = async () => {
     try {
-      await rodada({ base, token, raiz: config.pastaProjetos!, estado, agora: Date.now, abrir: abrirClaudeCode, log, mensagens });
+      await rodada({ base, token, raiz: config.pastaProjetos!, estado, agora: Date.now, abrir, log, mensagens });
       if (ultimoErro) log('Hub respondendo de novo.');
       ultimoErro = '';
     } catch (e) {

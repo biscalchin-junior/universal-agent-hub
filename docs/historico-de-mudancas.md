@@ -24,6 +24,18 @@ Modelo:
 
 ---
 
+## 2026-12-22: o que o Claude Code pergunta e responde chega ao painel (F-36, Etapa 1), versão 0.8.0
+- **Pedido:** "o hub precisa ter o retorno do que a sessão do claude respondeu como pergunta e ou como texto de saida final [...] e
+  não ficar só na sessão"; escopo em `docs/escopo-f36-retorno-do-claude-code.md`.
+- **Antes:** a pergunta ou o texto final ficava só na janela aberta pelo vigia; o hub sabia só o estado da tarefa e a nota.
+- **Depois:** um gancho, ligado só nessas janelas, manda ao hub cada pergunta, texto final, pedido de permissão e erro. O vigia avisa
+  quando a janela fecha com a tarefa pela metade. O Início mostra o que não foi visto, a sala mostra o da tarefa dela (e se
+  atualiza a cada 10 segundos durante a execução) e "Mensagens e tarefas" mostra os do projeto.
+- **Onde:** `src/gancho-retorno.ts`, `src/dominio/retornos.ts`, rota `/retorno` em `src/http/servidor.ts`, `src/vigia.ts`,
+  `src/painel/app.js`; tabela `retornos`, a primeira atualização de verdade do banco (F-20); `test/retornos.test.ts`.
+- **Atenção:** o banco passa à versão 2, e o hub 0.7.1 ou anterior não o abre mais. "Perguntou" ou "parou" é um palpite pelo texto
+  (tem "?" no fim?). Nenhuma ferramenta de agente devolve o retorno. Esc na janela não gera aviso, pela documentação.
+
 ## 2026-12-22: aprovar a solução autoriza também a trava que ela cita (F-37, Etapa 3), versão 0.7.1
 - **Pedido:** "olha como a sessão está andando e me perguntando no fim aqui sem aplicar o que de fato foi definido !", no
   primeiro uso real (F-08); correção aprovada no chat.

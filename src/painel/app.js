@@ -193,6 +193,27 @@ async function mostrar(aba) {
 
 // ---------- telas ----------
 
+/** O que o Claude Code disse na janela aberta pelo vigia (F-36). */
+const TITULOS_DO_RETORNO = {
+  perguntou: 'O Claude Code perguntou', terminou: 'O Claude Code terminou a tarefa', parou: 'O Claude Code parou',
+  andamento: 'O Claude Code continua trabalhando', permissao: 'O Claude Code espera uma permissão sua',
+  erro: 'O Claude Code parou por um erro', fechou: 'A janela fechou e a tarefa não terminou',
+};
+const DICAS_DO_RETORNO = {
+  perguntou: 'Responda na janela dele.', parou: 'Se ele espera algo, responda na janela dele.', permissao: 'Aceite ou recuse na janela dele.',
+  fechou: 'O vigia não reabre a mesma tarefa sozinho: abra o Claude Code na pasta do projeto e peça para ele continuar a tarefa do UAH.',
+};
+
+function cartaoDoRetorno(r, ...extras) {
+  const urgente = ['perguntou', 'permissao', 'erro', 'fechou'].includes(r.tipo);
+  return el('div', { class: 'cartao fala claude' },
+    el('strong', { class: urgente ? 'aviso' : '' }, TITULOS_DO_RETORNO[r.tipo] ?? r.tipo),
+    el('span', { class: 'mudo' }, ` · ${quando(r.criado_em)} · projeto ${r.projeto_id} · ${r.agente_id}${r.titulo ? ` · ${r.titulo}` : ''}`),
+    r.conteudo ? el('div', { class: 'texto-agente' }, r.conteudo) : null,
+    DICAS_DO_RETORNO[r.tipo] ? el('p', { class: 'mudo' }, DICAS_DO_RETORNO[r.tipo]) : null,
+    extras);
+}
+
 async function inicio() {
   const d = await api('GET', 'inicio');
   const caixa = el('div');
@@ -201,6 +222,12 @@ async function inicio() {
     caixa.append(el('section', {}, el('h2', { class: 'erro' }, 'Restauração aguardando a sua confirmação'),
       el('pre', {}, JSON.stringify(r, null, 2)),
       el('button', { class: 'principal', onclick: () => executar('confirmar_restauracao', {}, 'Confirmar restauração', null, r) }, 'Confirmar restauração')));
+  }
+  if (d.retornos.length) {
+    caixa.append(el('section', {}, el('h2', { class: 'aviso' }, `O Claude Code falou com você (${d.retornos.length})`),
+      d.retornos.map((r) => cartaoDoRetorno(r, el('div', { class: 'botoes' },
+        r.sala_id ? el('button', { onclick: () => { salaAberta = r.sala_id; mostrar('sala'); } }, 'Abrir a sala') : null,
+        el('button', { onclick: () => executar('marcar_retorno_visto', { retorno: r.id }, 'Marcar como visto') }, 'Marcar como visto'))))));
   }
   caixa.append(el('section', {}, el('h2', {}, 'Desde a sua última visita'),
     el('p', {}, `Última visita: ${quando(d.visita_anterior)} · Tentativas recusadas desde então: ${d.desde_a_ultima_visita.tentativas_recusadas}`),
@@ -344,6 +371,7 @@ async function conversas() {
     if (!sel.value) return;
     const d = await api('GET', `projeto?id=${encodeURIComponent(sel.value)}`);
     area.replaceChildren(
+      ...(d.retornos.length ? [el('section', {}, el('h2', {}, `O que o Claude Code disse nas janelas do vigia (${d.retornos.length})`), d.retornos.map((r) => cartaoDoRetorno(r)))] : []),
       el('section', {}, el('h2', {}, `Tarefas (${d.tarefas.length})`),
         d.tarefas.map((t) => el('div', { class: 'cartao' },
           el('strong', {}, t.titulo), el('span', { class: 'mudo' }, ` · ${t.de_agente} → ${t.para_agente} · ${t.estado}${t.aprovacao_conferida === false ? ' · APROVAÇÃO INVÁLIDA' : ''}`),
@@ -549,11 +577,13 @@ async function telaDaSala(id) {
   const caixa = el('label', {}, 'Falar com eles (entra na próxima fala)', texto);
   const decisao = el('div');
   const controles = el('section', {}, decisao, caixa, botoes);
+  const retornos = el('section', { hidden: true });
   const falhaDeLeitura = el('p', { class: 'erro' });
   const raiz = el('div', {},
     el('div', { class: 'botoes' }, el('button', { onclick: () => { salaAberta = null; mostrar('sala'); } }, '← Todas as salas')),
-    cabecalho, falas, aoVivo, falhaDeLeitura, controles);
+    cabecalho, retornos, falas, aoVivo, falhaDeLeitura, controles);
   let ultima = 0;
+  let ultimoRetorno = 0;
   let solucao = '';
   let desenhado = '';
   let relogio = null;
@@ -638,6 +668,7 @@ async function telaDaSala(id) {
     denovo = false;
     clearTimeout(relogio);
     let repetir = false;
+    let espera = 1000;
     try {
       const d = await api('GET', `sala?id=${encodeURIComponent(id)}&depois=${ultima}`);
       for (const f of d.falas) {
@@ -648,12 +679,20 @@ async function telaDaSala(id) {
       }
       const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_chamadas}|${d.tarefa_estado}`;
       if (marca !== desenhado) { desenharControles(d); desenhado = marca; }
+      if (d.retornos.length && d.retornos[0].id !== ultimoRetorno) {
+        ultimoRetorno = d.retornos[0].id;
+        const [novo, ...antigos] = d.retornos;
+        retornos.hidden = false;
+        retornos.replaceChildren(el('h2', {}, 'O que o Claude Code disse na janela dele'), cartaoDoRetorno(novo),
+          ...(antigos.length ? [el('details', {}, el('summary', {}, `Anteriores (${antigos.length})`), antigos.map((r) => cartaoDoRetorno(r)))] : []));
+      }
       aoVivo.replaceChildren(...(d.parcial ? [el('div', { class: `cartao fala ${d.parcial.autor}` },
         el('strong', {}, d.parcial.pesquisa ? 'O Claude Code está lendo o projeto para responder…' : `${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
         el('p', { class: 'mudo' }, 'Ela aparece inteira quando ficar pronta. Pode levar até 10 minutos.'))] : []));
       falhaDeLeitura.textContent = '';
-      // Depois de aprovada, a execução não é consultada a cada segundo: reabra a sala para ver o andamento.
-      repetir = d.sala.estado === 'discutindo';
+      // Depois de aprovada, a execução é consultada sem pressa: o que muda é o retorno do Claude Code.
+      repetir = ['discutindo', 'aprovada', 'executando'].includes(d.sala.estado);
+      espera = d.sala.estado === 'discutindo' ? 1000 : 10_000;
     } catch (e) {
       falhaDeLeitura.textContent = `Não consegui atualizar: ${e.message}`;
       repetir = true;
@@ -661,7 +700,7 @@ async function telaDaSala(id) {
       lendo = false;
     }
     // Para sozinho ao sair da tela ou da sessão (na primeira leitura a tela ainda não entrou na página).
-    if ((repetir || denovo) && sessao) relogio = setTimeout(() => { if (raiz.isConnected && sessao) ler(); }, denovo ? 0 : 1000);
+    if ((repetir || denovo) && sessao) relogio = setTimeout(() => { if (raiz.isConnected && sessao) ler(); }, denovo ? 0 : espera);
   }
 
   await ler();

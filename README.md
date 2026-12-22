@@ -287,8 +287,13 @@ Três peças, todas desligadas até você configurar:
    - o Claude Code ainda pode perguntar coisas em inglês nessa janela: responda como na seção 8;
    - para parar: **Ctrl+C** na janela do vigia.
 
-O vigia roda na sua conta e usa o token do Claude Code só para ler as tarefas. O hub continua sem rodar programa
-nenhum.
+**O que ele disse aparece no painel:** nas janelas que o vigia abre, cada pergunta e cada texto final do Claude Code vão também
+para o hub. Veja no **"Início"**, na sala de onde a tarefa saiu e em **"Mensagens e tarefas"**. O painel avisa também se ele
+espera uma permissão, parou por erro ou teve a janela fechada antes de terminar. A resposta, por enquanto, é dada na janela dele.
+Só você lê isso: não vai para o ChatGPT nem para outra IA pelo hub.
+
+O vigia roda na sua conta e usa o token do Claude Code só para ler as tarefas e mensagens e avisar que a janela fechou. O hub
+continua sem rodar programa nenhum.
 
 ### Sala de discussão (opcional, em teste)
 
@@ -404,6 +409,14 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
 
+### 0.8.0 (22/12/2026)
+
+- **O que o Claude Code disse, no painel:** nas janelas que o vigia abre, cada pergunta e cada texto final aparecem no Início, na
+  sala e em "Mensagens e tarefas". Há aviso também se ele espera uma permissão, para por erro ou tem a janela fechada no meio.
+- **A sala se atualiza sozinha** enquanto o Claude Code executa a tarefa.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5). O hub atualiza o banco sozinho ao ligar;
+  depois disso, uma versão anterior não abre mais os seus dados.
+
 ### 0.7.1 (22/12/2026)
 
 - **Menos perguntas repetidas:** arquivo de trava ou configuração que a solução aprovada na sala cita pelo nome já fica
@@ -502,8 +515,8 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
 atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
 
-1. **Retorno do Claude Code ao hub** (F-36): ver na própria sala o que ele perguntou e o texto final, em vez de só na janela
-   dele; depois, responder pelo painel.
+1. **Responder ao Claude Code pelo painel** (F-36, segunda parte): hoje você já vê no painel o que ele perguntou; falta poder
+   responder ali mesmo, sem ir à janela dele.
 2. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.

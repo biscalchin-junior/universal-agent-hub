@@ -9,6 +9,7 @@ import { atenderVigia } from './vigia.ts';
 import type { FilaDeFalas } from '../dominio/fila-de-falas.ts';
 import { autenticar, FalhaDeAutenticacao } from '../dominio/agentes.ts';
 import { ErroUAH, MSG } from '../dominio/erros.ts';
+import { registrarRetorno } from '../dominio/retornos.ts';
 import type { Contexto } from '../dominio/contexto.ts';
 import type { Conducao } from '../dominio/acoes.ts';
 
@@ -70,6 +71,7 @@ export class ServidorHttp {
     const caminho = url.pathname;
     if (caminho === '/mcp') return this.atenderMcp(req, res, url, marcarAgente);
     if (caminho.startsWith('/vigia/') && this.fila) return this.rotasDoVigia(req, res, url, this.fila, marcarAgente);
+    if (caminho === '/retorno') return this.rotaDoRetorno(req, res, url, marcarAgente);
     if (caminho === '/painel' || caminho.startsWith('/painel/')) return this.painel.atender(req, res, caminho, url.searchParams);
     if (caminho === '/' && req.method === 'GET') {
       res.writeHead(302, { Location: '/painel/', ...CABECALHOS_SEGURANCA });
@@ -117,23 +119,41 @@ export class ServidorHttp {
 
   /** Vigia da sala (F-28): só POST, credencial própria e quatro rotas (vigia.ts). */
   private async rotasDoVigia(req: IncomingMessage, res: ServerResponse, url: URL, fila: FilaDeFalas, marcarAgente: (id: string) => void): Promise<void> {
-    const ctx = this.ctx;
     const vigiaId = this.identificar(req, res, url, 'vigia', marcarAgente);
     if (!vigiaId) return;
-    if (req.method !== 'POST') return json(res, 405, { erro: 'Método não permitido.' });
     const rota = url.pathname.slice('/vigia/'.length);
-    try {
-      let corpo: unknown;
-      try {
-        corpo = JSON.parse((await lerCorpo(req, ctx.config.limites.bytesCorpo)).toString('utf8'));
-      } catch (e) {
-        if (e instanceof CorpoGrande) return json(res, 413, { erro: 'Pedido grande demais.' });
-        return json(res, 400, { erro: 'Pedido inválido.' });
+    return this.atenderPost(req, res, vigiaId, 'vigia_pedido', (corpo) => atenderVigia(this.ctx, fila, vigiaId, rota, corpo));
+  }
+
+  /** Retorno da janela do Claude Code (F-36): mesma credencial do /mcp, mas só escreve, e nenhum agente lê de volta. */
+  private async rotaDoRetorno(req: IncomingMessage, res: ServerResponse, url: URL, marcarAgente: (id: string) => void): Promise<void> {
+    const agenteId = this.identificar(req, res, url, 'mcp', marcarAgente);
+    if (!agenteId) return;
+    return this.atenderPost(req, res, agenteId, 'retorno', (corpo) => {
+      if (!this.ctx.limitador.permitir(`chamadas:${agenteId}`, this.ctx.config.limites.chamadasPorMinuto, 60_000, this.ctx.agora())) {
+        throw new ErroUAH('limite_chamadas', MSG.limite, 429);
       }
-      return json(res, 200, atenderVigia(ctx, fila, vigiaId, rota, corpo));
+      return { ...registrarRetorno(this.ctx, agenteId, corpo) };
+    });
+  }
+
+  /** POST com corpo JSON de quem já se identificou; recusa do domínio vai ao histórico. */
+  private async atenderPost(req: IncomingMessage, res: ServerResponse, agenteId: string, acao: string, fn: (corpo: unknown) => Record<string, unknown>): Promise<void> {
+    const ctx = this.ctx;
+    if (req.method !== 'POST') return json(res, 405, { erro: 'Método não permitido.' });
+    let corpo: unknown;
+    try {
+      corpo = JSON.parse((await lerCorpo(req, ctx.config.limites.bytesCorpo)).toString('utf8'));
+    } catch (e) {
+      if (e instanceof CorpoGrande) return json(res, 413, { erro: 'Pedido grande demais.' });
+      return json(res, 400, { erro: 'Pedido inválido.' });
+    }
+    try {
+      return json(res, 200, fn(corpo));
     } catch (e) {
       if (!(e instanceof ErroUAH)) throw e;
-      ctx.somador.recusa(ctx.agora(), { atorTipo: 'agente', atorId: vigiaId, acao: 'vigia_pedido', resultado: 'recusado', detalhe: { motivo: e.codigo } });
+      ctx.somador.recusa(ctx.agora(), { atorTipo: 'agente', atorId: agenteId, acao, resultado: 'recusado',
+        seguranca: ['sem_acesso_projeto', 'sem_capacidade'].includes(e.codigo), detalhe: { motivo: e.codigo } });
       return json(res, e.status, { erro: e.publico, codigo: e.codigo });
     }
   }

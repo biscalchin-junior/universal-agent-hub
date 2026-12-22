@@ -1,5 +1,5 @@
-// F-20: o hub atualiza sozinho o banco antigo, recusa o mais novo e nunca deixa pela metade. Os passos são de mentira:
-// ainda não existe mudança real de tabela.
+// F-20: o hub atualiza sozinho o banco antigo, recusa o mais novo e nunca deixa pela metade. Os passos são de mentira,
+// menos na restauração, que passa também pelos de verdade (MIGRACOES).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -280,7 +280,9 @@ test('processo derrubado no meio da atualização: ao ligar de novo, atualiza po
 });
 
 test('restauração: cópia antiga é conferida, atualizada e volta a funcionar; versão mais nova para sem trocar nada', async () => {
-  let amb = await criarAmbiente();
+  // Banco da versão 1, levado pelos passos de verdade (MIGRACOES) e depois pelos de mentira.
+  const passos = [...MIGRACOES, ...PASSOS];
+  let amb = await criarAmbiente({}, undefined, undefined, undefined, { migracoes: [] });
   try {
     const { tokens } = montarCenario(amb);
     let dono = new Dono(amb);
@@ -301,15 +303,15 @@ test('restauração: cópia antiga é conferida, atualizada e volta a funcionar;
     assert.ok(readFileSync(banco).equals(antes));
     assert.ok(!existsSync(quarentena));
 
-    const r = restaurar({ ...pedido, migracoes: PASSOS });
+    const r = restaurar({ ...pedido, migracoes: passos });
     assert.ok(r.quarentena);
     const velho = new Banco({ caminho: join(r.quarentena!, 'uah.db'), modo: 'desenvolvimento', somenteLeitura: true });
     assert.equal(versao(velho), '1', 'o banco da quarentena não foi atualizado');
     velho.fechar();
     assert.deepEqual(readdirSync(join(dados, 'restauracao')), [], 'sem temporários');
 
-    amb = await criarAmbiente({}, amb.pasta, amb.relogio, undefined, { migracoes: PASSOS });
-    assert.equal(versao(amb.hub.ctx.banco), '3');
+    amb = await criarAmbiente({}, amb.pasta, amb.relogio, undefined, { migracoes: passos });
+    assert.equal(versao(amb.hub.ctx.banco), String(passos.length + 1));
     assert.equal(verificarCorrente(amb.hub.ctx.banco).ok, true);
     dono = new Dono(amb);
     await dono.entrar();

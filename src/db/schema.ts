@@ -12,7 +12,33 @@ export interface Migracao {
  * muda nem sai; mudança nova entra no fim. Não mexa em ESQUEMA_V1 para mudar tabela que já existe: crie um passo.
  * Recriar tabela que outras referenciam ainda não foi provado (docs/auditoria-f08-f19-f20.md, seção 3).
  */
-export const MIGRACOES: readonly Migracao[] = [];
+export const MIGRACOES: readonly Migracao[] = [
+  {
+    // F-36: o que o Claude Code perguntou ou respondeu na janela aberta pelo vigia. Só o "visto" muda.
+    descricao: 'retornos do Claude Code',
+    aplicar: (db) => db.exec(`
+CREATE TABLE retornos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  projeto_id TEXT NOT NULL REFERENCES projetos(id),
+  agente_id TEXT NOT NULL REFERENCES agentes(id),
+  tarefa_id TEXT REFERENCES tarefas(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('perguntou','terminou','parou','andamento','permissao','erro','fechou')),
+  conteudo TEXT NOT NULL,
+  criado_em TEXT NOT NULL,
+  visto_em TEXT
+) STRICT;
+CREATE INDEX retornos_projeto ON retornos (projeto_id, id);
+CREATE INDEX retornos_tarefa ON retornos (tarefa_id, id);
+CREATE TRIGGER retornos_so_visto BEFORE UPDATE ON retornos
+WHEN NEW.id <> OLD.id OR NEW.projeto_id <> OLD.projeto_id OR NEW.agente_id <> OLD.agente_id
+  OR NEW.tarefa_id IS NOT OLD.tarefa_id OR NEW.tipo <> OLD.tipo OR NEW.conteudo <> OLD.conteudo
+  OR NEW.criado_em <> OLD.criado_em OR OLD.visto_em IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TRIGGER retornos_sem_delete BEFORE DELETE ON retornos
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+`),
+  },
+];
 
 export const ESQUEMA_V1 = `
 CREATE TABLE IF NOT EXISTS meta (

@@ -126,6 +126,7 @@ export async function dadosEsperados(acao, e, naTela) {
         pedir_tarefa: e.pedir_tarefa === true, executar_tarefa: e.executar_tarefa === true, ativo: e.ativo === true,
       };
     case 'marcar_alerta_visto': return { alerta: e.alerta };
+    case 'marcar_retorno_visto': return { retorno: e.retorno };
     case 'trocar_senha': return { chave_publica: e.chave_publica, sal: e.sal, iteracoes: e.iteracoes };
     case 'gerar_chave_copias':
     case 'copia_agora':

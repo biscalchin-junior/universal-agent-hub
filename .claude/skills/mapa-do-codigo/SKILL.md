@@ -44,7 +44,8 @@ está do outro lado.
 | Limite de chamadas e de tarefas por agente | `src/dominio/limites.ts`, usado em `src/http/servidor.ts` | `LimitadorDeTaxa`, `antesDaFerramenta` |
 | Mensagens de erro públicas | `src/dominio/erros.ts` | `ErroUAH`, `MSG` |
 | Lista de pastas de projeto (só nomes, só para os agentes que o dono liberar) e `ligar-pasta` (F-23) | `src/dominio/pastas.ts`; ferramenta em `src/http/mcp.ts`; comando em `src/cli.ts`; opções em `src/config.ts` | `listarPastas`, `podeVerPastas`, `subpastas`, `manifestoDaPasta`, `ligarPasta`, `FERRAMENTA_PASTAS`, `pastaProjetos` |
-| Vigia: abre o Claude Code na pasta quando há tarefa aprovada ou mensagem não lida (F-25); mensagem abre em modo escriba, só conversa e registro (F-26) (roda na conta do usuário, fora do hub; atalho `vigiar-uah.cmd` na raiz) | `src/vigia.ts` | `ARGUMENTOS_ESCRIBA`, `decidirAberturas`, `rodada`, `abrirClaudeCode`, `pedidoPara`, `mensagensNaoLidas`, `tarefasAprovadas`, `JANELAS_POR_HORA` |
+| Vigia: abre o Claude Code na pasta quando há tarefa aprovada ou mensagem não lida (F-25); mensagem abre em modo escriba, só conversa e registro (F-26) (roda na conta do usuário, fora do hub; atalho `vigiar-uah.cmd` na raiz) | `src/vigia.ts` | `ARGUMENTOS_ESCRIBA`, `decidirAberturas`, `rodada`, `abridorDoClaudeCode`, `pedidoPara`, `mensagensNaoLidas`, `tarefasAprovadas`, `JANELAS_POR_HORA` |
+| Retorno do Claude Code (F-36): gancho ligado só nas janelas do vigia, rota `/retorno`, tabela `retornos` e avisos no painel | `src/gancho-retorno.ts`, `src/vigia.ts`, `src/dominio/retornos.ts`, `src/http/servidor.ts`, `src/db/schema.ts`, `src/painel/app.js` | `lerEvento`, `enviarRetorno`, `ganchosDaJanela`, `registrarRetorno`, `retornosNaoVistos`, `marcarRetornoVisto`, `rotaDoRetorno`, `cartaoDoRetorno` |
 
 | Sala de discussão (F-28, Etapa 1): estados, limites, falas imutáveis e intervenções do dono; tabelas `salas`, `sala_transicoes` e `sala_falas` em `src/db/schema.ts` | `src/dominio/salas.ts` | `criarSala`, `mudarEstado`, `gravarFala`, `registrarIntervencao`, `continuarSala`, `solucaoDaSala`, `recuperarSalas`, `LIMITES_SALA`, `TRANSICOES` |
 | O que os modelos recebem e as três linhas especiais que o hub lê nas falas: pergunta ao projeto, solução final, confirmação (F-37) | `src/dominio/conversa.ts` | `sistemaDe`, `montarEntrada`, `lerFala`, `LINHA_PERGUNTA`, `LINHA_SOLUCAO`, `LINHA_CONFIRMA`, `similaridade` |
@@ -116,6 +117,7 @@ O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pas
 | Reinício, modo produção, configuração e trava | `test/operacao.test.ts` |
 | Atualização automática do banco (F-20) | `test/atualizacao-banco.test.ts` |
 | Lista de pastas, `ligar-pasta` e vigia (F-23, F-25) | `test/pastas.test.ts` |
+| Retorno do Claude Code: gancho, rota, isolamento e avisos (F-36) | `test/retornos.test.ts` |
 | Sala, conversa livre, solução final, confirmação e aviso de gasto, com provedor falso (F-28, F-37) | `test/salas.test.ts` |
 | Sala pelo painel: rotas, ações assinadas, texto ao vivo e desligamento (F-28, Etapa 3) | `test/sala-painel.test.ts` |
 | Fila de falas, rotas `/vigia/*` e credencial do vigia da sala, com vigia falso (F-28) | `test/vigia-sala.test.ts` |

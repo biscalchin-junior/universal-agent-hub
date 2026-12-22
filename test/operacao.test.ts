@@ -166,7 +166,8 @@ test('banco corrompido não abre (DS2 regra 5)', () => {
 });
 
 test('banco de antes da chave de sessão abre sem perda: ganha a tabela nova e o painel volta a funcionar', async () => {
-  let amb = await criarAmbiente();
+  // Banco daquela época é da versão 1, e o hub de hoje o atualiza ao ligar (F-20).
+  let amb = await criarAmbiente({}, undefined, undefined, undefined, { migracoes: [] });
   try {
     montarCenario(amb);
     const dono = new Dono(amb);
@@ -180,7 +181,8 @@ test('banco de antes da chave de sessão abre sem perda: ganha a tabela nova e o
       createHash('sha256').update(cookieAntigo).digest('hex'), '2026-12-18T12:00:00Z', '2026-12-18T12:00:00Z', '2026-12-18T14:00:00Z');
     const eventos = b.um<{ n: number }>('SELECT COUNT(*) AS n FROM eventos')!.n;
 
-    amb = await amb.reiniciar();
+    await amb.fechar();
+    amb = await criarAmbiente({}, amb.pasta, amb.relogio);
     const depois = amb.hub.ctx.banco;
     assert.ok(depois.um<{ n: number }>('SELECT COUNT(*) AS n FROM eventos')!.n > eventos);
     assert.equal(depois.meta('somente_leitura'), null);
