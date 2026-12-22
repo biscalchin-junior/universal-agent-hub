@@ -435,6 +435,7 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 9. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
 10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
     no painel, sem rodar comando.
+11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.

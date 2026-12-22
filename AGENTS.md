@@ -33,8 +33,8 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   21/12/2026 (`docs/seguranca-v1.md`, item F-04), com o destino das cópias pendente (F-10).
 - **Estado atual (22/12/2026):** **v1 implementada e testada com dados fictícios** (pedido expresso do usuário em
   18/12/2026). Versão 0.3.0: lista de pastas e vigia (F-23, F-25), modo escriba (F-26), vigia ligado junto com o hub
-  (F-27) e sala de discussão pelas assinaturas (F-28, falta a primeira sala real pelo painel). Desde a F-17, a senha do painel é digitada só no login: ela autoriza uma chave temporária da sessão,
-  que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
+  (F-27) e sala de discussão pelas assinaturas (F-28, com sala real feita pelo painel em 22/12/2026). Desde a F-17, a senha do
+  painel é digitada só no login: ela autoriza uma chave temporária da sessão, que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
   ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`. Como usar: `docs/operacao.md`.
 - **Stack:** Node.js 24.15 ou mais novo, rodando TypeScript direto (só sintaxe apagável, imports com `.ts`);
   `node:sqlite` em modo WAL e defensivo, com camada única em `src/db/banco.ts`; SDK oficial do MCP linha 2

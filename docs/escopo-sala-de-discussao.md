@@ -40,7 +40,8 @@ implementação, conferidos na documentação oficial dos dois provedores em 21�
   dias); Sonnet 5.5 não. A varredura de segredos do repositório passou a reconhecer chaves `sk-...`.
 **Etapa 3 feita em 22/12/2026** (aba "Sala" no painel, ações assinadas `sala_*`; suíte em 122).
 **Etapa 4 feita em 22/12/2026** (resumo por `claude-haiku-5-5`, decisão assinada, tarefa congelada; suíte em 126).
-Ajuste: o autor da tarefa é o agente interno `sala-uah`, sem token nem acesso. Falta a Etapa 5 e o teste real.
+Ajuste: o autor da tarefa é o agente interno `sala-uah`, sem token nem acesso. O teste real foi feito
+pelas assinaturas, não por API paga: ver `docs/escopo-sala-assinaturas.md`, Etapa 5.
 
 Data: 21/12/2026 · Risco: R3 (mexe em aprovação humana, segredos, auditoria e isolamento) · Modelo recomendado para
 implementar: mais capaz.

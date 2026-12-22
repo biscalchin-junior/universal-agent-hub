@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-28`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-29`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -24,6 +24,16 @@ Modelo:
 
 ---
 
+## 2026-12-22: sala pelas assinaturas, Etapa 5: teste real com o dono (F-28)
+- **Pedido:** "segue com a etapa 5".
+- **Antes:** a sala só tinha rodado inteira com programas falsos; a tela não tinha sido conferida no navegador.
+- **Depois:** o usuário desligou o treinamento nas duas contas e fez duas salas reais. A primeira, de 2 rodadas, foi do
+  problema ao plano em cerca de 1 minuto (4 falas e o resumo). Na segunda, o vigia foi fechado no meio: a sala pausou e
+  voltou com "Retomar". A F-28 fica concluída.
+- **Onde:** só documentos; nenhum código mudou. A cópia `.local/api-paga-removida/` foi apagada com o ok do usuário.
+- **Atenção:** a cota gasta no plano Go não pôde ser medida (a página de uso não mostrou). Aprovar um plano até o Claude Code
+  terminar a tarefa ainda não foi feito de verdade. O nome "OpenAI" nas falas e no plano virou a F-29.
+
 ## 2026-12-22: sala pelas assinaturas, Etapa 4: tela, fim da API paga e manual (F-28)
 - **Pedido:** "segue com a etapa 4".
 - **Antes:** o código ainda tinha os adaptadores da API paga (ligados só nos testes) e o comando `guardar-chave`; a tela
@@ -35,8 +45,8 @@ Modelo:
 - **Onde:** `src/provedores/` e `test/provedores.test.ts` (removidos), `src/hub.ts`, `src/config.ts`, `src/cli.ts`,
   `src/dominio/` (`acoes`, `agentes`, `coordenador`, `fila-de-falas`), `src/http/painel.ts`, `src/painel/app.js`, `README.md`,
   `docs/operacao.md` (6.1).
-- **Atenção:** o código removido nunca foi commitado; há uma cópia fora do git em `.local/api-paga-removida/`, para apagar
-  depois que a sala real funcionar (Etapa 5). `modelosSala` num arquivo de configuração antigo é ignorado.
+- **Atenção:** o código removido nunca foi commitado; a cópia que ficou fora do git foi apagada no fim da
+  Etapa 5. `modelosSala` num arquivo de configuração antigo é ignorado.
 
 ## 2026-12-22: sala pelas assinaturas, Etapa 3: o vigia chama o Codex e o Claude Code (F-28)
 - **Pedido:** "segue com a etapa 3".

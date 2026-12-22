@@ -50,16 +50,19 @@ aprovação assinada e tarefa congelada continuam como estão lá.
 
 ## Andamento
 
-**Etapa 4 feita em 22/12/2026: tela, remoção da API paga e manual** (132 testes verdes; a tela ainda não foi conferida no
-navegador). A aba Sala cria o token do vigia e mostra os passos quando ele não está ligado; `guardar-token-vigia` guarda o
+**Etapa 5 feita em 22/12/2026: teste real com o dono. Critério de pronto cumprido.**
+- Treinamento desligado nas duas contas. Sala real de 2 rodadas: 4 falas e o resumo em cerca de 1 minuto, até o plano na tela.
+- Vigia fechado no meio de outra sala: ela pausou e, com o vigia religado, voltou com "Retomar".
+- **Não medido:** a cota gasta no plano Go (a página de uso não mostrou).
+- **Fora deste critério e ainda sem prova real:** "Aprovar o plano" até o Claude Code terminar a tarefa.
+- A cópia do código da API paga (`.local/api-paga-removida/`) foi apagada com o ok do dono.
+
+**Etapa 4 feita em 22/12/2026: tela, remoção da API paga e manual** (132 testes verdes). A aba Sala cria o token do vigia e mostra os passos quando ele não está ligado; `guardar-token-vigia` guarda o
 token. Sem o vigia, o hub recusa iniciar, retomar, pedir rodada ou resumo.
-- **Cópia do código removido:** `.local/api-paga-removida/` (fora do git). Apagar no fim da Etapa 5, com o ok do dono.
-- **Para a Etapa 5 (com o dono, um passo por vez):** desligar o treinamento nas duas contas; seguir `docs/operacao.md`, 6.1;
-  fazer a sala real de 2 rodadas até o plano; desligar o vigia no meio de outra e ver a pausa; medir quanto da cota do Go gastou.
 
 **Etapa 3 feita em 22/12/2026: o vigia busca a fala, chama o Codex ou o Claude Code e entrega** (`src/vigia-sala.ts`; 9 testes em
 `test/vigia-programas.test.ts`, com programas falsos). Fora dos testes, uma fala real de cada um respondeu em cerca de 5
-segundos, já com a prova da isca. **Falta a sala real inteira pelo painel (Etapa 5).**
+segundos, já com a prova da isca.
 - **Liga sozinho** junto com o vigia, se existir a variável `UAH_TOKEN_VIGIA_SALA` com o token do agente `vigia-sala`.
 - **Prova da isca:** roda antes da primeira fala de cada versão (ou se os argumentos mudarem) e custa uma chamada curta. Só a
   aprovada fica guardada, em `.local/vigia-provas.json`. Reprovou: o programa não fala, e a sala pausa.

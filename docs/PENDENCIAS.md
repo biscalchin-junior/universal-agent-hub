@@ -9,19 +9,18 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
 - **Onde parou (22/12/2026):** versão 0.3.0 enviada ao GitHub, com F-23 (pastas e vigia), F-25 (vigia para mensagens),
-  F-26 (modo escriba), F-27 (vigia liga com o hub) e F-28 (sala de discussão, pelas assinaturas, Etapas 1 a 4 de
-  `docs/escopo-sala-assinaturas.md`). `npm run verificar` verde (132 testes). O usuário já está usando e testando.
+  F-26 (modo escriba), F-27 (vigia liga com o hub) e F-28 (sala de discussão, pelas assinaturas). A F-28 foi concluída
+  depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
 - **O que falta:**
-  - F-28: conferir a aba Sala no navegador e fazer a Etapa 5 (sala real pelo painel, seguindo `docs/operacao.md`,
-    6.1). Antes, o dono desliga o uso para treinamento nas duas contas.
+  - F-28: ainda sem prova real, "Aprovar o plano" até o vigia abrir o Claude Code e a tarefa terminar (há teste
+    automático com programas falsos). Conferir na primeira sala cujo plano o usuário queira mesmo executar.
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
     depois "altere o `src/vigia.ts`" (deve ser recusado); provar também que o escriba não cria nem atualiza tarefa.
   - F-12: usuário confere o aviso amarelo (trocar o agente não apaga as caixinhas sem aviso).
   - Convidar o colega no GitHub quando o usuário souber o login dele (F-15).
   - Resolver os "Bloqueios para dados reais" abaixo.
 - **Não mexer:** argumentos de `src/vigia-sala.ts` e `ARGUMENTOS_ESCRIBA` em `src/vigia.ts` sem repetir a prova com os
-  programas reais. `.local/api-paga-removida/` é a única cópia dos adaptadores da API paga: apagar só no fim da Etapa 5,
-  com o ok do dono. Não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço do
+  programas reais. Não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço do
   Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar.
 - **Como verificar:** `npm run verificar`; depois `npm start` e `http://127.0.0.1:3070/painel/` (aba Sala).
 - **Modelo recomendado:** intermediário (testes reais guiados).
@@ -50,6 +49,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-22 | F-28 (sala de discussão no painel, pelas assinaturas), com sala real feita pelo usuário | `git log --grep "F-28"` |
 | 2026-12-21 | F-27 (vigia liga junto com o hub) | `git log --grep "F-27"` |
 | 2026-12-21 | F-23 (do ChatGPT ao Claude Code na pasta certa: lista de pastas, `ligar-pasta` e vigia; versão 0.3.0), conferida de ponta a ponta pelo usuário | `git log --grep "F-23"` |
 | 2026-12-21 | F-16 (versão 0.2.0 no painel e Novidades no `README.md`); a atualização do banco virou a F-20 | `git log --grep "F-16"` |
