@@ -8,13 +8,9 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **F-38 (sala proposta pelo ChatGPT, com aceite do dono), 22/12/2026:** programada e testada só com testes automáticos (0.10.0).
-  - **Falta:** o usuário propor uma sala pelo ChatGPT real, aceitar no painel e ler o resultado de volta no ChatGPT.
-  - **Não mexer:** o passo 3 de `MIGRACOES` depois que o banco do usuário for aberto com ele.
-  - **Verificar:** `npm run verificar`; aba Sala, "Aguardando seu aceite". **Modelo:** intermediário (teste guiado).
 - **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0 e 0.9.0) e conferida pelo usuário com uma tarefa e
   com uma sala reais, do pedido ao texto final.
-  - **Falta:** a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel), depois da F-38. Primeiro, provar com o programa
+  - **Falta:** a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel). Primeiro, provar com o programa
     real como o texto chega à janela; só depois, codar.
   - **Não mexer:** os ganchos de `ganchosDaJanela` em `src/vigia.ts` sem repetir a prova com o programa real.
   - **Verificar:** `npm run verificar`; Início do painel depois de uma tarefa. **Modelo:** mais capaz (Etapa 2).
@@ -62,6 +58,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-22 | F-38 (sala proposta pelo ChatGPT, com aceite do dono), versão 0.10.0, conferida com o ChatGPT real | `git log --grep "F-38"` |
 | 2026-12-22 | F-37 (conversa livre na sala, com uma aprovação no fim), três etapas, versões 0.6.0 a 0.7.1 | `git log --grep "F-37"` |
 | 2026-12-22 | F-08 (ganchos de senha do Codex e do Antigravity ampliados), provada com os dois programas reais | `git log --grep "F-08"` |
 | 2026-12-22 | F-20 (atualização automática do banco), versão 0.5.0 | `git log --grep "F-20"` |

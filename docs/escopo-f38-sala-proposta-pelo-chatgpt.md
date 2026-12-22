@@ -44,4 +44,7 @@ Data: 22/12/2026 · Status: aprovado (usuário escreveu "aprovo" no chat, depois
 
 - **22/12/2026: programada** (versão 0.10.0), depois do teste da 0.9.0 numa sala real. Ferramentas `uah_propor_sala` e
   `uah_ver_salas_propostas`; tabela `salas_propostas` (banco na versão 4). Detalhes que o escopo não citava: o mesmo teto por hora das
-  tarefas, e arquivar o projeto recusa as pendentes. Falta o usuário usar com o ChatGPT real.
+  tarefas, e arquivar o projeto recusa as pendentes.
+- **22/12/2026: conferida pelo usuário com o ChatGPT real**, do resumo ao resultado lido de volta. O critério de pronto foi
+  cumprido. Observado: o ChatGPT resumiu como "sugestão inicial" dele um aviso que o usuário tinha citado (sala aguardando
+  decisão), e a sala o deixou de fora. É o risco 2 (resumo incompleto): leia o resumo antes de aceitar.
