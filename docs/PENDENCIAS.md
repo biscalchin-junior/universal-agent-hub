@@ -11,7 +11,10 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
 - **Onde parou (22/12/2026):** versão 0.3.0 enviada ao GitHub, com F-23 (pastas e vigia), F-25 (vigia para mensagens),
   F-26 (modo escriba), F-27 (vigia liga com o hub) e F-28 (sala de discussão, pelas assinaturas). A F-28 foi concluída
   depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
+  Versão 0.4.0 com commit local, **ainda não enviada ao GitHub**: F-31 (sala sem limite por dia) e F-33 (sala com contexto
+  do projeto), esta conferida pelo usuário no painel.
 - **O que falta:**
+  - F-32 (uso das assinaturas no canto do painel): escopo proposto no chat, aguardando o "aprovo".
   - F-28: ainda sem prova real, "Aprovar o plano" até o vigia abrir o Claude Code e a tarefa terminar (há teste
     automático com programas falsos). Conferir na primeira sala cujo plano o usuário queira mesmo executar.
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
@@ -49,6 +52,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-22 | F-33 (sala com contexto do projeto) e F-31 (sala sem limite de salas por dia), versão 0.4.0; F-33 conferida pelo usuário no painel | `git log --grep "F-33"` |
 | 2026-12-22 | F-28 (sala de discussão no painel, pelas assinaturas), com sala real feita pelo usuário | `git log --grep "F-28"` |
 | 2026-12-21 | F-27 (vigia liga junto com o hub) | `git log --grep "F-27"` |
 | 2026-12-21 | F-23 (do ChatGPT ao Claude Code na pasta certa: lista de pastas, `ligar-pasta` e vigia; versão 0.3.0), conferida de ponta a ponta pelo usuário | `git log --grep "F-23"` |

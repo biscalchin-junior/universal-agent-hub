@@ -1,10 +1,10 @@
 // Ações do painel (P-6 revista): TODA ação que altera o estado exige assinatura nova, feita pela chave da sessão
 // que a senha autorizou no login e vinculada ao conteúdo exato da ação. O que executa é o que foi assinado
 // (os "dados" do texto assinado).
-import { ErroUAH } from './erros.ts';
+import { ErroUAH, MSG } from './erros.ts';
 import { evento, motivoSomenteLeitura, sairSomenteLeitura, type Contexto } from './contexto.ts';
 import { conferirDesafio, criarDesafioDeAcao, trocarSenha, chaveAtual } from './dono.ts';
-import { criarProjeto, arquivarProjeto, definirAcesso } from './projetos.ts';
+import { criarProjeto, arquivarProjeto, definirAcesso, obterProjeto } from './projetos.ts';
 import { criarAgente, trocarToken, revogarToken, revogarTodosDoAgente, arquivarAgente } from './agentes.ts';
 import { dadosDaDecisao, gravarDecisao } from './tarefas.ts';
 import { verificarCorrente, ponta as pontaAtual } from './auditoria.ts';
@@ -13,7 +13,7 @@ import { RE_SLUG } from './filtro.ts';
 import type { Coordenador } from './coordenador.ts';
 import type { FilaDeFalas } from './fila-de-falas.ts';
 import {
-  conferirNovaSala, conferirOrientacao, criarSala, encerrarSalasDoProjeto, obterSala, pausarSala, pedirNovaRodada,
+  conferirNovaSala, conferirOrientacao, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala, pedirNovaRodada,
   recuperarSalas, registrarIntervencao, retomarSala,
 } from './salas.ts';
 import { aprovarSala, dadosDaAprovacao, encerrarSalaETarefa, recusarSala } from './decisao.ts';
@@ -27,7 +27,7 @@ export interface Conducao {
   fila?: FilaDeFalas;
 }
 
-/** Estas pedem fala a um modelo: sem o vigia, a sala só pausaria, e a nova gastaria uma das poucas do dia. */
+/** Estas pedem fala a um modelo: sem o vigia, a sala só pausaria. */
 function exigirVigia(sala: Conducao): void {
   if (sala.fila && !sala.fila.vigiaLigado) {
     throw new ErroUAH('vigia_desligado', 'O vigia não está ligado: abra o vigiar-uah.cmd, espere alguns segundos e tente de novo.', 409);
@@ -62,6 +62,11 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
         maxRodadas: Number(e.max_rodadas),
       });
       return { projeto: n.projeto, titulo: n.titulo, problema: n.problema, max_rodadas: n.maxRodadas };
+    }
+    case 'sala_leitura': {
+      const p = obterProjeto(ctx, slug(e.projeto, 'projeto'));
+      if (!p || p.arquivado_em) throw new ErroUAH('nao_encontrado', MSG.projeto, 404);
+      return { projeto: p.id, ligar: booleano(e.ligar) };
     }
     case 'sala_pausar':
     case 'sala_encerrar':
@@ -180,6 +185,12 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       sala.coordenador.conduzir(id);
       return { sala: id };
     }
+    case 'sala_leitura':
+      return ctx.banco.transacao(() => {
+        definirLeitura(ctx, d.projeto, d.ligar === true);
+        registro({ ligar: d.ligar === true }, d.projeto);
+        return { ok: true };
+      });
     case 'sala_retomar':
     case 'sala_nova_rodada': {
       const id = naSala(() => (acao === 'sala_retomar' ? retomarSala(ctx, d.sala) : pedirNovaRodada(ctx, d.sala, d.orientacao)).id);

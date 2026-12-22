@@ -294,7 +294,8 @@ nenhum.
 
 O ChatGPT e o Claude discutem um problema seu, em rodadas, e você acompanha na aba **"Sala"** do painel. Usa as suas
 assinaturas (ChatGPT, pelo Codex, e Claude, pelo Claude Code): não precisa de chave de API e não há cobrança à parte, mas
-**gasta a cota** delas. Os dois só escrevem texto: não abrem arquivos nem executam nada.
+**gasta a cota** delas. Nenhum dos dois altera arquivos nem executa nada. Se você ligar a leitura de um projeto, o Claude
+Code lê a pasta dele para responder às perguntas do ChatGPT; sem isso, eles só conhecem o que você escreveu.
 
 **Ligar (só na primeira vez):**
 
@@ -308,9 +309,19 @@ assinaturas (ChatGPT, pelo Codex, e Claude, pelo Claude Code): não precisa de c
 6. Feche a janela do vigia e abra o `vigiar-uah.cmd` de novo, com dois cliques. Sem `--config`, ele usa a
    variável `UAH_CONFIG` ou o arquivo `C:\uah\uah.json`. A janela deve dizer **"Sala de discussão: ligada"**.
 
+**Deixar a sala conhecer o projeto (uma vez por projeto):** a pasta precisa estar ligada ao hub (comando `ligar-pasta`, na
+parte anterior). Na aba "Sala", escolha o projeto e clique em **"Ligar a leitura deste projeto"**. O mesmo lugar desliga.
+
+- O ChatGPT interpreta o seu pedido e faz até 6 perguntas por sala ao Claude Code, que lê código e documentos e responde.
+  As perguntas e as respostas aparecem na tela. Se algo depender de você, a sala pausa e pergunta.
+- **Trechos do projeto vão para a OpenAI e a Anthropic.** Arquivos de senha, chave, credencial e banco ficam bloqueados, e
+  resposta com cara de credencial é barrada. Dado pessoal escrito no meio de um arquivo comum **não tem essa trava**: não
+  ligue a leitura em projeto com dados reais de clientes.
+
 **Usar:** na aba "Sala", escolha o projeto, escreva o título e o problema e clique em **"Iniciar discussão"**. Cada fala
 aparece quando fica pronta. Você pode intervir, pausar, pedir mais uma rodada ou encerrar. No fim aparecem o resumo e o
-texto exato da tarefa: **"Aprovar o plano"** manda para o Claude Code; **"Recusar"** não faz nada. São até 3 salas por dia.
+texto exato da tarefa: **"Aprovar o plano"** manda para o Claude Code; **"Recusar"** não faz nada. Não há limite
+de salas por dia, só uma em andamento por vez; cada sala gasta a cota das suas assinaturas.
 
 - Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Retomar"**.
 - O que você escreve vai para a OpenAI e a Anthropic. **Não cole senhas, chaves nem dados pessoais ou de clientes.**
@@ -376,6 +387,17 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
 
+### 0.4.0 (22/12/2026)
+
+- **A sala de discussão pode conhecer o projeto:** com a leitura ligada (uma vez por projeto, na aba "Sala"), o ChatGPT
+  interpreta o seu pedido e pergunta ao Claude Code, que lê a pasta e responde. Arquivos de senha, chave, credencial e
+  banco ficam bloqueados. Vem desligado.
+- A sala **pausa e pergunta a você** quando a resposta depende de uma decisão sua, e termina antes quando os dois já
+  concordam no essencial.
+- **Sem limite de salas por dia** (eram 3). Continua uma em andamento por vez.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**. Para usar a leitura, veja "Sala de discussão", no fim da
+  seção 10.
+
 ### 0.3.0 (22/12/2026)
 
 - **Sala de discussão (em teste):** aba "Sala" no painel, onde o ChatGPT e o Claude discutem um problema seu, com você
@@ -436,6 +458,7 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
     no painel, sem rodar comando.
 11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+12. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
 13. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o

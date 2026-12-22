@@ -26,7 +26,8 @@ aprovação assinada e tarefa congelada continuam como estão lá.
   - Acesso zero: os programas só recebem e devolvem texto, sem arquivos, comandos nem internet. **Se a Etapa 1 não provar
     isso nos dois, o trabalho para.**
   - O vigia usa uma credencial própria, que só busca a próxima fala e entrega a resposta. Não aprova nada.
-  - 2 rodadas por padrão, 3 salas por dia. Rodada extra só por clique do dono, até o teto atual de 8.
+  - 2 rodadas por padrão. Rodada extra só por clique do dono, até o teto atual de 8. Sem limite de salas por dia (eram 3;
+    retirado em 22/12/2026 a pedido do usuário, durante a fase de testes).
   - Cota esgotada, login vencido, programa ausente ou vigia desligado pausam a sala, com o motivo na tela.
   - A fala aparece só quando fica pronta. O resumo é do modelo leve do Claude.
   - O código da API paga (adaptadores, chaves, saída do hub para a internet) é removido só depois que o novo caminho

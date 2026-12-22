@@ -27,13 +27,44 @@ export const LIMITES_SALA = {
   chamadasExtras: 4,
   caracteresPorRodada: 15_000,
   caracteresTeto: 200_000,
-  salasPorDia: 3,
   intervencoesPorSala: 20,
   bytesProblema: 16_384,
   bytesIntervencao: 8_192,
   /** Teto do texto que vai a um provedor numa chamada. */
   contextoMaxCaracteres: 100_000,
+  /** Perguntas do ChatGPT ao Claude Code sobre o projeto (F-33), fora da conta das rodadas. */
+  perguntasPorSala: 6,
+  /** Folga de texto para as respostas da pesquisa. */
+  caracteresDaPesquisa: 90_000,
+  bytesDaResposta: 24 * 1024,
 } as const;
+
+const chaveDaLeitura = (projetoId: string) => `sala_leitura:${projetoId}`;
+
+/** O dono deixou o Claude Code ler a pasta deste projeto para responder na sala (F-33)? Desligado por padrão. */
+export function leituraLigada(ctx: Contexto, projetoId: string): boolean {
+  return ctx.banco.meta(chaveDaLeitura(projetoId)) === '1';
+}
+
+/** Ato do dono, uma vez por projeto. Fica em `meta`: uma coluna nova não chegaria aos bancos que já existem. */
+export function definirLeitura(ctx: Contexto, projetoId: string, ligar: boolean): void {
+  exigirEscrita(ctx);
+  const p = obterProjeto(ctx, projetoId);
+  if (!p || p.arquivado_em) throw new ErroUAH('nao_encontrado', MSG.projeto, 404);
+  if (ligar) ctx.banco.definirMeta(chaveDaLeitura(projetoId), '1');
+  else ctx.banco.apagarMeta(chaveDaLeitura(projetoId));
+}
+
+/**
+ * A pesquisa no projeto dentro das falas. É gravada como "aviso" de um modelo: pergunta do ChatGPT (`conteudo` = o que ele
+ * entendeu, `proposta` = a pergunta) e resposta do Claude Code. Assim não conta como rodada nem como posição, e o banco
+ * que já existe aceita. Aviso do hub tem autor "sistema".
+ */
+export function pesquisaDaSala(falas: Fala[]): { itens: Fala[]; perguntas: number; pendente: Fala | null } {
+  const itens = falas.filter((f) => f.tipo === 'aviso' && f.autor !== 'sistema');
+  const ultima = itens.at(-1);
+  return { itens, perguntas: itens.filter((f) => f.autor === 'openai').length, pendente: ultima?.autor === 'openai' ? ultima : null };
+}
 
 /** Estados em que a sala ainda gasta chamadas ou espera o dono: só uma por vez. */
 const ESTADOS_ATIVOS: EstadoSala[] = ['discutindo', 'pausada'];
@@ -202,16 +233,17 @@ export function criarSala(ctx: Contexto, d: NovaSala): Sala {
   const { titulo, problema, maxRodadas: rodadas } = conferirNovaSala(ctx, d);
   return ctx.banco.transacao(() => {
     exigirNenhumaAtiva(ctx);
-    const desde = new Date(ctx.agora() - 24 * 3600_000).toISOString();
-    const hoje = Number(ctx.banco.um<{ n: number }>('SELECT COUNT(*) AS n FROM salas WHERE criado_em >= ?', desde)!.n);
-    if (hoje >= LIMITES_SALA.salasPorDia) throw new ErroUAH('limite_salas', MSG.limite, 429);
     const id = novoId('s');
     const agora = agoraIso(ctx);
+    // Cada pergunta ao projeto são duas chamadas (perguntar e responder), mais duas de folga.
+    const lendo = leituraLigada(ctx, d.projeto);
+    const chamadasDaPesquisa = lendo ? LIMITES_SALA.perguntasPorSala * 2 + 2 : 0;
+    const textoDaPesquisa = lendo ? LIMITES_SALA.caracteresDaPesquisa : 0;
     ctx.banco.executar(
       `INSERT INTO salas (id, projeto_id, titulo, problema, estado, max_rodadas, max_chamadas, max_caracteres, criado_em, atualizado_em)
        VALUES (?, ?, ?, ?, 'discutindo', ?, ?, ?, ?, ?)`,
-      id, d.projeto, titulo, problema, rodadas, rodadas * 2 + LIMITES_SALA.chamadasExtras,
-      Math.min(rodadas * LIMITES_SALA.caracteresPorRodada, LIMITES_SALA.caracteresTeto), agora, agora,
+      id, d.projeto, titulo, problema, rodadas, rodadas * 2 + LIMITES_SALA.chamadasExtras + chamadasDaPesquisa,
+      Math.min(rodadas * LIMITES_SALA.caracteresPorRodada + textoDaPesquisa, LIMITES_SALA.caracteresTeto), agora, agora,
     );
     ctx.banco.executar("INSERT INTO sala_transicoes (sala_id, de_estado, para_estado, ator_tipo, motivo, criado_em) VALUES (?, 'novo', 'discutindo', 'dono', NULL, ?)", id, agora);
     evento(ctx, { atorTipo: 'dono', projetoId: d.projeto, acao: 'sala_criada', resultado: 'ok',

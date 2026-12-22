@@ -257,8 +257,13 @@ O token vale 90 dias: para renovar, **Agentes → Trocar token** no vigia da sal
   Custa uma chamada curta. Se reprovar, a sala pausa.
 - **Modelos (opcional):** `"modelosVigia": { "codex": null, "claude": "claude-sonnet-5-5", "resumo": "claude-haiku-5-5" }` na
   configuração. `null` usa o padrão do próprio Codex.
-- **O que sai do computador:** só o texto da sala (problema, falas, orientações), nunca arquivo do projeto. Vai para a
-  OpenAI e a Anthropic pelas suas contas pessoais, com as regras de privacidade delas.
+- **Leitura do projeto (F-33, desligada por padrão):** na aba **Sala**, escolha o projeto e clique em **Ligar a leitura deste
+  projeto**. O ChatGPT passa a fazer até 6 perguntas por sala ao Claude Code, que só lê a pasta (ligada antes com
+  `ligar-pasta`). Arquivos de senha, chave, credencial e banco ficam bloqueados, conferidos com arquivos-isca a cada versão
+  do Claude Code. Decisões em `docs/escopo-f33-sala-com-contexto.md`.
+- **O que sai do computador:** o texto da sala (problema, falas, orientações) e, só com a leitura ligada, trechos do
+  projeto. Vai para a OpenAI e a Anthropic pelas suas contas pessoais, com as regras de privacidade delas. Não ligue a
+  leitura em projeto com dados reais de clientes.
 - **Quando pausa sozinha:** vigia desligado, cota esgotada, login vencido, programa não encontrado, tentativa de usar
   ferramenta, resposta vazia ou cortada, ou demora de mais de 5 minutos. O motivo aparece na tela e o detalhe, na janela do
   vigia. Nada se repete sozinho, para não gastar cota duas vezes: **Retomar** pede de novo. Arquivar o projeto encerra as

@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-29`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-33`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,29 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-22: a sala de discussão conhece o projeto (F-33), versão 0.4.0
+- **Pedido:** "preciso que o chatgpt possa perguntar o que quiser para o claudecode e o claudecode possa responder para o
+  chatgpt livremente (...) só deixar de fora o envio de dados sensiveis"; "o prompt que eu coloco no inicio tem de ser
+  trabalhado interpretado pelo chatgpt e enviao ao claudecode inteligentemente".
+- **Antes:** os modelos recebiam só o texto do problema. "Liste as pendências do projeto" gastou 10 falas pedindo contexto.
+- **Depois:** com a leitura do projeto ligada pelo dono, o ChatGPT interpreta o pedido e faz até 6 perguntas por sala ao
+  Claude Code, que lê a pasta e responde. As perguntas e respostas ficam na tela e entram no resumo. A sala pausa quando a
+  resposta depende do dono e termina após duas rodadas seguidas só de concordância, com ou sem ressalvas.
+- **Onde:** `src/dominio/coordenador.ts`, `salas.ts`, `fila-de-falas.ts`, `sintese.ts` e `acoes.ts` (ação `sala_leitura`);
+  `src/vigia-sala.ts` (`pesquisar`); aba "Sala" do painel. Testes em `test/sala-pesquisa.test.ts`.
+- **Atenção:** a pesquisa é a única chamada da sala com ferramentas (`Read`, `Glob`, `Grep`); só acontece depois de uma prova
+  com arquivos-isca, repetida a cada versão do Claude Code. As perguntas e respostas são gravadas como falas do tipo `aviso`,
+  com autor `openai` ou `claude`, porque o banco ainda não muda de formato (F-20). Dado pessoal no meio de um arquivo comum
+  depende só da instrução dada ao modelo.
+
+## 2026-12-22: sala de discussão sem limite de salas por dia (F-31)
+- **Pedido:** "estamos em faze de testes deixa sem limites".
+- **Antes:** no máximo 3 salas novas a cada 24 horas; a quarta era recusada com "Limite de uso atingido. Tente mais tarde."
+- **Depois:** sem limite de salas por dia. Continua uma sala em andamento por vez, com o teto de 8 rodadas e os limites de
+  chamadas e de tamanho de cada sala.
+- **Onde:** `criarSala` e `LIMITES_SALA` em `src/dominio/salas.ts`; teste em `test/salas.test.ts`.
+- **Atenção:** quem segura o gasto agora é a cota das assinaturas. Rever antes de usar com dados reais.
 
 ## 2026-12-22: sala pelas assinaturas, Etapa 5: teste real com o dono (F-28)
 - **Pedido:** "segue com a etapa 5".

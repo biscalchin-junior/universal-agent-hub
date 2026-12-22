@@ -275,7 +275,8 @@ async function principal(): Promise<void> {
   if (tokenSala) {
     console.log(`  Sala de discussão: ligada (variável ${VARIAVEL_TOKEN_SALA}).`);
     void vigiarSala({ base, token: tokenSala, modelos: config.modelosVigia ?? MODELOS_VIGIA_PADRAO, log,
-      arquivoProvas: join(raizDoProjeto(), '.local', 'vigia-provas.json') });
+      arquivoProvas: join(raizDoProjeto(), '.local', 'vigia-provas.json'),
+      pastaDoProjeto: (projeto) => pastasLigadas(config.pastaProjetos!).mapa.get(projeto) ?? null });
   } else {
     console.log(`  Sala de discussão: desligada (falta a variável ${VARIAVEL_TOKEN_SALA}).`);
   }

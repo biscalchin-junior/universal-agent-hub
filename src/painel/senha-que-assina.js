@@ -95,6 +95,7 @@ async function impressaoDaTarefa(t) {
 export async function dadosEsperados(acao, e, naTela) {
   switch (acao) {
     case 'sala_criar': return { projeto: e.projeto, titulo: e.titulo.trim(), problema: e.problema.trim(), max_rodadas: e.max_rodadas };
+    case 'sala_leitura': return { projeto: e.projeto, ligar: e.ligar === true };
     case 'sala_pausar':
     case 'sala_retomar':
     case 'sala_encerrar':

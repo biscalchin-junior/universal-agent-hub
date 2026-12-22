@@ -26,15 +26,18 @@ export const SISTEMA_SINTESE = [
   'Responda SOMENTE com um JSON, sem texto antes nem depois, neste formato:',
   '{"proposta":"o plano sustentado, em poucas frases","alternativas":["..."],"acordos":["..."],"divergencias":[{"texto":"...","fala":3}],"riscos":["..."],"areas":["partes do projeto provavelmente afetadas"],"proximos_passos":["..."]}',
   'Em "fala", use o número da fala onde a divergência aparece.',
+  '"proposta" responde diretamente ao pedido do dono. Se ele pediu uma lista ou uma decisão por item, traga cada item com a solução escolhida, separados por quebra de linha.',
 ].join('\n');
 
 const NOMES: Record<string, string> = { openai: 'OpenAI', claude: 'Claude', dono: 'Dono' };
 
 export function entradaDaSintese(sala: Sala, falas: Fala[]): string {
-  const uteis = falas.filter((f) => (f.tipo === 'fala' && !f.incompleta) || f.tipo === 'intervencao');
+  // Aviso de um modelo é a pesquisa no projeto (salas.ts, pesquisaDaSala); o do hub fica de fora.
+  const uteis = falas.filter((f) => (f.tipo === 'fala' && !f.incompleta) || f.tipo === 'intervencao' || (f.tipo === 'aviso' && f.autor !== 'sistema'));
   const corpo = uteis.map((f) => {
-    const texto = f.conteudo.length > 4000 ? `${f.conteudo.slice(0, 4000).toWellFormed()}… [cortado pelo hub]` : f.conteudo;
-    const posicao = f.tipo === 'fala' ? `, posição ${f.posicao ?? 'indefinida'}` : '';
+    const inteiro = f.tipo === 'aviso' && f.proposta ? `${f.conteudo}\nPergunta: ${f.proposta}` : f.conteudo;
+    const texto = inteiro.length > 4000 ? `${inteiro.slice(0, 4000).toWellFormed()}… [cortado pelo hub]` : inteiro;
+    const posicao = f.tipo === 'fala' ? `, posição ${f.posicao ?? 'indefinida'}` : f.tipo === 'aviso' ? ', pesquisa no projeto' : '';
     return `[fala ${f.ordem}: ${NOMES[f.autor] ?? f.autor}, rodada ${f.rodada}${posicao}]\n${texto}`;
   });
   return `PROBLEMA (escrito pelo dono):\n${sala.problema}\n\nDISCUSSÃO:\n${corpo.join('\n\n')}`;

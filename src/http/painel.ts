@@ -12,7 +12,7 @@ import {
   redefinirSenhaComRecuperacao,
 } from '../dominio/dono.ts';
 import { executarAcao, prepararAcao, type Conducao } from '../dominio/acoes.ts';
-import { falasDaSala, listarSalas, LIMITES_SALA, obterSala } from '../dominio/salas.ts';
+import { falasDaSala, leituraLigada, listarSalas, LIMITES_SALA, obterSala } from '../dominio/salas.ts';
 import { padraoDeSegredo } from '../dominio/filtro.ts';
 import { listarProjetos, listarAcessos } from '../dominio/projetos.ts';
 import { listarAgentes, AVISO_VENCIMENTO_MS, TIPO_VIGIA_DA_SALA } from '../dominio/agentes.ts';
@@ -157,13 +157,14 @@ export class Painel {
           vigia_cadastrado: listarAgentes(ctx).some((a) => a.tipo_cliente === TIPO_VIGIA_DA_SALA && !a.arquivado_em),
           rodadas_padrao: LIMITES_SALA.rodadasPadrao, rodadas_teto: LIMITES_SALA.rodadasTeto,
           salas: listarSalas(ctx, null),
+          leitura: listarProjetos(ctx).map((p) => p.id).filter((id) => leituraLigada(ctx, id)),
         });
       case 'sala': {
         const sala = obterSala(ctx, q.get('id') ?? '');
         const depois = Math.max(0, Number(q.get('depois')) || 0);
         let parcial = this.sala.coordenador.parcial(sala.id);
         // O filtro de credencial vale também para o texto que ainda está chegando e não foi gravado.
-        if (parcial && padraoDeSegredo(parcial.texto)) parcial = { autor: parcial.autor, texto: '[trecho escondido pelo hub: parecia conter uma credencial]' };
+        if (parcial && padraoDeSegredo(parcial.texto)) parcial = { ...parcial, texto: '[trecho escondido pelo hub: parecia conter uma credencial]' };
         return json(res, 200, {
           sala, falas: falasDaSala(ctx, sala.id, depois), parcial,
           resumindo: sala.estado === 'sintese_pronta' && this.sala.coordenador.estaRodando(sala.id),

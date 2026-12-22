@@ -6,11 +6,14 @@ import { ErroProvedor, type PedidoProvedor, type Provedor, type RespostaProvedor
 import { novoId } from '../util.ts';
 
 export type Programa = 'codex' | 'claude';
-export type Papel = 'fala' | 'resumo';
+/** `pesquisa` (F-33): o Claude Code lê a pasta do projeto, só leitura, para responder a uma pergunta. */
+export type Papel = 'fala' | 'resumo' | 'pesquisa';
 
 /** O que o vigia recebe. Não leva modelo, opção nem caminho: nada do hub entra na linha de comando dos programas. */
 export interface PedidoDeFala {
   id: string;
+  /** Só na pesquisa. A pasta quem sabe é o vigia, pelo uah-projeto.json. */
+  projeto?: string;
   programa: Programa;
   papel: Papel;
   sistema: string;
@@ -18,7 +21,7 @@ export interface PedidoDeFala {
 }
 
 /** Motivos de falha que o vigia pode informar. Qualquer outro é recusado. */
-export const FALHAS_DO_VIGIA = ['cota_esgotada', 'login_vencido', 'programa_ausente', 'acesso_indevido', 'interrompido'] as const;
+export const FALHAS_DO_VIGIA = ['cota_esgotada', 'login_vencido', 'programa_ausente', 'acesso_indevido', 'pasta_nao_ligada', 'interrompido'] as const;
 export type FalhaDoVigia = (typeof FALHAS_DO_VIGIA)[number];
 
 /** Sem notícia do vigia por este tempo, a sala pausa. Ele deve dar sinal bem antes disso, também enquanto o modelo pensa. */
@@ -73,7 +76,7 @@ export class FilaDeFalas {
       };
       p.sinal.addEventListener('abort', cancelar, { once: true });
       this.itens.set(id, {
-        pedido: { id, programa, papel, sistema: p.sistema, entrada: p.entrada },
+        pedido: { id, programa, papel, sistema: p.sistema, entrada: p.entrada, ...(papel === 'pesquisa' ? { projeto: p.projeto } : {}) },
         comQuem: null, falhar, darSinal,
         resolver: (r) => { sair(); resolver(r); },
       });

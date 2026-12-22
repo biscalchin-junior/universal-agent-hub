@@ -485,10 +485,11 @@ test('modo somente leitura: nenhuma sala nasce nem roda', async () => {
   } finally { await fim(); }
 });
 
-test('limite de salas por dia', async () => {
+test('sem limite de salas por dia, mas uma em andamento por vez', async () => {
   const { ctx, fim } = await preparar();
   try {
-    for (let k = 0; k < LIMITES_SALA.salasPorDia; k++) encerrarSala(ctx, nova(ctx).id);
-    recusa(() => nova(ctx), 'limite_salas');
+    for (let k = 0; k < 12; k++) encerrarSala(ctx, nova(ctx).id);
+    nova(ctx);
+    recusa(() => nova(ctx), 'sala_ativa');
   } finally { await fim(); }
 });

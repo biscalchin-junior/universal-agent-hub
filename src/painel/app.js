@@ -369,6 +369,9 @@ const ESTADOS_DA_SALA = {
 };
 const MOTIVOS_DA_SALA = {
   dono: 'por você', concordancia_declarada: 'os dois declararam concordar (confira nas falas)',
+  concordancia_com_ressalvas: 'os dois concordam, com ressalvas (confira nas falas); mais rodadas só repetiriam',
+  pergunta_ao_dono: 'eles precisam de uma resposta sua: leia a "PERGUNTA AO DONO" na última fala, responda em "Enviar orientação" e clique em "Retomar"',
+  pasta_nao_ligada: 'o vigia não achou a pasta deste projeto; ligue-a com npm run uah -- ligar-pasta (veja o manual) e use "Retomar"',
   tarefa_iniciada: 'o Claude Code começou', tarefa_concluida: 'o Claude Code terminou',
   sem_progresso: 'um dos modelos começou a se repetir', formato_invalido: 'as respostas vieram fora do formato',
   limite_rodadas: 'chegou ao limite de rodadas', limite_chamadas: 'chegou ao limite de chamadas',
@@ -407,6 +410,16 @@ function cartaoDoResumo(f) {
 
 function cartaoDaFala(f) {
   if (f.tipo === 'sintese') return cartaoDoResumo(f);
+  // Aviso de um modelo é a pesquisa no projeto: pergunta do ChatGPT ou resposta do Claude Code.
+  if (f.tipo === 'aviso' && f.autor !== 'sistema') {
+    const pergunta = f.autor === 'openai';
+    return el('div', { class: `cartao fala ${f.autor}` },
+      el('strong', {}, pergunta ? 'ChatGPT pergunta ao Claude Code' : 'Claude Code responde, lendo o projeto'),
+      el('span', { class: 'mudo' }, ` · nº ${f.ordem}${f.modelo ? ` · ${f.modelo}` : ''}`),
+      pergunta ? el('p', { class: 'mudo' }, 'O que ele entendeu:') : null,
+      el('div', { class: 'texto-agente' }, f.conteudo),
+      f.proposta ? el('div', { class: 'texto-agente' }, el('strong', {}, 'Pergunta: '), f.proposta) : null);
+  }
   const posicao = f.posicao ? ` · ${POSICOES_DA_SALA[f.posicao] ?? f.posicao}` : '';
   return el('div', { class: `cartao fala ${f.autor}` },
     el('strong', {}, AUTORES_DA_SALA[f.autor] ?? f.autor),
@@ -453,6 +466,25 @@ async function sala() {
   const rodadas = el('select', {}, Array.from({ length: d.rodadas_teto }, (_, i) => el('option', { value: i + 1 }, i + 1)));
   rodadas.value = String(d.rodadas_padrao);
   const abrir = (id) => { salaAberta = id; return mostrar('sala'); };
+  const leitura = el('div');
+  const lendo = new Set(d.leitura);
+  const desenharLeitura = () => {
+    const id = projeto.value;
+    const ligada = lendo.has(id);
+    const trocar = () => executar('sala_leitura', { projeto: id, ligar: !ligada }, ligada ? 'Desligar a leitura' : 'Ligar a leitura', () => {
+      if (ligada) lendo.delete(id); else lendo.add(id);
+      desenharLeitura();
+    });
+    leitura.replaceChildren(...[
+      el('p', { class: ligada ? 'ok' : 'aviso' }, ligada
+        ? `Leitura do projeto LIGADA: o ChatGPT interpreta o seu pedido e pergunta ao Claude Code, que lê a pasta de "${id}" e responde. Trechos do projeto vão para a OpenAI e a Anthropic.`
+        : `Leitura do projeto desligada: os modelos só sabem o que você escrever. Ligue uma vez para o Claude Code poder ler a pasta de "${id}" e responder ao ChatGPT.`),
+      ligada ? null : el('p', { class: 'mudo' }, 'Arquivos de senha, chaves e bancos ficam bloqueados. Dados de clientes no meio de um arquivo comum podem escapar: não ligue em projeto que tenha isso.'),
+      el('button', { type: 'button', onclick: trocar }, ligada ? 'Desligar a leitura' : 'Ligar a leitura deste projeto'),
+    ].filter(Boolean));
+  };
+  projeto.addEventListener('change', desenharLeitura);
+  if (ativos.length) desenharLeitura();
   let nova;
   if (!d.vigia_ligado) {
     nova = avisoDoVigia(d.vigia_cadastrado);
@@ -464,7 +496,7 @@ async function sala() {
     nova = el('div', {},
       el('p', { class: 'aviso' }, 'O que você escrever aqui é enviado à OpenAI e à Anthropic pelas suas assinaturas e gasta a cota delas. Não cole senhas, chaves nem dados pessoais ou de clientes.'),
       el('p', { class: 'mudo' }, 'Antes da primeira sala, desligue o uso para treinamento nas configurações de privacidade das duas contas.'),
-      el('label', {}, 'Projeto', projeto), el('label', {}, 'Título', titulo), el('label', {}, 'Problema', problema),
+      el('label', {}, 'Projeto', projeto), leitura, el('label', {}, 'Título', titulo), el('label', {}, 'Problema', problema),
       el('label', {}, 'Rodadas (cada uma é uma fala de cada modelo)', rodadas),
       el('button', { class: 'principal', onclick: () => executar('sala_criar',
         { projeto: projeto.value, titulo: titulo.value, problema: problema.value, max_rodadas: Number(rodadas.value) },
@@ -472,7 +504,7 @@ async function sala() {
   }
   return el('div', {},
     el('section', {}, el('h1', {}, 'Sala de discussão'),
-      el('p', { class: 'mudo' }, 'O ChatGPT (pelo Codex) e o Claude (pelo Claude Code) discutem em rodadas, pelas suas assinaturas. Eles só escrevem texto: não abrem arquivos nem executam nada.'),
+      el('p', { class: 'mudo' }, 'O ChatGPT (pelo Codex) e o Claude (pelo Claude Code) discutem em rodadas, pelas suas assinaturas. Com a leitura do projeto ligada, o Claude Code lê a pasta para responder ao ChatGPT. Ninguém altera arquivos nem executa nada.'),
       nova),
     el('section', {}, el('h2', {}, `Salas (${d.salas.length})`),
       d.salas.length
@@ -580,7 +612,7 @@ async function telaDaSala(id) {
       const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_rodadas}|${d.resumindo}|${d.tarefa_estado}`;
       if (marca !== desenhado) { desenharControles(d); desenhado = marca; }
       aoVivo.replaceChildren(...(d.parcial ? [el('div', { class: `cartao fala ${d.parcial.autor}` },
-        el('strong', {}, `${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
+        el('strong', {}, d.parcial.pesquisa ? 'O Claude Code está lendo o projeto para responder…' : `${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
         el('p', { class: 'mudo' }, 'Ela aparece inteira quando ficar pronta. Pode levar até 5 minutos.'))] : []));
       falhaDeLeitura.textContent = '';
       // Depois de aprovada, a execução não é consultada a cada segundo: reabra a sala para ver o andamento.

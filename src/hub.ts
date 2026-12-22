@@ -18,7 +18,7 @@ import { isoDe } from './util.ts';
 
 const HORA = 3600_000;
 
-export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { sintese?: Provedor };
+export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { sintese?: Provedor; pesquisa?: Provedor };
 
 export interface OpcoesHub {
   config: Config;
@@ -39,11 +39,11 @@ const TEMPO_FALA_ASSINATURA_MS = 300_000;
 /** A sala fala pelas assinaturas: o hub só deixa o pedido na fila e o vigia busca. O hub não fala com provedor nenhum. */
 function montarSala(ctx: Contexto, op: OpcoesHub): Conducao {
   if (op.provedoresDaSala) {
-    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { sintetizador: op.provedoresDaSala.sintese }) };
+    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { sintetizador: op.provedoresDaSala.sintese, pesquisador: op.provedoresDaSala.pesquisa }) };
   }
   const fila = new FilaDeFalas(op.silencioDoVigiaMs);
   const coordenador = new Coordenador(ctx, { openai: fila.provedor('codex'), claude: fila.provedor('claude') },
-    { sintetizador: fila.provedor('claude', 'resumo'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
+    { sintetizador: fila.provedor('claude', 'resumo'), pesquisador: fila.provedor('claude', 'pesquisa'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
   return { coordenador, fila };
 }
 
