@@ -462,6 +462,8 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
 12. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
 13. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+14. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
+    acabar ou parar no meio.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.
