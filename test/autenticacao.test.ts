@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { criarAmbiente, montarCenario, ClienteMcp, http, apagarPasta, type Ambiente, type Cenario } from './ajuda.ts';
 import { criarAgente, revogarToken, trocarToken } from '../src/dominio/agentes.ts';
+import { padraoDeSegredo } from '../src/dominio/filtro.ts';
 import { definirAcesso } from '../src/dominio/projetos.ts';
 import { NOMES_DAS_FERRAMENTAS } from '../src/http/mcp.ts';
 
@@ -114,7 +115,7 @@ test('filtro de vazamento: mensagem com token, código de recuperação ou chave
   const claude = new ClienteMcp(amb.porta, cen.tokens.claude!);
   // Amostras fictícias montadas em tempo de execução, para a varredura de segredos do repositório não acusar o próprio teste.
   const amostras = [`meu token ${cen.tokens.chatgpt}`, `código ${['UAHRC', 'ABCDE', 'FGHJK', 'MNPQR', 'STVWX'].join('-')}`,
-    `chave ${['UAHBK', '1234ABCD', 'QWER5', 'TYUI6'].join('-')}`, `${'-'.repeat(5)}BEGIN PRIVATE KEY${'-'.repeat(5)}\nabc`, 'sk-proj-abcdefghijklmnopqrstuvwxyz123456'];
+    `chave ${['UAHBK', '1234ABCD', 'QWER5', 'TYUI6'].join('-')}`, `${'-'.repeat(5)}BEGIN PRIVATE KEY${'-'.repeat(5)}\nabc`, ['sk-proj', 'abcdefghijklmnopqrstuvwxyz123456'].join('-')];
   for (const conteudo of amostras) {
     const r = await claude.chamar('uah_enviar_mensagem', { projeto: 'proj-a', para: 'chatgpt', tipo: 'aviso', conteudo });
     assert.equal(r.ok, false, conteudo);
@@ -178,6 +179,14 @@ test('critério 9: terceiro agente fictício funciona só com cadastro e credenc
   const t = await codex.chamar('uah_criar_tarefa', { projeto: 'proj-a', para: 'claude', titulo: 'x', descricao: 'y' });
   assert.equal(t.ok, false);
   assert.match(t.texto, /Sem permissão/);
+});
+
+test('o filtro de segredos reconhece os formatos de chave da OpenAI e da Anthropic', () => {
+  // Montadas por concatenação, para a varredura do repositório não acusar o próprio teste.
+  const formatos = [['sk', 'proj', 'Zq9XvT3mLp0RkW7sHd2NfB5yUc8JaE1g'], ['sk', 'ant', 'api03', 'Qm4Wn8Ls2Xv6Bt0Hy9Rc3Df7Gk1Pj5Ze'],
+    ['sk', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6'], ['sk', 'svcacct', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4']].map((p) => p.join('-'));
+  for (const f of formatos) assert.ok(padraoDeSegredo(`use esta chave ${f} agora`), `não reconheceu ${f.slice(0, 8)}...`);
+  assert.equal(padraoDeSegredo('o sk-learn e o sk-learn-extra não são chaves'), null);
 });
 
 test('banco e log técnico não guardam nenhum token em texto puro (DS5)', async () => {

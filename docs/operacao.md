@@ -17,7 +17,7 @@ Precisa do Node.js 24.15 ou mais novo. Na pasta do repositório:
 
 ```powershell
 npm ci --ignore-scripts
-npm run verificar      # typecheck + 69 testes + varredura de segredos
+npm run verificar      # typecheck + 132 testes + varredura de segredos
 ```
 
 ## 2. Configurar
@@ -44,6 +44,11 @@ variável `UAH_CONFIG`):
   Escreva só números inteiros, sem aspas nem unidade (`30`, não `"30 minutos"`): com texto ou com um nome de limite
   desconhecido, o hub não liga e diz qual é. Se você baixar só `sessaoMaximaMin` ou só `bytesCorpo`, o tempo parado
   ou o tamanho da mensagem desce junto quando o padrão não couber.
+- `pastaProjetos` e `agentesQueVeemPastas` (F-23, opcionais e desligados por padrão): a pasta-mãe dos seus projetos e
+  os agentes que podem ver os **nomes** das subpastas dela pela ferramenta `uah_listar_pastas`, por exemplo
+  `"pastaProjetos": "C:\\Users\\<usuário>\\Documents\\Projetos", "agentesQueVeemPastas": ["chatgpt-desktop"]`. O
+  comando `ligar-pasta` e o vigia (seção 6, "Vigia") usam a mesma `pastaProjetos`. Em modo produção, a conta
+  `uah-servico` precisa conseguir ler essa pasta; senão a ferramenta responde que não tem acesso.
 
 | Limite | Padrão | Nome no arquivo |
 |---|---|---|
@@ -172,6 +177,102 @@ São 11 ferramentas: `uah_quem_sou_eu`, `uah_listar_projetos`, `uah_agentes_do_p
 `uah_ler_caixa`, `uah_marcar_lida`, `uah_criar_tarefa`, `uah_listar_tarefas`, `uah_atualizar_tarefa`,
 `uah_situacao_aprovacao` e `uah_ver_historico`. Nenhuma delas aprova, administra ou mexe em credenciais: isso é só
 no painel.
+
+A 12ª, `uah_listar_pastas` (F-23), só aparece para os agentes de `agentesQueVeemPastas` (seção 2). Ela devolve só
+os **nomes** das subpastas diretas de `pastaProjetos`: sem arquivos, sem pastas ocultas (com `.`) ou de sistema
+(com `$`), sem atalhos e junções, até 200. `projeto_do_hub` só vem preenchido quando a pasta tem um
+`uah-projeto.json` válido **e** o agente tem acesso a esse projeto; pasta de projeto alheio sai como pasta comum. O
+caminho completo nunca sai do hub, e o Histórico de segurança registra a quantidade, não os nomes.
+
+### Ligar uma pasta e vigia (F-23)
+
+- **`npm run uah -- ligar-pasta --config <arquivo> --pasta <nome> --projeto <id> [--variavel UAH_TOKEN_CLAUDE]`**:
+  cria `uah-projeto.json` e `.mcp.json` na subpasta `<nome>` de `pastaProjetos`, com a porta da configuração. Nunca
+  sobrescreve: arquivo que já existe fica igual, e o comando avisa se o `uah-projeto.json` aponta para outro projeto.
+  Confere no banco se o projeto existe. Sem acesso ao banco (modo produção fora da conta do serviço), só avisa.
+- **Vigia: `vigiar-uah.cmd --config <arquivo> [--so-tarefas]`** ou **`npm run vigia -- --config <arquivo>`**, na
+  conta do usuário, num terminal que enxergue a variável `UAH_TOKEN_CLAUDE` (ou a de `--variavel`). A cada minuto:
+  1. lê o `uah-projeto.json` das subpastas de `pastaProjetos`;
+  2. com o token do Claude Code, em cada projeto, chama:
+     - `uah_listar_tarefas` (recebidas, estado `aprovada`);
+     - `uah_ler_caixa` (não lidas). Ler a caixa não marca como lida, e o vigia descarta o conteúdo. Fica de fora com
+       `--so-tarefas` (F-25);
+  3. havendo tarefa com `"executavel": true` ou mensagem não lida, abre o Claude Code numa janela nova, naquela
+     pasta, com um pedido fixo que diz o que chegou e pede para avisar quando a janela puder ser fechada.
+
+  **Dois tipos de janela (F-26):**
+  - **Tarefa aprovada:** janela completa, com os poderes normais do Claude Code.
+  - **Mensagem:** janela em **modo escriba**, só de conversa e registro. Lê qualquer arquivo; escreve só em `.md`
+    (menos `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/` e `.codex/`); sem shell e sem internet; usa as
+    ferramentas `uah`, menos criar e atualizar tarefa. O que não está permitido é negado sem perguntar. Os limites
+    vêm de argumentos fixos (`ARGUMENTOS_ESCRIBA` em `src/vigia.ts`), impostos pelo próprio Claude Code. O servidor
+    precisa se chamar `uah` no `.mcp.json`.
+  - Tarefa e mensagem juntas: abre só a janela completa; a mensagem espera uma janela escriba depois.
+
+  **Ligar junto com o hub:** `iniciar-uah.cmd --config <arquivo>` abre também a janela "UAH - Vigia", se a variável
+  `UAH_TOKEN_CLAUDE` existir na conta (`UAH_SEM_VIGIA=1` desliga). Sem `--config`, o atalho usa `UAH_CONFIG` ou
+  `C:\uah\uah.json`, para o duplo clique funcionar; se o vigia não ligar, a janela do hub diz o motivo. Uma trava de arquivo
+  (`%TEMP%\uah-vigia.lock`, em `vigiar-uah.cmd`) impede dois vigias: o segundo avisa e fecha. A janela do vigia é
+  independente do hub: parar o hub não a fecha.
+
+  Regras:
+  - uma janela por projeto enquanto ela estiver aberta;
+  - a mesma tarefa ou mensagem não abre outra janela;
+  - no máximo 3 janelas por hora, somando tarefas e mensagens;
+  - hub desligado ou token recusado: avisa uma vez e tenta de novo no minuto seguinte, sem abrir nada.
+
+  A janela aberta não confere a caixa sozinha: feche-a ao terminar, para o vigia poder abrir a próxima. Mensagem não
+  passa pela aprovação do dono, então qualquer agente com "enviar mensagem" no projeto pode fazer abrir a janela. O
+  limite por hora segura isso, e `--so-tarefas` desliga.
+
+  Pasta, título e pedido vão ao `cmd` por variável de ambiente, entre aspas: nada do nome da pasta é interpretado como
+  comando, e nenhum texto de agente entra no comando.
+- **Efeito no Histórico:** cada conferência do vigia chama `uah_listar_tarefas` e `uah_ler_caixa`, que registram
+  `tarefas_listadas` e `caixa_lida`. Com o vigia ligado, isso dá até duas linhas por projeto ligado por minuto.
+
+### 6.1. Sala de discussão (F-28)
+
+ChatGPT e Claude discutem um problema seu na aba **Sala** do painel, pelas suas **assinaturas**, sem API paga nem chave de
+API. O hub só guarda a conversa e deixa cada fala numa fila. O vigia, na sua conta do Windows, busca a fala, pergunta ao
+Codex (login do ChatGPT) ou ao Claude Code (assinatura) e entrega o texto. Decisões em `docs/escopo-sala-assinaturas.md`.
+
+**Antes da primeira sala:**
+
+1. Desligue o uso para treinamento nas configurações de privacidade das duas contas (ChatGPT e Claude).
+2. Tenha os dois programas com login feito: o Codex com a conta do ChatGPT (a extensão do VS Code já o traz) e o Claude
+   Code com a assinatura. Login por chave de API é recusado, porque seria cobrado.
+3. Tenha o vigia funcionando (seção 6, "Vigia"): ele precisa do `--config` com `pastaProjetos` e da `UAH_TOKEN_CLAUDE`.
+4. No painel, aba **Sala** → **Criar o token do vigia** → copie o token. Ele cadastra o agente `vigia-sala`, que só busca e
+   entrega falas: não lê projetos, não usa o `/mcp` e não aprova nada.
+5. Num terminal, na pasta do hub: `npm run uah -- guardar-token-vigia`. Cole o token (nada aparece) e tecle Enter. Ele vai
+   para a variável `UAH_TOKEN_VIGIA_SALA` do seu usuário do Windows, sem passar por arquivo nem linha de comando.
+6. Feche a janela do vigia e abra o `vigiar-uah.cmd` de novo, com dois cliques (sem `--config`, ele usa `UAH_CONFIG` ou
+   `C:\uah\uah.json`). Ela deve dizer `Sala de discussão: ligada`.
+
+O token vale 90 dias: para renovar, **Agentes → Trocar token** no vigia da sala e repita os passos 5 e 6.
+
+- **Sem o vigia ligado,** o painel não deixa iniciar, retomar nem pedir rodada ou resumo, e diz o que fazer. Se ele parar no
+  meio, a sala **pausa** em 45 segundos.
+- **Primeira fala de cada versão dos programas:** o vigia confere, com um arquivo de teste, que o programa não lê arquivos.
+  Custa uma chamada curta. Se reprovar, a sala pausa.
+- **Modelos (opcional):** `"modelosVigia": { "codex": null, "claude": "claude-sonnet-5-5", "resumo": "claude-haiku-5-5" }` na
+  configuração. `null` usa o padrão do próprio Codex.
+- **O que sai do computador:** só o texto da sala (problema, falas, orientações), nunca arquivo do projeto. Vai para a
+  OpenAI e a Anthropic pelas suas contas pessoais, com as regras de privacidade delas.
+- **Quando pausa sozinha:** vigia desligado, cota esgotada, login vencido, programa não encontrado, tentativa de usar
+  ferramenta, resposta vazia ou cortada, ou demora de mais de 5 minutos. O motivo aparece na tela e o detalhe, na janela do
+  vigia. Nada se repete sozinho, para não gastar cota duas vezes: **Retomar** pede de novo. Arquivar o projeto encerra as
+  salas abertas dele.
+
+**Usar a sala:** aba **Sala** → escolha o projeto, título, problema e número de rodadas → **Iniciar discussão**. Cada fala
+aparece inteira, quando fica pronta. Dá para **Intervir** (entra na próxima fala), **Pausar**, **Retomar**, pedir **Mais uma
+rodada** (até 8) e **Encerrar**. Só uma sala em andamento por vez, até 3 por dia; o padrão são 2 rodadas.
+
+**Decidir:** quando a discussão para, um modelo mais leve do Claude (`modelosVigia.resumo`) escreve o **resumo** e o painel mostra o texto exato da tarefa. Você pode **Aprovar o plano**
+(a tarefa nasce aprovada para o Claude Code do projeto, que precisa ter "executar tarefa"; o vigia abre a janela como em
+qualquer tarefa), **Pedir ajustes** (mais uma rodada e novo resumo), **Recusar** ou **Encerrar**. Antes de o Claude Code
+começar, "Cancelar a tarefa e encerrar" invalida o plano aprovado, mesmo que ele já tenha aceitado ou bloqueado a tarefa. Se o resumo falhar, use **Gerar resumo**. Nada é
+criado nem executado sem o seu clique.
 
 ## 7. Cópias e restauração (DS7, P-1)
 

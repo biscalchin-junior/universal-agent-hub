@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RE_SLUG as RE_AGENTE } from './dominio/filtro.ts';
 
 export type Modo = 'desenvolvimento' | 'producao';
 
@@ -28,7 +29,22 @@ export interface Config {
   /** Conta Windows exclusiva do hub (DS1). Só vale no modo produção. */
   contaServico: string;
   limites: Limites;
+  /** Pasta-mãe dos projetos do usuário (F-23). null = ninguém lista pastas. */
+  pastaProjetos?: string | null;
+  /** Agentes que podem ver os nomes das subpastas de pastaProjetos (F-23). Vazio por padrão. */
+  agentesQueVeemPastas?: string[];
+  /** Modelos que o vigia pede aos programas das assinaturas (F-28). codex null = o padrão do próprio Codex. */
+  modelosVigia?: ModelosDoVigia;
 }
+
+export interface ModelosDoVigia {
+  codex: string | null;
+  claude: string;
+  resumo: string;
+}
+
+export const MODELOS_VIGIA_PADRAO: ModelosDoVigia = { codex: null, claude: 'claude-sonnet-5-5', resumo: 'claude-haiku-5-5' };
+const RE_MODELO = /^[a-z0-9][a-z0-9._-]{2,63}$/;
 
 /** Valores do P-8 aprovados em 21/12/2026, com os limites rígidos do "P-8 revisto". */
 export const LIMITES_PADRAO: Limites = {
@@ -67,8 +83,20 @@ export function carregarConfig(caminho?: string): Config {
     pastaEntregaCopias: bruto.pastaEntregaCopias ? resolve(bruto.pastaEntregaCopias) : null,
     contaServico: bruto.contaServico ?? 'uah-servico',
     limites: completarLimites(bruto.limites ?? {}),
+    pastaProjetos: typeof bruto.pastaProjetos === 'string' && bruto.pastaProjetos.trim() ? resolve(bruto.pastaProjetos) : null,
+    agentesQueVeemPastas: bruto.agentesQueVeemPastas ?? [],
+    modelosVigia: { ...MODELOS_VIGIA_PADRAO, ...(bruto.modelosVigia ?? {}) },
   };
+  for (const [quem, modelo] of Object.entries(config.modelosVigia!)) {
+    if (!Object.hasOwn(MODELOS_VIGIA_PADRAO, quem)) throw new Error(`"modelosVigia.${quem}" não existe: use codex, claude e resumo.`);
+    if (quem === 'codex' && modelo === null) continue;
+    if (typeof modelo !== 'string' || !RE_MODELO.test(modelo)) throw new Error(`"modelosVigia.${quem}" precisa ser o nome de um modelo (letras minúsculas, números, ponto, hífen).`);
+  }
   validarLimites(config.limites);
+  const agentes = config.agentesQueVeemPastas;
+  if (!Array.isArray(agentes) || agentes.some((a) => typeof a !== 'string' || !RE_AGENTE.test(a))) {
+    throw new Error('"agentesQueVeemPastas" precisa ser uma lista de identificadores de agente, por exemplo ["chatgpt-desktop"].');
+  }
   if (!Number.isInteger(config.porta) || config.porta < 1024 || config.porta > 65535) {
     throw new Error('Porta inválida na configuração.');
   }

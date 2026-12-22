@@ -357,18 +357,18 @@ function criarSessao(ctx: Contexto, assinado: DesafioAssinado): { cookie: string
  * Exige a sessão viva E o id público dela, que só a aba que entrou conhece. Outra aba do mesmo navegador manda o
  * mesmo cookie com o id antigo (ou nenhum): é recusada antes de renovar o tempo parado da sessão nova.
  */
-export function exigirSessao(ctx: Contexto, cookie: string | undefined, idPublico: string | undefined): string {
+export function exigirSessao(ctx: Contexto, cookie: string | undefined, idPublico: string | undefined, renovar = true): string {
   const k = cookie ? chaveDaSessao(ctx, sha256Hex(cookie)) : undefined;
   if (k && idPublico && k.id !== idPublico) {
     throw new ErroUAH('outra_aba', 'O painel foi aberto em outra aba. Para continuar aqui, entre de novo.', 401);
   }
-  const s = k && k.id === idPublico ? conferirSessao(ctx, cookie) : null;
+  const s = k && k.id === idPublico ? conferirSessao(ctx, cookie, renovar) : null;
   if (!s) throw new ErroUAH('sem_sessao', 'Sessão vencida. Entre de novo.', 401);
   return s;
 }
 
 /** Confere o cookie (sozinho, ele não altera nada). Devolve o hash da sessão ou null. */
-function conferirSessao(ctx: Contexto, cookie: string | undefined): string | null {
+function conferirSessao(ctx: Contexto, cookie: string | undefined, renovar = true): string | null {
   if (!cookie || !/^[A-Za-z0-9_-]{43}$/.test(cookie)) return null;
   const h = sha256Hex(cookie);
   const s = ctx.banco.um<{ ultimo_uso: string; expira_max: string; chave_versao: number; encerrada_em: string | null }>(
@@ -380,7 +380,8 @@ function conferirSessao(ctx: Contexto, cookie: string | undefined): string | nul
   if (agora - Date.parse(s.ultimo_uso) > ctx.config.limites.sessaoOciosaMin * 60_000) return null;
   const chave = chaveAtual(ctx);
   if (!chave || chave.versao !== Number(s.chave_versao)) return null;
-  ctx.banco.executar('UPDATE sessoes SET ultimo_uso = ? WHERE id_hash = ?', isoDe(agora), h);
+  // A consulta que a tela repete sozinha (sala ao vivo) não conta como uso: senão a sessão nunca venceria parada.
+  if (renovar) ctx.banco.executar('UPDATE sessoes SET ultimo_uso = ? WHERE id_hash = ?', isoDe(agora), h);
   return h;
 }
 

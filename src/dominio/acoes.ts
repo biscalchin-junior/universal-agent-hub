@@ -10,8 +10,29 @@ import { dadosDaDecisao, gravarDecisao } from './tarefas.ts';
 import { verificarCorrente, ponta as pontaAtual } from './auditoria.ts';
 import { fazerCopia, ensaioDeRestauracao, gerarChaveDeCifra } from '../copias/copias.ts';
 import { RE_SLUG } from './filtro.ts';
+import type { Coordenador } from './coordenador.ts';
+import type { FilaDeFalas } from './fila-de-falas.ts';
+import {
+  conferirNovaSala, conferirOrientacao, criarSala, encerrarSalasDoProjeto, obterSala, pausarSala, pedirNovaRodada,
+  recuperarSalas, registrarIntervencao, retomarSala,
+} from './salas.ts';
+import { aprovarSala, dadosDaAprovacao, encerrarSalaETarefa, recusarSala } from './decisao.ts';
 
 type Entrada = Record<string, unknown>;
+
+/** O que as ações da sala precisam do hub: o condutor e a fila por onde o vigia busca e entrega as falas. */
+export interface Conducao {
+  coordenador: Coordenador;
+  /** Ausente só nos testes com provedores falsos. */
+  fila?: FilaDeFalas;
+}
+
+/** Estas pedem fala a um modelo: sem o vigia, a sala só pausaria, e a nova gastaria uma das poucas do dia. */
+function exigirVigia(sala: Conducao): void {
+  if (sala.fila && !sala.fila.vigiaLigado) {
+    throw new ErroUAH('vigia_desligado', 'O vigia não está ligado: abra o vigiar-uah.cmd, espere alguns segundos e tente de novo.', 409);
+  }
+}
 
 const PERMITIDAS_EM_SOMENTE_LEITURA = new Set(['confirmar_restauracao', 'reancorar_corrente', 'verificar_corrente', 'marcar_alerta_visto']);
 
@@ -32,8 +53,39 @@ function booleano(v: unknown): boolean {
 }
 
 /** Calcula, no servidor, os dados exatos que o dono vai assinar. */
-function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada): unknown {
+function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): unknown {
   switch (acao) {
+    case 'sala_criar': {
+      exigirVigia(sala);
+      const n = conferirNovaSala(ctx, {
+        projeto: slug(e.projeto, 'projeto'), titulo: texto(e.titulo, 'titulo'), problema: texto(e.problema, 'problema', 20_000),
+        maxRodadas: Number(e.max_rodadas),
+      });
+      return { projeto: n.projeto, titulo: n.titulo, problema: n.problema, max_rodadas: n.maxRodadas };
+    }
+    case 'sala_pausar':
+    case 'sala_encerrar':
+    case 'sala_recusar':
+      return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id };
+    case 'sala_resumir': {
+      exigirVigia(sala);
+      if (!sala.coordenador.temSintese) throw new ErroUAH('sem_resumo', 'O resumo não está disponível neste hub.', 409);
+      const s = obterSala(ctx, texto(e.sala, 'sala', 48));
+      if (s.estado !== 'sintese_pronta') throw new ErroUAH('estado', 'Esta sala não está esperando um resumo.', 409);
+      return { sala: s.id };
+    }
+    case 'sala_aprovar':
+      return dadosDaAprovacao(ctx, texto(e.sala, 'sala', 48), slug(e.para, 'para'));
+    case 'sala_retomar':
+      exigirVigia(sala);
+      return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id };
+    case 'sala_intervir':
+      return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id, texto: conferirOrientacao(texto(e.texto, 'texto', 10_000)) };
+    case 'sala_nova_rodada': {
+      exigirVigia(sala);
+      const orientacao = texto(e.orientacao, 'orientacao', 10_000);
+      return { sala: obterSala(ctx, texto(e.sala, 'sala', 48)).id, orientacao: orientacao.trim() ? conferirOrientacao(orientacao) : '' };
+    }
     case 'decidir_tarefa': {
       const decisao = e.decisao === 'aprovar' ? 'aprovar' : e.decisao === 'recusar' ? 'recusar' : null;
       if (!decisao) throw new ErroUAH('entrada', 'Decisão inválida.');
@@ -88,16 +140,16 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada): unknown {
   }
 }
 
-export function prepararAcao(ctx: Contexto, sessaoHash: string, acao: string, entrada: Entrada): { desafio: string; texto: string } {
+export function prepararAcao(ctx: Contexto, sessaoHash: string, acao: string, entrada: Entrada, sala: Conducao): { desafio: string; texto: string } {
   if (motivoSomenteLeitura(ctx) && !PERMITIDAS_EM_SOMENTE_LEITURA.has(acao)) {
     throw new ErroUAH('somente_leitura', 'Hub em modo somente leitura: só verificação, reancoragem e confirmação de restauração.', 423);
   }
-  const dados = dadosDaAcao(ctx, acao, entrada);
+  const dados = dadosDaAcao(ctx, acao, entrada, sala);
   const d = criarDesafioDeAcao(ctx, sessaoHash, acao, dados);
   return { desafio: d.id, texto: d.texto };
 }
 
-export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId: string, assinatura: string): Promise<Record<string, unknown>> {
+export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId: string, assinatura: string, sala: Conducao): Promise<Record<string, unknown>> {
   const a = conferirDesafio(ctx, 'acao', desafioId, assinatura, sessaoHash);
   const acao = a.acao!;
   if (motivoSomenteLeitura(ctx) && !PERMITIDAS_EM_SOMENTE_LEITURA.has(acao)) {
@@ -108,7 +160,54 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
     evento(ctx, { atorTipo: 'dono', projetoId: projetoId ?? null, acao: `painel_${acao}`, resultado: 'ok', seguranca: true,
       detalhe: { desafio: desafioId, assinatura: a.assinatura, origem: 'chave_da_sessao', sessao: a.sessao, chave_versao: a.chaveVersao, ...extra } });
 
+  /** Ato do dono sobre uma sala: grava a ação e o registro juntos e só depois mexe nas chamadas em andamento. */
+  const naSala = (fn: () => string): string =>
+    ctx.banco.transacao(() => {
+      const s = obterSala(ctx, fn());
+      registro({ sala: s.id }, s.projeto_id);
+      return s.id;
+    });
+
+  /** Sala que parou no meio por causa do modo somente leitura volta pausada, para o dono poder retomar. */
+  const voltarAEscrever = () => {
+    sairSomenteLeitura(ctx);
+    recuperarSalas(ctx, 'somente_leitura', (id) => sala.coordenador.estaRodando(id));
+  };
+
   switch (acao) {
+    case 'sala_criar': {
+      const id = naSala(() => criarSala(ctx, { projeto: d.projeto, titulo: d.titulo, problema: d.problema, maxRodadas: d.max_rodadas }).id);
+      sala.coordenador.conduzir(id);
+      return { sala: id };
+    }
+    case 'sala_retomar':
+    case 'sala_nova_rodada': {
+      const id = naSala(() => (acao === 'sala_retomar' ? retomarSala(ctx, d.sala) : pedirNovaRodada(ctx, d.sala, d.orientacao)).id);
+      // Um resumo ainda sendo gerado ficou velho: cancela antes de continuar.
+      if (acao === 'sala_nova_rodada') sala.coordenador.cancelar(id);
+      sala.coordenador.conduzir(id);
+      return { sala: id };
+    }
+    case 'sala_pausar':
+    case 'sala_encerrar': {
+      const id = naSala(() => (acao === 'sala_pausar' ? pausarSala(ctx, d.sala) : encerrarSalaETarefa(ctx, d.sala)).id);
+      sala.coordenador.cancelar(id);
+      return { sala: id };
+    }
+    case 'sala_recusar':
+      return { sala: naSala(() => recusarSala(ctx, d.sala).id) };
+    case 'sala_resumir':
+      registro({ sala: d.sala }, obterSala(ctx, d.sala).projeto_id);
+      sala.coordenador.conduzir(d.sala);
+      return { sala: d.sala };
+    case 'sala_aprovar':
+      return ctx.banco.transacao(() => {
+        const r = aprovarSala(ctx, d as ReturnType<typeof dadosDaAprovacao>, { desafioId, texto: a.texto, assinatura: a.assinatura, chaveVersao: a.chaveVersao, ponta: a.ponta! });
+        registro({ sala: r.sala, tarefa: r.tarefa }, d.projeto);
+        return r;
+      });
+    case 'sala_intervir':
+      return { sala: naSala(() => registrarIntervencao(ctx, d.sala, d.texto).sala_id) };
     case 'decidir_tarefa':
       return ctx.banco.transacao(() => {
         const r = gravarDecisao(ctx, d as ReturnType<typeof dadosDaDecisao>, { desafioId, texto: a.texto, assinatura: a.assinatura, chaveVersao: a.chaveVersao, ponta: a.ponta! });
@@ -117,8 +216,16 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       });
     case 'criar_projeto':
       return ctx.banco.transacao(() => { const p = criarProjeto(ctx, d as { id: string; nome: string }); registro({ projeto: p.id }, p.id); return { projeto: p }; });
-    case 'arquivar_projeto':
-      return ctx.banco.transacao(() => { arquivarProjeto(ctx, d.id); registro({ projeto: d.id }, d.id); return { ok: true }; });
+    case 'arquivar_projeto': {
+      const salas = ctx.banco.transacao(() => {
+        arquivarProjeto(ctx, d.id);
+        const ids = encerrarSalasDoProjeto(ctx, d.id);
+        registro({ projeto: d.id }, d.id);
+        return ids;
+      });
+      for (const id of salas) sala.coordenador.cancelar(id);
+      return { ok: true };
+    }
     case 'criar_agente':
       return ctx.banco.transacao(() => {
         const r = criarAgente(ctx, { id: d.id, nome: d.nome, tipoCliente: d.tipo_cliente });
@@ -180,7 +287,7 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
         ctx.banco.executar('INSERT INTO reancoragens (seq_quebra, hash_encontrado, criado_em, texto_assinado, assinatura, chave_versao) VALUES (?, ?, ?, ?, ?, ?)',
           d.seq_quebra, d.hash_encontrado, new Date(ctx.agora()).toISOString(), a.texto, a.assinatura, a.chaveVersao);
         const v = verificarCorrente(ctx.banco);
-        if (v.ok && ctx.banco.meta('somente_leitura')?.startsWith('corrente')) sairSomenteLeitura(ctx);
+        if (v.ok && ctx.banco.meta('somente_leitura')?.startsWith('corrente')) voltarAEscrever();
         registro({ seq_quebra: d.seq_quebra, corrente_ok_depois: v.ok });
         return { corrente_ok: v.ok, quebra_seguinte: v.quebraEm ?? null };
       });
@@ -193,7 +300,7 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
           ctx.banco.executar('UPDATE sessoes SET encerrada_em = ? WHERE encerrada_em IS NULL AND id_hash <> ?', new Date(ctx.agora()).toISOString(), sessaoHash);
         }
         ctx.banco.apagarMeta('restauracao_pendente');
-        sairSomenteLeitura(ctx);
+        voltarAEscrever();
         registro({ restaurado_da_copia: pendente.numero, ponta_copia: pendente.ponta, ponta_quarentena: pendente.ponta_quarentena, tokens_revogados: revogados });
         return { ok: true, tokens_revogados: revogados, aviso: 'Restauração confirmada. Faça uma cópia nova agora (Cópias → Copiar agora).' };
       });

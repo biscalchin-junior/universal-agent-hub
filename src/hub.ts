@@ -3,9 +3,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { Banco } from './db/banco.ts';
 import { conferirContaDoServico, type Config } from './config.ts';
+import { Coordenador, type Provedor, type VozDeModelo } from './dominio/coordenador.ts';
+import { FilaDeFalas } from './dominio/fila-de-falas.ts';
 import { criarContexto, criarAlerta, entrarSomenteLeitura, evento, type Contexto } from './dominio/contexto.ts';
 import { verificarCorrente, ponta } from './dominio/auditoria.ts';
 import { AVISO_VENCIMENTO_MS } from './dominio/agentes.ts';
+import { recuperarSalas } from './dominio/salas.ts';
+import type { Conducao } from './dominio/acoes.ts';
 import { ServidorHttp } from './http/servidor.ts';
 import { LogTecnico } from './http/borda.ts';
 import { caminhos, conferirCopiaAnterior, ensaioDeRestauracao, fazerCopia, garantirChaveDeAssinatura } from './copias/copias.ts';
@@ -14,6 +18,8 @@ import { isoDe } from './util.ts';
 
 const HORA = 3600_000;
 
+export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { sintese?: Provedor };
+
 export interface OpcoesHub {
   config: Config;
   agora?: () => number;
@@ -21,6 +27,24 @@ export interface OpcoesHub {
   semAgendador?: boolean;
   /** Testes: sem trava de processo. */
   semTrava?: boolean;
+  /** Testes: provedores falsos no lugar da fila do vigia. */
+  provedoresDaSala?: ProvedoresDaSala;
+  /** Testes: encurta a espera por notícia do vigia. */
+  silencioDoVigiaMs?: number;
+}
+
+/** Tempo total de uma fala pelas assinaturas: os programas são lentos e a espera na fila conta junto. */
+const TEMPO_FALA_ASSINATURA_MS = 300_000;
+
+/** A sala fala pelas assinaturas: o hub só deixa o pedido na fila e o vigia busca. O hub não fala com provedor nenhum. */
+function montarSala(ctx: Contexto, op: OpcoesHub): Conducao {
+  if (op.provedoresDaSala) {
+    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { sintetizador: op.provedoresDaSala.sintese }) };
+  }
+  const fila = new FilaDeFalas(op.silencioDoVigiaMs);
+  const coordenador = new Coordenador(ctx, { openai: fila.provedor('codex'), claude: fila.provedor('claude') },
+    { sintetizador: fila.provedor('claude', 'resumo'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
+  return { coordenador, fila };
 }
 
 /** Os limites só mudam no arquivo de configuração: ao ligar, o histórico registra o que mudou desde a última vez (P-8). */
@@ -45,12 +69,16 @@ export class Hub {
   private readonly trava: string;
   private readonly semTrava: boolean;
   private parado = false;
+  /** Condutor da sala de discussão (F-28). */
+  readonly coordenador: Coordenador;
 
-  private constructor(ctx: Contexto, servidor: ServidorHttp, trava: string, semTrava: boolean) {
+  private constructor(ctx: Contexto, servidor: ServidorHttp, trava: string, semTrava: boolean,
+    sala: Conducao) {
     this.ctx = ctx;
     this.servidor = servidor;
     this.trava = trava;
     this.semTrava = semTrava;
+    this.coordenador = sala.coordenador;
   }
 
   static async iniciar(op: OpcoesHub): Promise<{ hub: Hub; porta: number }> {
@@ -69,10 +97,13 @@ export class Hub {
     garantirChaveDeAssinatura(ctx);
     evento(ctx, { atorTipo: 'hub', acao: 'hub_iniciado', resultado: 'ok', detalhe: { versao: VERSAO_HUB, modo: op.config.modo, eventos: v.total, corrente_ok: v.ok } });
     registrarLimites(ctx);
-    const servidor = new ServidorHttp(ctx, log);
+    // F-28: sala que estava discutindo quando o hub caiu volta como pausada (quem retoma é o dono).
+    recuperarSalas(ctx);
+    const sala = montarSala(ctx, op);
+    const servidor = new ServidorHttp(ctx, log, sala);
     const porta = await servidor.escutar();
     if (!op.semTrava) writeFileSync(trava, String(process.pid));
-    const hub = new Hub(ctx, servidor, trava, !!op.semTrava);
+    const hub = new Hub(ctx, servidor, trava, !!op.semTrava, sala);
     if (!op.semAgendador) {
       hub.intervalo = setInterval(() => void hub.tique(), 60_000);
       hub.intervalo.unref();
@@ -124,6 +155,8 @@ export class Hub {
     this.parado = true;
     if (this.intervalo) clearInterval(this.intervalo);
     await this.servidor.fechar();
+    // Salas em andamento: o dono não decidiu parar, então ficam pausadas (hub_reiniciado) quando o hub voltar.
+    await this.coordenador.parar();
     const ctx = this.ctx;
     try {
       ctx.somador.descarregar(ctx.agora(), true);

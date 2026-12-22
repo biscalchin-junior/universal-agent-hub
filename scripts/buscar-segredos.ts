@@ -8,6 +8,8 @@ const PADROES: [string, RegExp][] = [
   ['código de acesso ou recuperação', /UAH(?:AC|RC)-[0-9A-Z]{5}-[0-9A-Z]{5}-[0-9A-Z]{5}-[0-9A-Z]{5}/],
   ['chave de papel das cópias', /UAHBK-[0-9A-Z]{4,}-[0-9A-Z]{4,}-[0-9A-Z]{4,}/],
   ['chave privada', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  // F-28: chaves de API da OpenAI e da Anthropic (sk-..., sk-proj-..., sk-ant-...). Os testes montam as falsas por concatenação.
+  ['chave de API de provedor', /\bsk-(?:proj-|ant-|admin-|svcacct-)?[A-Za-z0-9_-]{32,}/],
 ];
 
 const arquivos = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })

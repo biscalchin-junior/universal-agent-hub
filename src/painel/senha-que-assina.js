@@ -94,6 +94,20 @@ async function impressaoDaTarefa(t) {
  */
 export async function dadosEsperados(acao, e, naTela) {
   switch (acao) {
+    case 'sala_criar': return { projeto: e.projeto, titulo: e.titulo.trim(), problema: e.problema.trim(), max_rodadas: e.max_rodadas };
+    case 'sala_pausar':
+    case 'sala_retomar':
+    case 'sala_encerrar':
+    case 'sala_recusar':
+    case 'sala_resumir': return { sala: e.sala };
+    // naTela = o texto da tarefa que o dono leu, com o destinatário escolhido.
+    case 'sala_aprovar':
+      return {
+        sala: e.sala, projeto: naTela.projeto_id, de: naTela.de_agente, para: e.para, titulo: naTela.titulo,
+        hash_conteudo: await impressaoDaTarefa({ ...naTela, para_agente: e.para }),
+      };
+    case 'sala_intervir': return { sala: e.sala, texto: e.texto.trim() };
+    case 'sala_nova_rodada': return { sala: e.sala, orientacao: e.orientacao.trim() };
     case 'decidir_tarefa':
       return {
         tarefa: naTela.id, projeto: naTela.projeto_id, de: naTela.de_agente, para: naTela.para_agente, titulo: naTela.titulo,
@@ -127,7 +141,7 @@ export async function dadosEsperados(acao, e, naTela) {
 
 const FORMATO_DA_ACAO = [
   /^UAH-ASSINATURA-1$/, /^tipo: acao$/, /^desafio: \S+$/, /^emitido: \S+$/, /^validade: \S+$/, /^sessao: \S+$/,
-  /^ponta: \d+:[0-9a-f]{64}$/, /^acao: \S+$/, /^dados: .+$/,
+  /^ponta: \d+:[0-9a-f]{64}$/, /^acao: \S+$/, /^dados: [^\n]+$/, // não `.`: ele para em U+2028/U+2029, que podem vir num texto colado
 ];
 
 /** O texto é da ação clicada, desta aba (id da sessão) e com exatamente os dados esperados? */

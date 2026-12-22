@@ -10,12 +10,16 @@ import { obterAgente } from '../dominio/agentes.ts';
 import { agentesDoProjeto, exigirAcesso, projetosDoAgente } from '../dominio/projetos.ts';
 import { enviarMensagem, lerCaixa, marcarLida } from '../dominio/mensagens.ts';
 import { atualizarTarefa, criarTarefa, listarTarefas, situacaoDaAprovacao } from '../dominio/tarefas.ts';
+import { listarPastas, podeVerPastas } from '../dominio/pastas.ts';
 import { VERSAO_HUB } from '../versao.ts';
 
 export const NOMES_DAS_FERRAMENTAS = [
   'uah_quem_sou_eu', 'uah_listar_projetos', 'uah_agentes_do_projeto', 'uah_enviar_mensagem', 'uah_ler_caixa',
   'uah_marcar_lida', 'uah_criar_tarefa', 'uah_listar_tarefas', 'uah_atualizar_tarefa', 'uah_situacao_aprovacao', 'uah_ver_historico',
 ] as const;
+
+/** Só aparece para os agentes que o dono pôs em "agentesQueVeemPastas" (F-23); devolve nomes de pastas, nunca caminho. */
+export const FERRAMENTA_PASTAS = 'uah_listar_pastas';
 
 const projeto = z.string().regex(RE_SLUG).describe('Identificador do projeto (obrigatório em toda chamada). No Claude Code, vem do manifesto uah-projeto.json na raiz do repositório.');
 const agente = z.string().regex(RE_SLUG);
@@ -167,6 +171,15 @@ export function criarAdaptadorMcp(op: OpcoesMcp) {
       );
       return { projeto: a.projeto, eventos: eventos.map((e) => ({ ...e, detalhe: JSON.parse(String(e.detalhe)) })) };
     }, false));
+
+    if (podeVerPastas(ctx, agenteId)) {
+      servidor.registerTool(FERRAMENTA_PASTAS, {
+        description: 'Lista só os NOMES das pastas de projeto do usuário (um nível, sem abrir arquivos). ' +
+          '"projeto_do_hub" mostra quando a pasta já está ligada a um projeto seu no hub.',
+        inputSchema: z.strictObject({}),
+        annotations: { readOnlyHint: true },
+      }, () => executar(FERRAMENTA_PASTAS, undefined, () => listarPastas(ctx, agenteId), false));
+    }
 
     return servidor;
   };

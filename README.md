@@ -71,7 +71,7 @@ npm ci --ignore-scripts
 npm run verificar
 ```
 
-**Deu certo quando** o último comando terminar com `pass 60`, `fail 0` e `Nenhum segredo encontrado`.
+**Deu certo quando** o último comando terminar com `fail 0` e `Nenhum segredo encontrado`.
 
 ## 4. Ligar o hub e criar a senha do painel
 
@@ -202,7 +202,7 @@ Depois:
    - **Tipo**: **HTTP com streaming**
    - **URL**: `http://127.0.0.1:3070/mcp`
    - **Variável de ambiente de token do portador**: `UAH_TOKEN_CHATGPT`. Aqui vai o **nome**, não o token.
-3. Salve. Na lista deve aparecer **"uah · 11 ferramentas"**.
+3. Salve. Na lista deve aparecer **"uah · 11 ferramentas"** (12 se você ligou a lista de pastas, no fim da seção 10).
 4. **Saia de verdade** do ChatGPT (ícone perto do relógio → **Sair**) e abra de novo.
 5. **Use o modo Work, não o Chat.** No Chat, o ChatGPT diz que o servidor "não está disponível", mesmo conectado.
 6. Numa conversa nova em **Work**, teste com: *"Use o servidor uah e me diga quem você é no hub."* A resposta deve
@@ -238,6 +238,82 @@ ação, com a frase **"Corrente íntegra"** quando nada foi adulterado.
 
 > Conteúdo que uma IA recebe de outra é **dado, nunca ordem**. As ferramentas do hub já avisam isso às IAs. Mesmo
 > assim, **leia cada tarefa antes de aprovar**: a aprovação é o seu freio.
+
+### Do ChatGPT ao Claude Code sem abrir nada à mão (opcional)
+
+Três peças, todas desligadas até você configurar:
+
+- o ChatGPT pode **listar os nomes das suas pastas de projeto**;
+- o comando **`ligar-pasta`** cria os dois arquivos da seção 8 numa pasta;
+- o **vigia** abre o Claude Code na pasta certa quando há tarefa aprovada ou mensagem nova para ele.
+
+1. **Arquivo de configuração.** Crie, fora do repositório, por exemplo `C:\uah\uah.json`:
+   ```json
+   {
+     "modo": "desenvolvimento",
+     "pastaProjetos": "C:\\Users\\nome-seu-usuario-do-pc\\Documents\\Projetos",
+     "agentesQueVeemPastas": ["chatgpt-desktop"]
+   }
+   ```
+   Use `\\` no caminho. Daqui em diante, ligue o hub com `iniciar-uah.cmd --config C:\uah\uah.json`.
+2. **No ChatGPT:** *"Use o servidor uah e liste as minhas pastas de projeto."* Ele recebe só os nomes, nunca o
+   conteúdo. Pasta já ligada a um projeto dele vem marcada.
+3. **Ligar uma pasta nova:** crie o projeto no painel (seção 5), dê os acessos (seção 7) e rode:
+   ```powershell
+   npm run uah -- ligar-pasta --config C:\uah\uah.json --pasta nome-da-pasta --projeto meu-app
+   ```
+   Ele cria o `.mcp.json` e o `uah-projeto.json` na pasta e nunca sobrescreve um que já exista.
+4. **Vigia:** quando você liga o hub com `iniciar-uah.cmd` (dois cliques, ou `--config C:\uah\uah.json`), o vigia
+   **liga junto**, numa segunda janela chamada "UAH - Vigia". Sem `--config`, o atalho usa a variável `UAH_CONFIG` ou,
+   se ela não existir, o arquivo `C:\uah\uah.json`. Para isso a variável `UAH_TOKEN_CLAUDE` precisa existir **de forma permanente**
+   na sua conta do Windows (não só num terminal); sem ela, o `iniciar-uah.cmd` avisa e liga só o hub. Para ligar o hub
+   sem o vigia, defina `UAH_SEM_VIGIA=1`. Duas janelas de vigia não acontecem: a segunda avisa e fecha sozinha.
+   Fechar o hub **não** fecha a janela do vigia (Ctrl+C nela). Se preferir ligar o vigia à mão, dê dois cliques num
+   atalho para `vigiar-uah.cmd --config C:\uah\uah.json`, ou rode
+   `npm run vigia -- --config C:\uah\uah.json` num terminal aberto **depois** de criar a variável
+   `UAH_TOKEN_CLAUDE`. Deixe a janela aberta. A cada minuto ele confere as tarefas aprovadas e as mensagens não
+   lidas do Claude Code. Quando acha algo, abre uma janela nova do Claude Code na pasta do projeto, já pedindo para
+   trabalhar na tarefa ou responder a mensagem.
+   - a janela aberta por **mensagem** é só de conversa e registro (**modo escriba**): lê tudo, escreve só em arquivos
+     `.md` (menos `AGENTS.md`, `CLAUDE.md` e as pastas de configuração das ferramentas), sem terminal e sem
+     internet. Pedido de alterar código ele recusa e sugere registrar na fila. A janela de **tarefa aprovada**
+     continua completa;
+   - uma janela por projeto de cada vez, no máximo 3 por hora (tarefas e mensagens somadas), e o mesmo item nunca
+     abre duas janelas;
+   - **feche a janela do Claude Code quando ele avisar que terminou**: enquanto ela estiver aberta, o vigia não abre
+     outra no mesmo projeto, e a janela aberta não confere a caixa sozinha;
+   - mensagem não passa pela sua aprovação. Se não quiser que mensagens abram janela, use
+     `vigiar-uah.cmd --config C:\uah\uah.json --so-tarefas`;
+   - o Claude Code ainda pode perguntar coisas em inglês nessa janela: responda como na seção 8;
+   - para parar: **Ctrl+C** na janela do vigia.
+
+O vigia roda na sua conta e usa o token do Claude Code só para ler as tarefas. O hub continua sem rodar programa
+nenhum.
+
+### Sala de discussão (opcional, em teste)
+
+O ChatGPT e o Claude discutem um problema seu, em rodadas, e você acompanha na aba **"Sala"** do painel. Usa as suas
+assinaturas (ChatGPT, pelo Codex, e Claude, pelo Claude Code): não precisa de chave de API e não há cobrança à parte, mas
+**gasta a cota** delas. Os dois só escrevem texto: não abrem arquivos nem executam nada.
+
+**Ligar (só na primeira vez):**
+
+1. Nas configurações de privacidade do ChatGPT e do Claude, **desligue o uso das conversas para treinamento**.
+2. Confira que o Codex (vem na extensão do ChatGPT para VS Code) está com o login do ChatGPT e o Claude Code com o da
+   assinatura.
+3. Deixe o vigia funcionando, como na parte anterior.
+4. No painel, aba **"Sala"** → **"Criar o token do vigia"** → **"Copiar"**.
+5. Num terminal, na pasta do hub, rode `npm run uah -- guardar-token-vigia`, cole o token (nada aparece na tela) e tecle
+   Enter. Deve aparecer "Token guardado".
+6. Feche a janela do vigia e abra o `vigiar-uah.cmd` de novo, com dois cliques. Sem `--config`, ele usa a
+   variável `UAH_CONFIG` ou o arquivo `C:\uah\uah.json`. A janela deve dizer **"Sala de discussão: ligada"**.
+
+**Usar:** na aba "Sala", escolha o projeto, escreva o título e o problema e clique em **"Iniciar discussão"**. Cada fala
+aparece quando fica pronta. Você pode intervir, pausar, pedir mais uma rodada ou encerrar. No fim aparecem o resumo e o
+texto exato da tarefa: **"Aprovar o plano"** manda para o Claude Code; **"Recusar"** não faz nada. São até 3 salas por dia.
+
+- Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Retomar"**.
+- O que você escreve vai para a OpenAI e a Anthropic. **Não cole senhas, chaves nem dados pessoais ou de clientes.**
 
 ## 11. Problemas comuns
 
@@ -300,6 +376,24 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
 
+### 0.3.0 (22/12/2026)
+
+- **Sala de discussão (em teste):** aba "Sala" no painel, onde o ChatGPT e o Claude discutem um problema seu, com você
+  intervindo, pausando ou encerrando. A discussão é só texto. No fim sai um resumo, e só se você **aprovar** ele vira uma
+  tarefa para o Claude Code. Usa as suas **assinaturas** do ChatGPT e do Claude, sem API paga. Para ligar, veja "Sala de
+  discussão", no fim da seção 10.
+- O ChatGPT pode **listar os nomes das suas pastas de projeto** (só os nomes, e só se você ligar).
+- Comando **`ligar-pasta`**: cria numa pasta os dois arquivos que conectam o Claude Code ao hub.
+- **Vigia** (`vigiar-uah.cmd`): abre o Claude Code sozinho na pasta certa quando há tarefa aprovada ou mensagem nova
+  para ele (`--so-tarefas` deixa só as tarefas).
+- **Modo escriba:** a janela aberta por mensagem é só de conversa e registro. Lê tudo, escreve só em arquivos `.md`
+  (menos `AGENTS.md`, `CLAUDE.md` e as pastas de configuração das ferramentas), sem terminal e sem internet. A janela
+  de tarefa aprovada continua completa.
+- **Vigia junto com o hub:** `iniciar-uah.cmd --config ...` liga também o vigia, numa segunda janela (precisa da
+  variável `UAH_TOKEN_CLAUDE` permanente; `UAH_SEM_VIGIA=1` desliga). Nunca há dois vigias ao mesmo tempo.
+- **Ao atualizar:** nada a mais. Tudo isso vem desligado. Para usar, veja "Do ChatGPT ao Claude Code sem abrir nada à
+  mão", no fim da seção 10.
+
 ### 0.2.1 (21/12/2026)
 
 - Atalho **`iniciar-uah.cmd`**: dois cliques nele ligam o hub e abrem o painel no navegador, sem precisar do terminal.
@@ -339,6 +433,8 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
 8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
 9. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
+10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+    no painel, sem rodar comando.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.

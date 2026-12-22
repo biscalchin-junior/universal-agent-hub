@@ -31,8 +31,9 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   senha exclusiva do painel que assina no navegador (D5 revista em 17/12/2026 na F-04; era passkey com Windows
   Hello), núcleo próprio sobre o SDK oficial do MCP linha 2. **Modelo de segurança da v1 aprovado** em
   21/12/2026 (`docs/seguranca-v1.md`, item F-04), com o destino das cópias pendente (F-10).
-- **Estado atual (21/12/2026):** **v1 implementada e testada com dados fictícios** (pedido expresso do usuário em
-  18/12/2026). Desde a F-17, a senha do painel é digitada só no login: ela autoriza uma chave temporária da sessão,
+- **Estado atual (22/12/2026):** **v1 implementada e testada com dados fictícios** (pedido expresso do usuário em
+  18/12/2026). Versão 0.3.0: lista de pastas e vigia (F-23, F-25), modo escriba (F-26), vigia ligado junto com o hub
+  (F-27) e sala de discussão pelas assinaturas (F-28, falta a primeira sala real pelo painel). Desde a F-17, a senha do painel é digitada só no login: ela autoriza uma chave temporária da sessão,
   que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
   ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`. Como usar: `docs/operacao.md`.
 - **Stack:** Node.js 24.15 ou mais novo, rodando TypeScript direto (só sintaxe apagável, imports com `.ts`);
@@ -45,9 +46,14 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   sugerida 3070–3079, **ainda não registrada** em `~/.claude/portas.md`). O painel fica em
   `http://127.0.0.1:3070/painel/` e recusa `localhost` (P-9). Os dados de desenvolvimento ficam em
   `.local/dados-dev`. Em produção: `%LOCALAPPDATA%\UAH`, só na conta `uah-servico` (DS1). As cópias cifradas vão
-  para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário.
-- **Código:** `src/` (hub, `cli.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/` (69 testes) e
-  `scripts/buscar-segredos.ts`.
+  para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário. O hub não
+  chama modelo nenhum: a sala de discussão (F-28) deixa cada fala numa fila (`src/dominio/fila-de-falas.ts`) e o vigia,
+  com credencial própria (tipo `vigia-sala`, só em `/vigia/*`), leva-a ao Codex e ao Claude Code, sem ferramentas e só pelas
+  assinaturas (`src/vigia-sala.ts`). A API paga saiu do código em 22/12/2026: não há chave de provedor em lugar nenhum.
+- **Código:** `src/` (hub, `cli.ts`, `vigia.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/`
+  (132 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
+  usuário, abre o Claude Code na pasta do projeto quando há tarefa aprovada ou mensagem não lida e leva as falas da
+  sala ao Codex e ao Claude Code; o hub continua sem executar nada.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`
   (`origin`, desde 20/12/2026). O `README.md` é o manual de uso para quem baixa o projeto. Fluxo de branches e
   deploy: ainda não existe.
@@ -72,6 +78,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
 ```text
 README.md         manual de uso (quem baixa o projeto do GitHub para testar)
 iniciar-uah.cmd   atalho de dois cliques: liga o hub e abre o painel
+vigiar-uah.cmd    atalho do vigia: abre o Claude Code quando há tarefa aprovada (F-23)
 AGENTS.md         esta memória (todos os agentes)
 CLAUDE.md         fluxo combinado com o usuário + detalhes do Claude Code
 docs/             fila, pendências, histórico, o que já existe, lições

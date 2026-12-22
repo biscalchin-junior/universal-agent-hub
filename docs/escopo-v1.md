@@ -82,6 +82,16 @@ login só do dono** (agentes não têm essa credencial).
 - Busca semântica, resumo automático, integrações (Slack, e-mail), aplicativo móvel, cobrança.
 - Apagar de verdade (v1 só arquiva; histórico não se apaga).
 
+> **Exceções aprovadas depois (F-23, 21/12/2026, `docs/escopo-f23-pastas-e-vigia.md`):**
+> - "acesso do hub ao repositório": o hub pode listar só os **nomes** das subpastas de uma pasta-mãe configurada pelo
+>   dono, para os agentes que ele escolher, e lê apenas o `uah-projeto.json` de cada uma. Conteúdo de arquivos
+>   continua fora.
+> - "acordar agente": um **vigia** à parte, na conta do usuário, abre o Claude Code quando há tarefa aprovada ou,
+>   desde a F-25 (`docs/escopo-f25-vigia-mensagens.md`), mensagem não lida. O hub continua sem executar código e sem
+>   notificação ativa; o vigia só consulta tarefas e caixa, como qualquer agente. Desde a F-26
+>   (`docs/escopo-f26-modo-escriba.md`), a janela aberta por mensagem é "escriba": só conversa e registro em `.md`,
+>   sem shell, sem internet e sem criar tarefa, com os limites impostos pelo próprio Claude Code.
+
 ## Requisitos de segurança (detalhe em F-04)
 1. Credencial individual por agente, guardada só como hash, com validade e revogação imediata.
 2. Autorização por projeto decidida no servidor em toda chamada; resposta igual para "não existe" e "sem acesso".

@@ -9,7 +9,28 @@ export const VALIDADE_TOKEN_MS = 90 * 24 * 3600_000;
 export const SOBREPOSICAO_MAX_MS = 24 * 3600_000;
 export const AVISO_VENCIMENTO_MS = 7 * 24 * 3600_000;
 
-const RE_TOKEN = /^uah_([A-Za-z0-9]{10})_([A-Za-z0-9_-]{43})$/;
+/** Autor das tarefas nascidas da sala (F-28). Sem token e sem acesso a projeto nenhum: não consegue chamar o hub. */
+export const AGENTE_DA_SALA = 'sala-uah';
+
+/** O agente interno do hub nunca ganha token nem acesso: quem os tivesse falaria como se fosse a sala. */
+export function recusarAgenteInterno(a: { id: string; tipo_cliente: string }): void {
+  if (a.id === AGENTE_DA_SALA || a.tipo_cliente === 'sistema') {
+    throw new ErroUAH('agente_interno', 'Identificador ou tipo reservado ao próprio hub: não recebe token nem acesso.', 409);
+  }
+}
+
+/**
+ * Tipo reservado da credencial do vigia da sala (F-28). Ela só busca a próxima fala e entrega a resposta, em /vigia/*:
+ * não entra no /mcp, não ganha acesso a projeto e não aprova nada. Uma ativa por vez.
+ */
+export const TIPO_VIGIA_DA_SALA = 'vigia-sala';
+
+const RE_TOKEN =/^uah_([A-Za-z0-9]{10})_([A-Za-z0-9_-]{43})$/;
+
+/** Confere só o formato (para acusar cópia errada antes de guardar); quem diz se o token vale é o hub. */
+export function formatoDeTokenValido(valor: string): boolean {
+  return RE_TOKEN.test(valor);
+}
 
 export interface Agente {
   id: string;
@@ -29,8 +50,12 @@ export function criarAgente(ctx: Contexto, dados: { id: string; nome: string; ti
   if (!RE_SLUG.test(dados.id)) throw new ErroUAH('id_invalido', 'Identificador do agente inválido (minúsculas, números e hífen).');
   if (!dados.nome.trim() || dados.nome.length > 80) throw new ErroUAH('nome_invalido', 'Nome do agente inválido.');
   if (!RE_SLUG.test(dados.tipoCliente)) throw new ErroUAH('tipo_invalido', 'Tipo de cliente inválido.');
+  recusarAgenteInterno({ id: dados.id, tipo_cliente: dados.tipoCliente });
   return ctx.banco.transacao(() => {
     if (ctx.banco.um('SELECT 1 FROM agentes WHERE id = ?', dados.id)) throw new ErroUAH('duplicado', 'Já existe agente com esse identificador.');
+    if (dados.tipoCliente === TIPO_VIGIA_DA_SALA && ctx.banco.um('SELECT 1 FROM agentes WHERE tipo_cliente = ? AND arquivado_em IS NULL', TIPO_VIGIA_DA_SALA)) {
+      throw new ErroUAH('duplicado', 'Já existe um vigia da sala. Troque o token dele ou arquive-o antes de criar outro.', 409);
+    }
     ctx.banco.executar('INSERT INTO agentes (id, nome, tipo_cliente, criado_em) VALUES (?, ?, ?, ?)', dados.id, dados.nome.trim(), dados.tipoCliente, agoraIso(ctx));
     const t = inserirToken(ctx, dados.id, null);
     evento(ctx, { atorTipo: 'dono', acao: 'agente_criado', resultado: 'ok', seguranca: true, detalhe: { agente: dados.id, tipo_cliente: dados.tipoCliente, token_id: t.id } });
@@ -60,6 +85,7 @@ export function trocarToken(ctx: Contexto, agenteId: string): { token: string; t
   return ctx.banco.transacao(() => {
     const ag = obterAgente(ctx, agenteId);
     if (!ag || ag.arquivado_em) throw new ErroUAH('nao_encontrado', 'Agente não encontrado.');
+    recusarAgenteInterno(ag);
     const agora = ctx.agora();
     const ativos = ctx.banco.todos<{ id: string; expira_em: string }>(
       'SELECT id, expira_em FROM tokens WHERE agente_id = ? AND revogado_em IS NULL AND expira_em > ? ORDER BY criado_em DESC',
@@ -120,8 +146,11 @@ export class FalhaDeAutenticacao extends Error {
   }
 }
 
-/** Identidade só pelo token (DS4 regras 1 e 2). Lança FalhaDeAutenticacao com o motivo interno. */
-export function autenticar(ctx: Contexto, cabecalho: string | undefined): Autenticado {
+/**
+ * Identidade só pelo token (DS4 regras 1 e 2). Lança FalhaDeAutenticacao com o motivo interno.
+ * `uso` separa as duas portas: o token do vigia da sala não abre o /mcp, e o de um agente não abre o /vigia.
+ */
+export function autenticar(ctx: Contexto, cabecalho: string | undefined, uso: 'mcp' | 'vigia' = 'mcp'): Autenticado {
   if (!cabecalho) throw new FalhaDeAutenticacao('sem_token');
   const m = /^Bearer ([^\s]+)$/.exec(cabecalho);
   if (!m) throw new FalhaDeAutenticacao('esquema_invalido');
@@ -137,6 +166,7 @@ export function autenticar(ctx: Contexto, cabecalho: string | undefined): Autent
   if (linha.expira_em <= isoDe(agora)) throw new FalhaDeAutenticacao('token_vencido', id);
   const agente = obterAgente(ctx, linha.agente_id);
   if (!agente || agente.arquivado_em) throw new FalhaDeAutenticacao('agente_arquivado', id);
+  if ((agente.tipo_cliente === TIPO_VIGIA_DA_SALA) !== (uso === 'vigia')) throw new FalhaDeAutenticacao('credencial_de_outro_uso', id);
   if (!linha.primeiro_uso_em) {
     ctx.banco.transacao(() => {
       ctx.banco.executar('UPDATE tokens SET primeiro_uso_em = ? WHERE id = ? AND primeiro_uso_em IS NULL', isoDe(agora), id);

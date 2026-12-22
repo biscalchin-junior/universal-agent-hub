@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Hub } from '../src/hub.ts';
+import { Hub, type OpcoesHub, type ProvedoresDaSala } from '../src/hub.ts';
 import { LIMITES_PADRAO, type Config, type Limites } from '../src/config.ts';
 import { criarAgente } from '../src/dominio/agentes.ts';
 import { criarProjeto, definirAcesso, type Capacidades } from '../src/dominio/projetos.ts';
@@ -27,7 +27,8 @@ export interface Ambiente {
   reiniciar: () => Promise<Ambiente>;
 }
 
-export async function criarAmbiente(limites: Partial<Limites> = {}, pastaExistente?: string, relogioExistente?: { t: number }): Promise<Ambiente> {
+export async function criarAmbiente(limites: Partial<Limites> = {}, pastaExistente?: string, relogioExistente?: { t: number },
+  provedoresDaSala?: ProvedoresDaSala, extras: Pick<OpcoesHub, 'silencioDoVigiaMs'> = {}): Promise<Ambiente> {
   const pasta = pastaExistente ?? mkdtempSync(join(tmpdir(), 'uah-teste-'));
   const entrega = join(pasta, 'entrega');
   const config: Config = {
@@ -35,7 +36,7 @@ export async function criarAmbiente(limites: Partial<Limites> = {}, pastaExisten
     limites: { ...LIMITES_PADRAO, iteracoesPbkdf2: ITERACOES_TESTE, ...limites },
   };
   const relogio = relogioExistente ?? { t: Date.parse('2026-12-18T12:00:00Z') };
-  const { hub, porta } = await Hub.iniciar({ config, agora: () => relogio.t, semAgendador: true, semTrava: true });
+  const { hub, porta } = await Hub.iniciar({ config, agora: () => relogio.t, semAgendador: true, semTrava: true, provedoresDaSala, ...extras });
   const amb: Ambiente = {
     hub, porta, pasta, entrega, config, relogio,
     fechar: async (copiaFinal = false) => {
@@ -43,7 +44,7 @@ export async function criarAmbiente(limites: Partial<Limites> = {}, pastaExisten
     },
     reiniciar: async () => {
       await hub.parar(false);
-      return criarAmbiente(limites, pasta, relogio);
+      return criarAmbiente(limites, pasta, relogio, provedoresDaSala, extras);
     },
   };
   return amb;

@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-22`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-28`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,194 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-22: sala pelas assinaturas, Etapa 4: tela, fim da API paga e manual (F-28)
+- **Pedido:** "segue com a etapa 4".
+- **Antes:** o código ainda tinha os adaptadores da API paga (ligados só nos testes) e o comando `guardar-chave`; a tela
+  deixava iniciar uma sala com o vigia desligado, que pausava em 45 segundos e gastava uma das 3 do dia.
+- **Depois:** os adaptadores, as chaves, `modelosSala` e `guardar-chave` saíram. O comando `guardar-token-vigia` guarda o token
+  do vigia, colado escondido. A aba Sala cria esse token, mostra os passos quando o vigia não está ligado e diz "preparando
+  a fala" enquanto espera. Sem o vigia, o hub recusa iniciar, retomar, pedir rodada ou resumo. A tela diz "ChatGPT", não "OpenAI".
+  O `vigiar-uah.cmd` com dois cliques passa a achar `UAH_CONFIG` ou `C:\uah\uah.json`, como o `iniciar-uah.cmd`.
+- **Onde:** `src/provedores/` e `test/provedores.test.ts` (removidos), `src/hub.ts`, `src/config.ts`, `src/cli.ts`,
+  `src/dominio/` (`acoes`, `agentes`, `coordenador`, `fila-de-falas`), `src/http/painel.ts`, `src/painel/app.js`, `README.md`,
+  `docs/operacao.md` (6.1).
+- **Atenção:** o código removido nunca foi commitado; há uma cópia fora do git em `.local/api-paga-removida/`, para apagar
+  depois que a sala real funcionar (Etapa 5). `modelosSala` num arquivo de configuração antigo é ignorado.
+
+## 2026-12-22: sala pelas assinaturas, Etapa 3: o vigia chama o Codex e o Claude Code (F-28)
+- **Pedido:** "segue com a etapa 3".
+- **Antes:** o hub deixava as falas na fila e ninguém buscava; toda sala pausava com "o vigia não respondeu".
+- **Depois:** com a variável `UAH_TOKEN_VIGIA_SALA`, o vigia busca uma fala por vez, chama o programa certo sem ferramentas,
+  numa pasta vazia e com o texto pela entrada padrão, e entrega. Antes da primeira fala de cada versão, prova com um
+  arquivo-isca que o programa não lê arquivos. Resposta com sinal de ferramenta é descartada. O dono pausou: o programa é encerrado.
+- **Onde:** `src/vigia-sala.ts` (novo), `src/vigia.ts`, `src/config.ts` (`modelosVigia`), `src/cli.ts`, `test/vigia-programas.test.ts`.
+- **Atenção:** só aceita login das assinaturas; chave de API nos programas é recusada. Sem a variável, o vigia segue como antes.
+
+## 2026-12-22: sala pelas assinaturas, Etapa 2: fila de falas e credencial do vigia (F-28)
+- **Pedido:** "segue com a etapa 2" (`docs/escopo-sala-assinaturas.md`).
+- **Antes:** o hub chamava a API paga da OpenAI e da Anthropic, e a sala só ligava com as duas chaves.
+- **Depois:** o hub deixa cada fala numa fila na memória. O vigia busca, avisa que continua e entrega (ou informa a falha)
+  em `/vigia/*`, com credencial própria criada na aba Agentes (tipo `vigia-sala`, uma ativa por vez). Ela não abre o `/mcp`,
+  não recebe acesso a projeto e não aprova nada; token de agente também não abre o `/vigia`. Vigia calado por 45 segundos,
+  cota esgotada, login vencido, programa ausente ou ferramenta indevida pausam a sala com o motivo na tela, sem repetir.
+  Padrão de 2 rodadas (era 4) e 3 salas por dia (eram 10).
+- **Onde:** `src/dominio/fila-de-falas.ts` e `src/http/vigia.ts` (novos), `src/dominio/` (`agentes`, `projetos`,
+  `coordenador`, `salas`, `acoes`), `src/http/servidor.ts`, `src/hub.ts`, `src/cli.ts`, `src/painel/app.js`,
+  `test/vigia-sala.test.ts`.
+- **Atenção:** o vigia real ainda não busca falas: toda sala iniciada agora pausa com "o vigia não respondeu". A API paga
+  continua no código até a Etapa 4, mas só os testes a ligam (`salaPelaApiPaga`): chave no ambiente não gera cobrança.
+
+## 2026-12-22: sala de discussão: 16 correções da revisão antes do teste real (F-28)
+- **Pedido:** "revisão do código da sala antes do teste real".
+- **Antes:** cancelar o plano não cancelava a tarefa que o Claude Code tinha bloqueado; as falas do Claude podiam vir
+  vazias ou cortadas; tempo esgotado, resposta vazia e erro no meio da fala repetiam um pedido talvez já cobrado; "mais
+  uma rodada" liberava várias, ou nenhuma, e permitia duas salas ativas; o agente interno podia ganhar token.
+- **Depois:** o cancelamento alcança a tarefa bloqueada; o Claude recebe folga de 4000 tokens e esforço baixo; nada que
+  possa ter sido cobrado se repete sozinho; fala cortada pausa a sala; "mais uma rodada" é uma só, contada a partir do que
+  já foi gasto; `sala-uah` e o tipo `sistema` são reservados; arquivar o projeto encerra as salas dele; sala parada pelo
+  modo somente leitura volta pausada; resumo com credencial vira aviso; emoji cortado e U+2028 não impedem mais a
+  assinatura; o campo de orientação só é limpo quando foi ele que seguiu.
+- **Onde:** `src/dominio/` (`tarefas`, `agentes`, `projetos`, `salas`, `coordenador`, `sintese`, `acoes`),
+  `src/provedores/`, `src/painel/`, `test/salas`, `sala-decisao` e `provedores`.
+- **Atenção:** `max_rodadas` pode diminuir em "mais uma rodada" (sala de 6 que parou na 2ª passa a 3).
+
+## 2026-12-22: sala de discussão, Etapa 4: resumo, decisão e tarefa (F-28)
+- **Pedido:** "segue com a etapa 4".
+- **Antes:** a discussão parava sem resumo e sem como virar trabalho.
+- **Depois:** um modelo barato e fixo resume (`claude-haiku-5-5`); o dono aprova (nasce a tarefa já aprovada e
+  assinada), pede ajustes, recusa ou encerra. A sala acompanha a tarefa (executando, concluída). Corrigido: "mais uma
+  rodada" depois de uma concordância ou repetição parava na hora, sem nenhuma fala nova.
+- **Onde:** `src/dominio/sintese.ts`, `decisao.ts` (novos), `tarefas.ts`, `salas.ts`, `coordenador.ts`, `acoes.ts`,
+  `src/http/painel.ts`, `src/painel/`, `src/hub.ts`, `src/config.ts`, `test/sala-decisao.test.ts`.
+- **Atenção:** há um agente interno `sala-uah` (criado na primeira aprovação, sem token e sem acesso) que assina como
+  autor dessas tarefas. `conferirAprovacao` passou a aceitar a assinatura `sala_aprovar`, presa ao vínculo sala → tarefa.
+
+## 2026-12-22: sala de discussão, Etapa 3: a aba "Sala" no painel (F-28)
+- **Pedido:** "segue com a etapa 3".
+- **Antes:** a sala existia só no código; ninguém conseguia usá-la.
+- **Depois:** aba "Sala": iniciar, ver as falas se formando (consulta a cada segundo), intervir, pausar, retomar, pedir
+  mais uma rodada e encerrar. Toda ação é assinada (`sala_*`). A consulta ao vivo não renova a sessão parada. Ao
+  desligar, o hub espera as falas em andamento terminarem de gravar e não faz chamada nova (antes, ligado ao painel,
+  o coordenador chamaria o provedor de novo e gravaria com o banco fechado).
+- **Onde:** `src/dominio/acoes.ts`, `salas.ts`, `coordenador.ts`, `dono.ts`, `src/http/painel.ts`, `servidor.ts`,
+  `src/hub.ts`, `src/painel/`, `test/sala-painel.test.ts`.
+- **Atenção:** a sala ainda não gera síntese nem tarefa (Etapa 4). A API real continua sem teste.
+
+## 2026-12-22: sala de discussão, Etapa 2: adaptadores, chaves e ligação no hub (F-28)
+- **Pedido:** "segue com a etapa 2 resolva as pendencias" e "quero tudo mais automático possível".
+- **Antes:** o coordenador só falava com provedor falso; o hub não lia chave nem chamava modelo de IA.
+- **Depois:** adaptadores reais da OpenAI e do Claude (texto puro, por `fetch`, endereço fixo); `Hub.coordenador`
+  existe quando as duas chaves estão no ambiente (senão `null` e `Hub.chavesFaltando` lista os nomes); comando
+  `npm run uah -- guardar-chave --provedor openai|anthropic` (chave digitada escondida, gravada na variável do usuário
+  do Windows); o `iniciar` avisa se a sala está ligada. Dois tipos de erro novos (`sem_saldo`, `interrompido`).
+  Varredura de segredos reconhece chaves `sk-...`; modelos configuráveis em `modelosSala`.
+- **Onde:** `src/provedores/` (`sse.ts`, `comum.ts`, `anthropic.ts`, `openai.ts`, `chaves.ts`), `src/dominio/coordenador.ts`,
+  `src/hub.ts`, `src/config.ts`, `src/cli.ts`, `scripts/buscar-segredos.ts`, `test/provedores.test.ts` (20 testes).
+- **Atenção:** nunca foi chamada a API real (só servidor falso local). Conexão cortada **não** é repetida sozinha.
+  O `test/ajuda.ts` passa `env: {}` ao hub para o teste não depender das chaves da máquina.
+
+## 2026-12-22: sala de discussão, Etapa 1: o domínio (F-28)
+- **Pedido:** "quero ... acompanhe o ChatGPT e o Claude discutindo uma ideia ou problema" (escopo em
+  `docs/escopo-sala-de-discussao.md`) e "aprovo, fura a fila e segue com a etapa 1".
+- **Antes:** o hub não tinha discussão, rodada nem chamada a modelo de IA.
+- **Depois (só o núcleo, sem rede e sem tela):**
+  - Três tabelas novas: `salas`, `sala_transicoes` e `sala_falas`, com gatilhos como os das tarefas: estado só muda
+    junto com a transição registrada, estados finais não voltam, falas e transições são imutáveis, contadores só
+    sobem.
+  - Regras em `src/dominio/salas.ts`: criar sala (uma ativa por vez, 10 por dia), intervenção do dono (até 20),
+    pausar, retomar, encerrar, "mais uma rodada" (teto de 8), recuperação ao ligar o hub.
+  - `src/dominio/coordenador.ts`: conduz as rodadas com provedor injetado. OpenAI fala primeiro, depois a Claude.
+    Contexto montado pelo hub (rodadas antigas comprimidas), limite de rodadas, chamadas e texto, 2 repetições só
+    para erro que vale repetir, cancelamento da chamada em andamento, fala parcial gravada como incompleta.
+  - O hub **nunca escreve "consenso"**: só encerra por concordância declarada dos dois, a partir da 2ª rodada.
+    Também encerra por limite, por "sem progresso" (falas quase iguais) e pausa por formato inválido repetido.
+  - Texto que pareça credencial nunca é gravado (vira aviso, e o histórico registra sem o valor).
+- **Onde:** `src/db/schema.ts`, `src/dominio/salas.ts`, `src/dominio/coordenador.ts`, `src/hub.ts`,
+  `test/salas.test.ts` (20 testes novos; a suíte passou de 77 para 97).
+- **Atenção:**
+  - Nada disso está ligado a rota, painel ou ferramenta MCP: ninguém consegue usar a sala ainda (Etapas 2 a 4).
+  - Ajustes decididos aqui e registrados no escopo: falas em tabela própria (não na caixa dos agentes, para o vigia
+    não abrir janela), autor fixo em vez de agentes de voz, resumo calculado e não guardado, consenso só da 2ª
+    rodada, erro repetível leva a `pausada` e chave recusada a `falhou`.
+  - As tabelas novas nascem com `CREATE TABLE IF NOT EXISTS`: bancos antigos ganham as tabelas ao ligar o hub.
+
+## 2026-12-21: vigia liga junto com o hub (F-27)
+- **Pedido:** "eu que tenho que ficar ligando o vigia mesmo é ?" e "1 aplique isso agora mesmo melhore".
+- **Antes:** o vigia só funcionava com uma janela aberta à mão (`vigiar-uah.cmd`).
+- **Depois:** `iniciar-uah.cmd --config ...` abre também a janela "UAH - Vigia" (precisa de `UAH_TOKEN_CLAUDE`
+  permanente; `UAH_SEM_VIGIA=1` desliga). O `vigiar-uah.cmd` ganhou uma trava de arquivo contra dois vigias.
+- **Onde:** `iniciar-uah.cmd`, `vigiar-uah.cmd`, `README.md`, `docs/operacao.md`.
+- **Correção no mesmo dia:** o duplo clique não passa `--config`, e a primeira versão pulava o vigia em silêncio (e o
+  hub subia sem `pastaProjetos`). Agora, sem `--config`, usa `UAH_CONFIG` ou `C:\uah\uah.json`, e sempre diz por que
+  o vigia não ligou.
+- **Atenção:**
+  - Testado só em partes, com cópias soltas: condições de ligar e trava com dois vigias, inclusive com janela filha
+    viva. O duplo clique real fica para você conferir.
+  - `find` e `tasklist` são chamados pelo caminho de `System32`: neste ambiente o `find` do Git vinha na frente.
+  - Detectar o vigia pelo título da janela não serve (o `tasklist` mostra "N/A"): por isso a trava de arquivo.
+  - Parar o hub não fecha a janela do vigia.
+
+## 2026-12-21: modo escriba, janela só de conversa e registro (F-26)
+- **Pedido:** "quero só poder trocar ideia registrar ideias e salvar no .md do projeto e é isso", depois "tudo que for
+  .md o sistema deve poder ler", "quero as pastas de configuração tbm", "a leitura é livre" e "aprovo" (escopo em
+  `docs/escopo-f26-modo-escriba.md`).
+- **Antes:** mensagem e tarefa abriam a mesma janela do Claude Code, com os poderes normais (pedindo licença a cada
+  passo).
+- **Depois:**
+  - Janela aberta por **mensagem** nasce em "modo escriba": o próprio Claude Code impõe os limites, por argumentos
+    fixos. Lê qualquer arquivo; só escreve em `.md` (menos `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`,
+    `.codex/`); sem shell e sem internet; ferramentas `uah` liberadas, menos criar e atualizar tarefa; o que não está
+    permitido é negado sem perguntar.
+  - Janela de **tarefa aprovada** continua completa.
+  - Tarefa e mensagem juntas: abre só a janela completa, com a tarefa; a mensagem espera uma janela escriba depois,
+    para texto de agente nunca chegar a uma janela com poder de alterar código.
+  - Escopo gravado pelo escriba sai como `Status: rascunho`.
+- **Onde:** `src/vigia.ts` (`ARGUMENTOS_ESCRIBA`, `ModoJanela`, `decidirAberturas`, `abrirClaudeCode`, `rodada`),
+  `test/pastas.test.ts`, `README.md`, `docs/operacao.md`.
+- **Atenção:**
+  - Provado com o Claude Code de verdade em pasta descartável (escreve `.md`, recusa `.txt`, `AGENTS.md` e
+    `.claude/`). A parte MCP (criar tarefa barrada) ainda não foi provada de ponta a ponta.
+  - O servidor precisa se chamar `uah` no `.mcp.json` (é o que `ligar-pasta` cria).
+  - A leitura é livre de propósito: o escriba pode ler arquivo fora do projeto e citar numa resposta. Risco aceito
+    pelo usuário e registrado no escopo.
+
+## 2026-12-21: vigia também para mensagens (F-25)
+- **Pedido:** depois de o ChatGPT mandar uma pergunta ao Claude Code e ninguém ler ("segui conversando e não deu
+  certo"), "aceito a melhoria aplica agora mesmo" e "aprovo" (escopo em `docs/escopo-f25-vigia-mensagens.md`).
+- **Antes:** o vigia só abria a janela com tarefa aprovada. Mensagem ficava na caixa até alguém abrir o Claude Code à
+  mão.
+- **Depois:**
+  - O vigia também confere as mensagens não lidas (`uah_ler_caixa`, que não marca como lida) e abre a janela.
+  - As travas são as mesmas: uma janela por projeto, cada item uma vez, 3 por hora somando tarefas e mensagens.
+  - O pedido fixo diz o que chegou e pede ao Claude Code para avisar quando a janela puder ser fechada.
+  - A opção `--so-tarefas` volta ao comportamento anterior.
+- **Onde:** `src/vigia.ts` (`pedidoPara`, `mensagensNaoLidas`, `decidirAberturas`), `test/pastas.test.ts`,
+  `README.md`, `docs/operacao.md`.
+- **Atenção:**
+  - Mensagem não passa pela aprovação do dono: qualquer agente com "enviar mensagem" pode fazer abrir a janela. O
+    limite por hora segura isso.
+  - A janela aberta não confere a caixa sozinha; enquanto ela estiver aberta, o vigia não abre outra no mesmo projeto.
+
+## 2026-12-21: do ChatGPT ao Claude Code na pasta certa (F-23), versão 0.3.0
+- **Pedido:** "ao chamar no chatgpt inicio perguntando me de a lista de projetos existentes... em seguida o mcp
+  dispara janela preta com comando de iniciar o claudecode apontado para pasta escolhida", depois "registra a F-23 e
+  passar na frente", "implemente o código" e "aprovo" (escopo em `docs/escopo-f23-pastas-e-vigia.md`).
+- **Antes:** o ChatGPT só via os projetos cadastrados no painel, nunca as pastas. Ninguém abria o Claude Code para
+  buscar uma tarefa aprovada. Ligar uma pasta ao hub exigia criar `.mcp.json` e `uah-projeto.json` à mão.
+- **Depois:**
+  - Ferramenta `uah_listar_pastas`, só para os agentes de `agentesQueVeemPastas`. Ela devolve só os nomes das
+    subpastas de `pastaProjetos` e marca o projeto só quando o agente tem acesso a ele.
+  - Comando `ligar-pasta`, que cria os dois arquivos sem sobrescrever.
+  - Vigia (`vigiar-uah.cmd`, `npm run vigia`), na conta do usuário: abre o Claude Code na pasta quando há tarefa
+    aprovada, com uma janela por projeto, sem repetir tarefa e no máximo 3 por hora.
+  - Versão 0.3.0.
+- **Onde:** `src/config.ts`, `src/dominio/pastas.ts`, `src/http/mcp.ts`, `src/http/servidor.ts` (recusa de pastas conta
+  como evento de segurança), `src/cli.ts`, `src/vigia.ts`, `vigiar-uah.cmd`, `package.json`, `test/pastas.test.ts`.
+- **Atenção:**
+  - O hub continua sem executar nada: quem abre a janela é o vigia, outro programa.
+  - A regra "acesso do hub ao repositório" da v1 ganhou uma exceção (só nomes de pastas; nota em `docs/escopo-v1.md`).
+  - Cada conferência do vigia grava `tarefas_listadas` no Histórico: uma linha por projeto ligado por minuto.
 
 ## 2026-12-21: atalho iniciar-uah.cmd (F-22)
 - **Pedido:** "preciso de um executável" e, depois, "sim, cria o atalho iniciar-uah.cmd".

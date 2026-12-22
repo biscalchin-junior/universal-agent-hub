@@ -2,10 +2,12 @@
 import { ErroUAH, MSG } from './erros.ts';
 import { exigirSemSegredo, exigirTamanho, exigirTextoLimpo, RE_ID_TAREFA } from './filtro.ts';
 import { agoraIso, evento, type Contexto } from './contexto.ts';
+import { AGENTE_DA_SALA } from './agentes.ts';
 import { acessoDe, exigirAcesso } from './projetos.ts';
 import { assinaturaValida, chaveQueAssinou, lerTextoDoDesafio } from './dono.ts';
 import { ancoraExiste } from './auditoria.ts';
 import { AVISO_DADO } from './mensagens.ts';
+import { espelharTarefaNaSala } from './salas.ts';
 import { jsonCanonico, novoId, sha256Hex } from '../util.ts';
 
 export type EstadoTarefa = 'proposta' | 'aprovada' | 'recusada' | 'aceita' | 'em_andamento' | 'concluida' | 'bloqueada' | 'cancelada';
@@ -76,8 +78,12 @@ export function conferirAprovacao(ctx: Contexto, t: Tarefa): ConferenciaAprovaca
   const lido = lerTextoDoDesafio(a.texto_assinado);
   const dados = lido.dados as { tarefa?: string; hash_conteudo?: string; decisao?: string } | undefined;
   const hashAtual = hashDaTarefa(t);
-  if (lido.acao !== 'decidir_tarefa' || dados?.tarefa !== t.id || dados.decisao !== 'aprovar') return { valida: false, motivo: 'assinatura_de_outra_acao' };
-  if (dados.hash_conteudo !== hashAtual || t.hash_conteudo !== hashAtual) return { valida: false, motivo: 'texto_mudou' };
+  // Tarefa nascida da sala (F-28): o dono assinou a sala e o texto; o vínculo sala → tarefa não muda depois de gravado.
+  const daSala = lido.acao === 'sala_aprovar'
+    && !!ctx.banco.um('SELECT 1 FROM salas WHERE id = ? AND tarefa_id = ?', (dados as { sala?: string } | undefined)?.sala ?? '', t.id);
+  const direta = lido.acao === 'decidir_tarefa' && dados?.tarefa === t.id && dados.decisao === 'aprovar';
+  if (!daSala && !direta) return { valida: false, motivo: 'assinatura_de_outra_acao' };
+  if (dados?.hash_conteudo !== hashAtual || t.hash_conteudo !== hashAtual) return { valida: false, motivo: 'texto_mudou' };
   if (!lido.ponta || !ancoraExiste(ctx.banco, lido.ponta)) return { valida: false, motivo: 'ponta_inexistente' };
   return { valida: true };
 }
@@ -172,7 +178,63 @@ export function atualizarTarefa(ctx: Contexto, agenteId: string, q: { projeto: s
       t.id, t.estado, regra.para, 'agente', agenteId, nota || null, agora);
     ctx.banco.executar('UPDATE tarefas SET estado = ?, atualizado_em = ? WHERE id = ?', regra.para, agora, t.id);
     evento(ctx, { atorTipo: 'agente', atorId: agenteId, projetoId: q.projeto, acao: `tarefa_${q.acao}`, resultado: 'ok', detalhe: { tarefa: t.id, de: t.estado, para: regra.para } });
+    espelharTarefaNaSala(ctx, t.id, regra.para);
     return { id: t.id, estado: regra.para };
+  });
+}
+
+export interface Assinado {
+  desafioId: string;
+  texto: string;
+  assinatura: string;
+  chaveVersao: number;
+  ponta: { seq: number; hash: string };
+}
+
+/**
+ * Tarefa da sala (F-28): nasce e é aprovada na mesma transação, com a assinatura do dono. Chamada só pelo executor de
+ * ações do painel, depois de conferir a assinatura.
+ */
+export function criarTarefaAprovadaDaSala(ctx: Contexto, d: { projeto: string; para: string; titulo: string; descricao: string; assinado: Assinado }): string {
+  exigirTamanho(d.descricao, ctx.config.limites.bytesConteudo, 'descricao');
+  exigirTextoLimpo(d.titulo, 'titulo');
+  exigirTextoLimpo(d.descricao, 'descricao');
+  exigirSemSegredo(d.titulo, d.descricao);
+  return ctx.banco.transacao(() => {
+    const autor = ctx.banco.um<{ tipo_cliente: string }>('SELECT tipo_cliente FROM agentes WHERE id = ?', AGENTE_DA_SALA);
+    if (autor && autor.tipo_cliente !== 'sistema') throw new ErroUAH('duplicado', `O identificador "${AGENTE_DA_SALA}" é reservado e já está em uso.`, 409);
+    const agora = agoraIso(ctx);
+    if (!autor) {
+      ctx.banco.executar("INSERT INTO agentes (id, nome, tipo_cliente, criado_em) VALUES (?, 'Sala de discussão (interno)', 'sistema', ?)", AGENTE_DA_SALA, agora);
+    }
+    const id = novoId('t');
+    const base = { projeto_id: d.projeto, de_agente: AGENTE_DA_SALA, para_agente: d.para, titulo: d.titulo, descricao: d.descricao };
+    const hash = hashDaTarefa(base);
+    ctx.banco.executar(
+      `INSERT INTO tarefas (id, projeto_id, de_agente, para_agente, titulo, descricao, hash_conteudo, estado, criado_em, atualizado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'proposta', ?, ?)`,
+      id, d.projeto, AGENTE_DA_SALA, d.para, d.titulo, d.descricao, hash, agora, agora,
+    );
+    evento(ctx, { atorTipo: 'hub', projetoId: d.projeto, acao: 'tarefa_criada', resultado: 'ok', detalhe: { tarefa: id, para: d.para, origem: 'sala' } });
+    gravarDecisao(ctx, { tarefa: id, projeto: d.projeto, de: AGENTE_DA_SALA, para: d.para, titulo: d.titulo, hash_conteudo: hash, decisao: 'aprovar', motivo: '' }, d.assinado);
+    return id;
+  });
+}
+
+/**
+ * O dono encerrou a sala: a tarefa dela que ainda não começou deixa de valer, inclusive a bloqueada (o agente poderia
+ * retomá-la). Se ela já anda, recusa: a sala não pode dizer "cancelada" com o agente trabalhando.
+ */
+export function cancelarTarefaDaSala(ctx: Contexto, t: Tarefa): void {
+  if (['concluida', 'recusada', 'cancelada'].includes(t.estado)) return;
+  if (!['aprovada', 'aceita', 'bloqueada'].includes(t.estado)) {
+    throw new ErroUAH('estado', `A tarefa desta sala está "${t.estado}" e não pode mais ser cancelada por aqui.`, 409);
+  }
+  ctx.banco.transacao(() => {
+    const agora = agoraIso(ctx);
+    ctx.banco.executar('INSERT INTO tarefa_transicoes (tarefa_id, de_estado, para_estado, ator_tipo, ator_id, nota, criado_em) VALUES (?, ?, ?, ?, NULL, ?, ?)',
+      t.id, t.estado, 'cancelada', 'dono', 'sala encerrada pelo dono', agora);
+    ctx.banco.executar("UPDATE tarefas SET estado = 'cancelada', atualizado_em = ? WHERE id = ?", agora, t.id);
   });
 }
 
@@ -189,7 +251,7 @@ export function dadosDaDecisao(ctx: Contexto, tarefaId: string, decisao: 'aprova
 }
 
 /** Grava a decisão assinada (chamada só pelo executor de ações do painel, depois de conferir a assinatura). */
-export function gravarDecisao(ctx: Contexto, d: ReturnType<typeof dadosDaDecisao>, assinado: { desafioId: string; texto: string; assinatura: string; chaveVersao: number; ponta: { seq: number; hash: string } }) {
+export function gravarDecisao(ctx: Contexto, d: ReturnType<typeof dadosDaDecisao>, assinado: Assinado) {
   const t = obterTarefa(ctx, d.tarefa);
   if (!t || t.estado !== 'proposta') throw new ErroUAH('estado', 'A tarefa não está mais aguardando decisão.', 409);
   if (hashDaTarefa(t) !== d.hash_conteudo) throw new ErroUAH('texto_mudou', 'O texto da tarefa mudou: peça uma nova decisão.', 409);

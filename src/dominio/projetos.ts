@@ -2,7 +2,7 @@
 import { ErroUAH, MSG } from './erros.ts';
 import { RE_SLUG } from './filtro.ts';
 import { agoraIso, evento, type Contexto } from './contexto.ts';
-import { obterAgente } from './agentes.ts';
+import { obterAgente, recusarAgenteInterno, TIPO_VIGIA_DA_SALA } from './agentes.ts';
 
 export interface Capacidades {
   ler: boolean;
@@ -53,6 +53,8 @@ export function definirAcesso(ctx: Contexto, agenteId: string, projetoId: string
     const ag = obterAgente(ctx, agenteId);
     const pr = obterProjeto(ctx, projetoId);
     if (!ag || ag.arquivado_em) throw new ErroUAH('nao_encontrado', 'Agente não encontrado.');
+    recusarAgenteInterno(ag);
+    if (ag.tipo_cliente === TIPO_VIGIA_DA_SALA) throw new ErroUAH('agente_interno', 'O vigia da sala não recebe acesso a projeto: ele só leva e traz as falas.', 409);
     if (!pr || pr.arquivado_em) throw new ErroUAH('nao_encontrado', 'Projeto não encontrado.');
     const antes = ctx.banco.um('SELECT ler, enviar_mensagem, pedir_tarefa, executar_tarefa, ativo FROM acessos WHERE agente_id = ? AND projeto_id = ?', agenteId, projetoId);
     const v = (b: boolean) => (b ? 1 : 0);

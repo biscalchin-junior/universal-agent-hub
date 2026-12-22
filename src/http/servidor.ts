@@ -5,9 +5,12 @@ import type { AuthInfo } from '@modelcontextprotocol/server';
 import { CorpoGrande, erroJsonRpc, json, lerCorpo, LogTecnico, CABECALHOS_SEGURANCA } from './borda.ts';
 import { criarAdaptadorMcp } from './mcp.ts';
 import { Painel } from './painel.ts';
+import { atenderVigia } from './vigia.ts';
+import type { FilaDeFalas } from '../dominio/fila-de-falas.ts';
 import { autenticar, FalhaDeAutenticacao } from '../dominio/agentes.ts';
 import { ErroUAH, MSG } from '../dominio/erros.ts';
 import type { Contexto } from '../dominio/contexto.ts';
+import type { Conducao } from '../dominio/acoes.ts';
 
 export const MAX_LOTE = 4;
 
@@ -16,14 +19,16 @@ export class ServidorHttp {
   private readonly http: Server;
   private readonly log: LogTecnico;
   private readonly painel: Painel;
+  private readonly fila: FilaDeFalas | null;
   private readonly mcp;
   private readonly noMcp;
   private hostEsperado: string;
 
-  constructor(ctx: Contexto, log: LogTecnico) {
+  constructor(ctx: Contexto, log: LogTecnico, sala: Conducao) {
     this.ctx = ctx;
     this.log = log;
-    this.painel = new Painel(ctx);
+    this.painel = new Painel(ctx, sala);
+    this.fila = sala.fila ?? null;
     this.hostEsperado = `127.0.0.1:${ctx.config.porta}`;
     this.mcp = criarAdaptadorMcp({
       ctx,
@@ -38,7 +43,7 @@ export class ServidorHttp {
       aoRecusar: (agenteId, ferramenta, e, projetoId) => {
         ctx.somador.recusa(ctx.agora(), {
           atorTipo: 'agente', atorId: agenteId, projetoId: projetoId ?? null, acao: ferramenta, resultado: e.status >= 500 ? 'erro' : 'recusado',
-          seguranca: ['sem_acesso_projeto', 'sem_capacidade', 'segredo_detectado', 'limite_chamadas', 'limite_tarefas', 'nao_e_seu', 'sem_aprovacao_valida'].includes(e.codigo),
+          seguranca: ['sem_acesso_projeto', 'sem_capacidade', 'segredo_detectado', 'limite_chamadas', 'limite_tarefas', 'nao_e_seu', 'sem_aprovacao_valida', 'sem_permissao_pastas'].includes(e.codigo),
           detalhe: { motivo: e.codigo },
         });
       },
@@ -64,6 +69,7 @@ export class ServidorHttp {
     const url = new URL(req.url ?? '/', `http://${this.hostEsperado}`);
     const caminho = url.pathname;
     if (caminho === '/mcp') return this.atenderMcp(req, res, url, marcarAgente);
+    if (caminho.startsWith('/vigia/') && this.fila) return this.rotasDoVigia(req, res, url, this.fila, marcarAgente);
     if (caminho === '/painel' || caminho.startsWith('/painel/')) return this.painel.atender(req, res, caminho, url.searchParams);
     if (caminho === '/' && req.method === 'GET') {
       res.writeHead(302, { Location: '/painel/', ...CABECALHOS_SEGURANCA });
@@ -73,32 +79,69 @@ export class ServidorHttp {
     return json(res, 404, { erro: 'Não encontrado.' });
   }
 
-  private async atenderMcp(req: IncomingMessage, res: ServerResponse, url: URL, marcarAgente: (id: string) => void): Promise<void> {
+  /**
+   * Porta comum do /mcp e do /vigia: Origin, consulta na URL, credencial e teto de pedidos. Devolve quem é, ou null se já
+   * respondeu com a recusa.
+   */
+  private identificar(req: IncomingMessage, res: ServerResponse, url: URL, uso: 'mcp' | 'vigia', marcarAgente: (id: string) => void): string | null {
     const ctx = this.ctx;
+    const recusar = (status: number, codigo: number, mensagem: string, extras?: Record<string, string>): null => {
+      erroJsonRpc(res, status, codigo, mensagem, extras);
+      return null;
+    };
     // Clientes de agente não mandam Origin; navegador manda (DS4 regra 9).
-    if (req.headers.origin !== undefined) return erroJsonRpc(res, 403, -32000, 'Origem recusada.');
+    if (req.headers.origin !== undefined) return recusar(403, -32000, 'Origem recusada.');
     if (url.search) {
       const motivo = /uah_|token|bearer|auth/i.test(url.search) ? 'token_na_url' : 'consulta_na_url';
-      ctx.somador.recusa(ctx.agora(), { atorTipo: 'anonimo', acao: 'mcp_autenticar', resultado: 'recusado', seguranca: true, detalhe: { motivo } });
-      return erroJsonRpc(res, 401, -32001, 'Não autorizado.', { 'WWW-Authenticate': 'Bearer error="invalid_request"' });
+      ctx.somador.recusa(ctx.agora(), { atorTipo: 'anonimo', acao: `${uso}_autenticar`, resultado: 'recusado', seguranca: true, detalhe: { motivo } });
+      return recusar(401, -32001, 'Não autorizado.', { 'WWW-Authenticate': 'Bearer error="invalid_request"' });
     }
     // Autenticação antes de tudo: sem token válido, nenhuma ferramenta é listada (DS4 regra 2).
     let agenteId: string;
     try {
-      const auth = autenticar(ctx, req.headers.authorization);
-      agenteId = auth.agente.id;
+      agenteId = autenticar(ctx, req.headers.authorization, uso).agente.id;
     } catch (e) {
       const motivo = e instanceof FalhaDeAutenticacao ? e.motivo : 'erro';
-      ctx.somador.recusa(ctx.agora(), { atorTipo: 'anonimo', acao: 'mcp_autenticar', resultado: 'recusado', seguranca: true,
+      ctx.somador.recusa(ctx.agora(), { atorTipo: 'anonimo', acao: `${uso}_autenticar`, resultado: 'recusado', seguranca: true,
         detalhe: { motivo, token_id: e instanceof FalhaDeAutenticacao ? e.tokenId : null } });
-      return erroJsonRpc(res, 401, -32001, 'Não autorizado.', { 'WWW-Authenticate': 'Bearer error="invalid_token"' });
+      return recusar(401, -32001, 'Não autorizado.', { 'WWW-Authenticate': 'Bearer error="invalid_token"' });
     }
     marcarAgente(agenteId);
     // Teto de pedidos HTTP por agente (reconexões frequentes ficam limitadas e registradas).
     if (!ctx.limitador.permitir(`http:${agenteId}`, ctx.config.limites.chamadasPorMinuto * 5, 60_000, ctx.agora())) {
-      ctx.somador.recusa(ctx.agora(), { atorTipo: 'agente', atorId: agenteId, acao: 'mcp_pedido', resultado: 'recusado', seguranca: true, detalhe: { motivo: 'limite_pedidos_http' } });
-      return erroJsonRpc(res, 429, -32000, MSG.limite);
+      ctx.somador.recusa(ctx.agora(), { atorTipo: 'agente', atorId: agenteId, acao: `${uso}_pedido`, resultado: 'recusado', seguranca: true, detalhe: { motivo: 'limite_pedidos_http' } });
+      return recusar(429, -32000, MSG.limite);
     }
+    return agenteId;
+  }
+
+  /** Vigia da sala (F-28): só POST, credencial própria e quatro rotas (vigia.ts). */
+  private async rotasDoVigia(req: IncomingMessage, res: ServerResponse, url: URL, fila: FilaDeFalas, marcarAgente: (id: string) => void): Promise<void> {
+    const ctx = this.ctx;
+    const vigiaId = this.identificar(req, res, url, 'vigia', marcarAgente);
+    if (!vigiaId) return;
+    if (req.method !== 'POST') return json(res, 405, { erro: 'Método não permitido.' });
+    const rota = url.pathname.slice('/vigia/'.length);
+    try {
+      let corpo: unknown;
+      try {
+        corpo = JSON.parse((await lerCorpo(req, ctx.config.limites.bytesCorpo)).toString('utf8'));
+      } catch (e) {
+        if (e instanceof CorpoGrande) return json(res, 413, { erro: 'Pedido grande demais.' });
+        return json(res, 400, { erro: 'Pedido inválido.' });
+      }
+      return json(res, 200, atenderVigia(ctx, fila, vigiaId, rota, corpo));
+    } catch (e) {
+      if (!(e instanceof ErroUAH)) throw e;
+      ctx.somador.recusa(ctx.agora(), { atorTipo: 'agente', atorId: vigiaId, acao: 'vigia_pedido', resultado: 'recusado', detalhe: { motivo: e.codigo } });
+      return json(res, e.status, { erro: e.publico, codigo: e.codigo });
+    }
+  }
+
+  private async atenderMcp(req: IncomingMessage, res: ServerResponse, url: URL, marcarAgente: (id: string) => void): Promise<void> {
+    const ctx = this.ctx;
+    const agenteId = this.identificar(req, res, url, 'mcp', marcarAgente);
+    if (!agenteId) return;
     let corpo: unknown = undefined;
     if (req.method === 'POST') {
       try {

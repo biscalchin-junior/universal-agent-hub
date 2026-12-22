@@ -302,4 +302,78 @@ CREATE TRIGGER IF NOT EXISTS copias_sem_update BEFORE UPDATE ON copias
 BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
 CREATE TRIGGER IF NOT EXISTS copias_sem_delete BEFORE DELETE ON copias
 BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+
+-- Sala de discussão (F-28). Só acrescenta: tabelas novas, nenhuma coluna nova em tabela antiga.
+-- A sala muda de estado só junto com a transição registrada; as falas nunca mudam.
+CREATE TABLE IF NOT EXISTS salas (
+  id TEXT PRIMARY KEY,
+  projeto_id TEXT NOT NULL REFERENCES projetos(id),
+  titulo TEXT NOT NULL,
+  problema TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('discutindo','pausada','sintese_pronta','aguardando_decisao','aprovada','executando','concluida','encerrada','recusada','interrompida','falhou')),
+  motivo_estado TEXT,
+  max_rodadas INTEGER NOT NULL CHECK (max_rodadas BETWEEN 1 AND 8),
+  max_chamadas INTEGER NOT NULL CHECK (max_chamadas >= 1),
+  max_caracteres INTEGER NOT NULL CHECK (max_caracteres >= 1),
+  chamadas INTEGER NOT NULL DEFAULT 0 CHECK (chamadas >= 0),
+  caracteres INTEGER NOT NULL DEFAULT 0 CHECK (caracteres >= 0),
+  tarefa_id TEXT REFERENCES tarefas(id),
+  criado_em TEXT NOT NULL,
+  atualizado_em TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS salas_projeto ON salas (projeto_id, criado_em);
+CREATE TRIGGER IF NOT EXISTS salas_sem_delete BEFORE DELETE ON salas
+BEGIN SELECT RAISE(ABORT, 'sem_exclusao'); END;
+CREATE TRIGGER IF NOT EXISTS salas_nasce_discutindo BEFORE INSERT ON salas
+WHEN NEW.estado <> 'discutindo'
+BEGIN SELECT RAISE(ABORT, 'sala_nasce_discutindo'); END;
+CREATE TRIGGER IF NOT EXISTS salas_texto_congelado BEFORE UPDATE ON salas
+WHEN NEW.id <> OLD.id OR NEW.projeto_id <> OLD.projeto_id OR NEW.titulo <> OLD.titulo
+  OR NEW.problema <> OLD.problema OR NEW.criado_em <> OLD.criado_em
+  OR NEW.chamadas < OLD.chamadas OR NEW.caracteres < OLD.caracteres
+  OR (OLD.tarefa_id IS NOT NULL AND NEW.tarefa_id IS NOT OLD.tarefa_id)
+BEGIN SELECT RAISE(ABORT, 'sala_imutavel'); END;
+CREATE TRIGGER IF NOT EXISTS salas_estado_com_transicao BEFORE UPDATE OF estado ON salas
+WHEN NEW.estado <> OLD.estado AND NOT EXISTS (
+  SELECT 1 FROM sala_transicoes t WHERE t.sala_id = NEW.id AND t.de_estado = OLD.estado AND t.para_estado = NEW.estado
+    AND t.id = (SELECT MAX(id) FROM sala_transicoes WHERE sala_id = NEW.id))
+BEGIN SELECT RAISE(ABORT, 'estado_sem_transicao'); END;
+CREATE TRIGGER IF NOT EXISTS salas_estado_final BEFORE UPDATE OF estado ON salas
+WHEN NEW.estado <> OLD.estado AND OLD.estado IN ('encerrada','recusada','concluida','falhou')
+BEGIN SELECT RAISE(ABORT, 'sala_finalizada'); END;
+
+CREATE TABLE IF NOT EXISTS sala_transicoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sala_id TEXT NOT NULL REFERENCES salas(id),
+  de_estado TEXT NOT NULL,
+  para_estado TEXT NOT NULL,
+  ator_tipo TEXT NOT NULL CHECK (ator_tipo IN ('dono','hub')),
+  motivo TEXT,
+  criado_em TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS sala_transicoes_sem_update BEFORE UPDATE ON sala_transicoes
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TRIGGER IF NOT EXISTS sala_transicoes_sem_delete BEFORE DELETE ON sala_transicoes
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+
+CREATE TABLE IF NOT EXISTS sala_falas (
+  id TEXT PRIMARY KEY,
+  sala_id TEXT NOT NULL REFERENCES salas(id),
+  ordem INTEGER NOT NULL CHECK (ordem >= 1),
+  rodada INTEGER NOT NULL CHECK (rodada >= 0),
+  autor TEXT NOT NULL CHECK (autor IN ('openai','claude','dono','sistema')),
+  tipo TEXT NOT NULL CHECK (tipo IN ('fala','intervencao','sintese','aviso')),
+  posicao TEXT CHECK (posicao IS NULL OR posicao IN ('concorda','concorda_com_ressalvas','discorda','precisa_de_informacao','indefinida')),
+  proposta TEXT,
+  riscos TEXT NOT NULL DEFAULT '[]',
+  conteudo TEXT NOT NULL,
+  incompleta INTEGER NOT NULL DEFAULT 0 CHECK (incompleta IN (0,1)),
+  modelo TEXT,
+  criado_em TEXT NOT NULL,
+  UNIQUE (sala_id, ordem)
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS sala_falas_sem_update BEFORE UPDATE ON sala_falas
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TRIGGER IF NOT EXISTS sala_falas_sem_delete BEFORE DELETE ON sala_falas
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
 `;

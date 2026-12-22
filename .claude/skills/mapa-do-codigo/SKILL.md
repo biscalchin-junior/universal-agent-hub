@@ -16,9 +16,11 @@ divergir do código, o código vence: corrija o mapa no mesmo commit.
 
 ```text
 agente  → /mcp            → src/http/servidor.ts (Host, Origin, token, limites) → src/http/mcp.ts    → src/dominio/*
+vigia da sala → /vigia/... → src/http/servidor.ts (as mesmas conferências, credencial própria) → src/http/vigia.ts → fila de falas
 dono    → /painel/api/... → src/http/servidor.ts (Host) → src/http/painel.ts (Origin, sessão)        → src/dominio/*
 terminal → npm run uah    → src/cli.ts                                                  → src/dominio/*, src/copias/*
 dois cliques → iniciar-uah.cmd (raiz) → node src/cli.ts iniciar
+vigia (conta do usuário) → vigiar-uah.cmd → src/vigia.ts → /mcp como o Claude Code (só leitura) → abre a janela
                                                       todos gravam por → src/db/banco.ts → SQLite
 ```
 
@@ -41,8 +43,20 @@ está do outro lado.
 | Barrar senha ou chave dentro de mensagem; formato dos identificadores | `src/dominio/filtro.ts` | `PADROES_SEGREDO`, `exigirSemSegredo`, `RE_SLUG` |
 | Limite de chamadas e de tarefas por agente | `src/dominio/limites.ts`, usado em `src/http/servidor.ts` | `LimitadorDeTaxa`, `antesDaFerramenta` |
 | Mensagens de erro públicas | `src/dominio/erros.ts` | `ErroUAH`, `MSG` |
+| Lista de pastas de projeto (só nomes, só para os agentes que o dono liberar) e `ligar-pasta` (F-23) | `src/dominio/pastas.ts`; ferramenta em `src/http/mcp.ts`; comando em `src/cli.ts`; opções em `src/config.ts` | `listarPastas`, `podeVerPastas`, `subpastas`, `manifestoDaPasta`, `ligarPasta`, `FERRAMENTA_PASTAS`, `pastaProjetos` |
+| Vigia: abre o Claude Code na pasta quando há tarefa aprovada ou mensagem não lida (F-25); mensagem abre em modo escriba, só conversa e registro (F-26) (roda na conta do usuário, fora do hub; atalho `vigiar-uah.cmd` na raiz) | `src/vigia.ts` | `ARGUMENTOS_ESCRIBA`, `decidirAberturas`, `rodada`, `abrirClaudeCode`, `pedidoPara`, `mensagensNaoLidas`, `tarefasAprovadas`, `JANELAS_POR_HORA` |
 
-O manifesto `uah-projeto.json` só é citado na descrição das ferramentas: o hub não lê esse arquivo.
+| Sala de discussão (F-28, Etapa 1): estados, limites, falas imutáveis e intervenções do dono; tabelas `salas`, `sala_transicoes` e `sala_falas` em `src/db/schema.ts` | `src/dominio/salas.ts` | `criarSala`, `mudarEstado`, `gravarFala`, `registrarIntervencao`, `pedirNovaRodada`, `recuperarSalas`, `LIMITES_SALA`, `TRANSICOES` |
+| Coordenador da sala: conduz as rodadas com provedor injetado, consenso, limites, pausa, cancelamento | `src/dominio/coordenador.ts` | `Coordenador`, `avaliarFim`, `montarEntrada`, `analisar`, `similaridade`, `ErroProvedor`, `MARCADOR` |
+| Ponte da sala com o vigia, pelas assinaturas (F-28): fila de falas na memória, rotas `/vigia/*` e credencial própria | `src/dominio/fila-de-falas.ts`, `src/http/vigia.ts`, `src/http/servidor.ts`, `src/dominio/agentes.ts` | `FilaDeFalas`, `SILENCIO_MAX_MS`, `FALHAS_DO_VIGIA`, `atenderVigia`, `rotasDoVigia`, `identificar`, `TIPO_VIGIA_DA_SALA` |
+| Vigia da sala: chama o Codex e o Claude Code sem ferramentas, prova da isca, leitura das respostas e entrega ao hub (F-28); ligado por `src/vigia.ts` | `src/vigia-sala.ts`; modelos em `src/config.ts` | `atenderUmaFala`, `vigiarSala`, `falar`, `provarAcessoZero`, `argumentosClaude`, `argumentosCodex`, `lerCodex`, `lerClaude`, `ambienteLimpo`, `acharPrograma`, `modelosVigia` |
+| Ligação da sala no hub e comando `guardar-token-vigia` (token do vigia na variável `UAH_TOKEN_VIGIA_SALA`) | `src/hub.ts`; `src/cli.ts`; `src/dominio/agentes.ts`; variável em `src/vigia-sala.ts` | `montarSala`, `guardar-token-vigia`, `formatoDeTokenValido`, `VARIAVEL_TOKEN_SALA` |
+| Sala no painel (F-28): ações assinadas `sala_*`, consultas `salas` e `sala` (ao vivo, sem renovar a sessão), a aba "Sala" e o aviso de vigia desligado | `src/dominio/acoes.ts`, `src/http/painel.ts`, `src/painel/app.js`, `src/dominio/fila-de-falas.ts`; dados assinados em `src/painel/senha-que-assina.js` | `Conducao`, `exigirVigia`, `vigiaLigado`, `naSala`, `conduzir`, `avisoDoVigia`, `telaDaSala` |
+| Síntese da sala (F-28, Etapa 4): pedido fixo ao modelo, leitura do JSON, posições finais e texto da tarefa | `src/dominio/sintese.ts`; chamada em `src/dominio/coordenador.ts` | `SISTEMA_SINTESE`, `lerSintese`, `textoDaTarefa`, `posicoesFinais`, `resumir` |
+| Decisão do dono sobre a síntese: aprovar (tarefa congelada), recusar, encerrar cancelando a tarefa; execução espelhada na sala | `src/dominio/decisao.ts`, `src/dominio/tarefas.ts`, `src/dominio/salas.ts` | `aprovarSala`, `dadosDaAprovacao`, `criarTarefaAprovadaDaSala`, `AGENTE_DA_SALA`, `espelharTarefaNaSala` |
+
+O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pasta` e pelo vigia
+(`manifestoDaPasta`); nas outras ferramentas o agente passa o projeto em cada chamada.
 
 ### Dono, senha e painel
 
@@ -96,6 +110,12 @@ O manifesto `uah-projeto.json` só é citado na descrição das ferramentas: o h
 | Histórico, corrente e somente leitura | `test/auditoria.test.ts` |
 | Cópias, retenção e restauração | `test/copias.test.ts` |
 | Reinício, modo produção, configuração e trava | `test/operacao.test.ts` |
+| Lista de pastas, `ligar-pasta` e vigia (F-23, F-25) | `test/pastas.test.ts` |
+| Sala de discussão e coordenador, com provedor falso (F-28) | `test/salas.test.ts` |
+| Sala pelo painel: rotas, ações assinadas, texto ao vivo e desligamento (F-28, Etapa 3) | `test/sala-painel.test.ts` |
+| Fila de falas, rotas `/vigia/*` e credencial do vigia da sala, com vigia falso (F-28) | `test/vigia-sala.test.ts` |
+| Vigia da sala chamando os programas (falsos): travas, prova da isca, erros e entrega (F-28) | `test/vigia-programas.test.ts` |
+| Resumo, decisão assinada, tarefa congelada e execução da sala (F-28, Etapa 4) | `test/sala-decisao.test.ts` |
 | Este mapa: arquivo ou nome citado que sumiu, arquivo novo fora do mapa | `test/mapa.test.ts` |
 
 `test/ajuda.ts` traz o ambiente temporário com relógio simulado (`criarAmbiente`), o cenário pronto (`montarCenario`),
@@ -103,7 +123,8 @@ o agente fictício (`ClienteMcp`) e o dono que assina (`Dono`).
 
 ## Mudanças que mexem em vários lugares
 
-- **Ferramenta MCP nova:** `NOMES_DAS_FERRAMENTAS` e `registerTool` em `src/http/mcp.ts`; a regra em `src/dominio/`,
+- **Ferramenta MCP nova:** `NOMES_DAS_FERRAMENTAS` e `registerTool` em `src/http/mcp.ts` (ferramenta que só alguns
+  agentes veem, como `FERRAMENTA_PASTAS`, fica fora da lista e é registrada com condição); a regra em `src/dominio/`,
   com `exigirAcesso` se receber projeto; teste em `isolamento` e no tema. Ferramenta de agente nunca aprova nem
   administra.
 - **Ação nova do painel:** os dois `switch` de `src/dominio/acoes.ts` (`dadosDaAcao` e `executarAcao`), a tela em
