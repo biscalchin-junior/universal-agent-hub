@@ -17,7 +17,7 @@ import { padraoDeSegredo } from '../dominio/filtro.ts';
 import { listarProjetos, listarAcessos } from '../dominio/projetos.ts';
 import { listarAgentes, AVISO_VENCIMENTO_MS, TIPO_VIGIA_DA_SALA } from '../dominio/agentes.ts';
 import { mensagensDoProjeto } from '../dominio/mensagens.ts';
-import { obterTarefa, tarefasDoProjeto } from '../dominio/tarefas.ts';
+import { motivoDoBloqueio, obterTarefa, tarefasDoProjeto } from '../dominio/tarefas.ts';
 import { propostaDeTarefa } from '../dominio/decisao.ts';
 import { verificarCorrente } from '../dominio/auditoria.ts';
 import { situacaoDasCopias } from '../copias/copias.ts';
@@ -163,10 +163,12 @@ export class Painel {
         let parcial = this.sala.coordenador.parcial(sala.id);
         // O filtro de credencial vale também para o texto que ainda está chegando e não foi gravado.
         if (parcial && padraoDeSegredo(parcial.texto)) parcial = { ...parcial, texto: '[trecho escondido pelo hub: parecia conter uma credencial]' };
+        const tarefa = sala.tarefa_id ? obterTarefa(ctx, sala.tarefa_id) : undefined;
         return json(res, 200, {
           sala, falas: falasDaSala(ctx, sala.id, depois), parcial,
           proposta: propostaDeTarefa(ctx, sala),
-          tarefa_estado: sala.tarefa_id ? (obterTarefa(ctx, sala.tarefa_id)?.estado ?? null) : null,
+          tarefa_estado: tarefa?.estado ?? null,
+          tarefa_bloqueio: tarefa ? motivoDoBloqueio(ctx, tarefa) : null,
         });
       }
       case 'inicio': {

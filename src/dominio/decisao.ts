@@ -8,14 +8,17 @@ import { lerSintese, posicoesFinais, textoDaSolucao, textoDaTarefa } from './sin
 import { AGENTE_DA_SALA } from './agentes.ts';
 import { cancelarTarefaDaSala, criarTarefaAprovadaDaSala, hashDaTarefa, obterTarefa, type Assinado } from './tarefas.ts';
 
-/** O texto que o dono aprovaria agora: a última solução final dos modelos ou, em sala antiga, o resumo. */
-function planoDaSala(ctx: Contexto, sala: Sala): string | null {
+/**
+ * O texto que o dono aprovaria agora: a última solução final dos modelos, que vale também como escopo, ou, em sala antiga, o
+ * resumo, que não vale (ninguém o confirmou).
+ */
+function planoDaSala(ctx: Contexto, sala: Sala): { descricao: string; vale_como_escopo: boolean } | null {
   const falas = falasDaSala(ctx, sala.id);
   const ultima = falas.filter((f) => f.tipo === 'sintese').at(-1);
   if (!ultima) return null;
-  if (ultima.autor !== 'sistema') return textoDaSolucao(sala, ultima);
+  if (ultima.autor !== 'sistema') return { descricao: textoDaSolucao(sala, ultima), vale_como_escopo: true };
   const resumo = lerSintese(ultima.conteudo, new Set(falas.map((f) => f.ordem)));
-  return resumo && textoDaTarefa(sala, resumo, posicoesFinais(falas));
+  return resumo && { descricao: textoDaTarefa(sala, resumo, posicoesFinais(falas)), vale_como_escopo: false };
 }
 
 /** Quem pode receber a tarefa: Claude Code com "executar tarefa" NO PROJETO DA SALA (nunca em outro). */
@@ -26,10 +29,10 @@ export function executoresDaSala(ctx: Contexto, sala: Sala): string[] {
 /** A tarefa que seria criada se o dono aprovasse agora (sem o destinatário, que ele escolhe). */
 export function propostaDeTarefa(ctx: Contexto, sala: Sala) {
   if (sala.estado !== 'aguardando_decisao') return null;
-  const descricao = planoDaSala(ctx, sala);
-  if (!descricao) return null;
+  const plano = planoDaSala(ctx, sala);
+  if (!plano) return null;
   return {
-    projeto_id: sala.projeto_id, de_agente: AGENTE_DA_SALA, titulo: sala.titulo, descricao,
+    projeto_id: sala.projeto_id, de_agente: AGENTE_DA_SALA, titulo: sala.titulo, ...plano,
     candidatos: executoresDaSala(ctx, sala),
   };
 }
@@ -66,7 +69,7 @@ export function recusarSala(ctx: Contexto, salaId: string): Sala {
   return mudarEstado(ctx, salaId, 'recusada', { tipo: 'dono' }, 'dono');
 }
 
-/** Encerrar uma sala aprovada cancela a tarefa que ainda não começou: é assim que se troca um plano já aprovado. */
+/** Encerrar uma sala aprovada cancela a tarefa que ainda não começou ou que parou: é assim que se troca um plano já aprovado. */
 export function encerrarSalaETarefa(ctx: Contexto, salaId: string): Sala {
   return ctx.banco.transacao(() => {
     const s = encerrarSala(ctx, salaId);

@@ -6,8 +6,8 @@ import type { Provedor } from '../src/dominio/coordenador.ts';
 import { LINHA_CONFIRMA, LINHA_SOLUCAO } from '../src/dominio/conversa.ts';
 import { verificarCorrente } from '../src/dominio/auditoria.ts';
 import { entrarSomenteLeitura } from '../src/dominio/contexto.ts';
-import { continuarSala, criarSala, gravarFala, mudarEstado, obterSala } from '../src/dominio/salas.ts';
-import { lerSintese } from '../src/dominio/sintese.ts';
+import { continuarSala, criarSala, gravarFala, mudarEstado, obterSala, type Fala, type Sala } from '../src/dominio/salas.ts';
+import { lerSintese, SELO_ESCOPO, tamanhoMaximoDaSolucao, textoDaSolucao } from '../src/dominio/sintese.ts';
 
 /** Resumo de sala anterior à F-37. */
 const RESUMO = JSON.stringify({
@@ -41,7 +41,7 @@ async function ler(dono: Dono, id: string, ate: (d: any) => boolean = (d) => d.s
 const criar = async (dono: Dono) => (await dono.acao('sala_criar', { projeto: 'proj-a', titulo: 'Cache', problema: 'Como fazer o cache?' })).json.sala as string;
 const naTela = (d: any, para: string) => ({ ...d.proposta, para_agente: para });
 
-/** Prepara, confere com o que está na tela e assina, como o botão "Aprovar o plano". */
+/** Prepara, confere com o que está na tela e assina, como o botão "Aprovar a solução". */
 async function aprovar(dono: Dono, id: string, d: any, para = 'claude') {
   const p = await dono.preparar('sala_aprovar', { sala: id, para });
   if (p.status !== 200) return p;
@@ -141,6 +141,69 @@ test('cancelar vale também para a tarefa bloqueada: o agente não consegue reto
   } finally { await fim(); }
 });
 
+test('a aprovação da sala vale como escopo: o campo vem do hub, e outro agente não consegue imitar', async () => {
+  const { amb, cen, dono, fim } = await preparar();
+  try {
+    const id = await criar(dono);
+    const d = await ler(dono, id);
+    assert.equal(d.proposta.vale_como_escopo, true);
+    assert.ok(d.proposta.descricao.startsWith(`${SELO_ESCOPO}\n`));
+    assert.match(d.proposta.descricao, /não peça outro[\s\S]*docs\/escopo-ASSUNTO\.md[\s\S]*bloqueie a tarefa[\s\S]*commit, push/);
+    const t = (await aprovar(dono, id, d)).json.tarefa;
+
+    // O ChatGPT copia o texto inteiro numa tarefa dele, e o dono aprova na aba Aprovações: executável, mas sem valer como escopo.
+    const chatgpt = new ClienteMcp(amb.porta, cen.tokens.chatgpt!, 'modern');
+    const copia = await chatgpt.chamar('uah_criar_tarefa', { projeto: 'proj-a', para: 'claude', titulo: 'Cache', descricao: d.proposta.descricao });
+    assert.ok(copia.ok);
+    assert.equal((await dono.acao('decidir_tarefa', { tarefa: copia.dados.id, decisao: 'aprovar' })).status, 200);
+
+    const claude = new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern');
+    const campos = async () => Object.fromEntries((await claude.chamar('uah_listar_tarefas', { projeto: 'proj-a' })).dados.tarefas
+      .map((x: any) => [x.id, [x.executavel, x.escopo_aprovado]]));
+    assert.deepEqual(await campos(), { [t]: [true, true], [copia.dados.id]: [true, false] });
+
+    assert.equal((await dono.acao('sala_encerrar', { sala: id })).status, 200);
+    assert.deepEqual((await campos())[t], [false, false], 'cancelada, deixa de valer');
+  } finally { await fim(); }
+});
+
+test('o Claude Code para no meio: o dono vê o motivo na sala e só então pode encerrar para levar de volta à conversa', async () => {
+  const { amb, cen, dono, fim } = await preparar();
+  try {
+    const id = await criar(dono);
+    const t = (await aprovar(dono, id, await ler(dono, id))).json.tarefa;
+    const claude = new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern');
+    const passo = (acao: string, nota?: string) => claude.chamar('uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: t, acao, ...(nota ? { nota } : {}) });
+    assert.ok((await passo('aceitar')).ok);
+    assert.ok((await passo('iniciar')).ok);
+    assert.equal((await ler(dono, id, () => true)).tarefa_bloqueio, null);
+    assert.ok((await passo('bloquear', 'o cache precisa de outro banco')).ok);
+    const parada = await ler(dono, id, () => true);
+    assert.deepEqual([parada.sala.estado, parada.tarefa_estado, parada.tarefa_bloqueio], ['executando', 'bloqueada', 'o cache precisa de outro banco']);
+
+    // Dúvida pequena: ele retoma, e a sala volta a não poder ser encerrada no meio.
+    assert.ok((await passo('retomar')).ok);
+    assert.equal((await dono.acao('sala_encerrar', { sala: id })).status, 409);
+    assert.equal((await ler(dono, id, () => true)).sala.estado, 'executando', 'a recusa desfaz tudo');
+
+    assert.ok((await passo('bloquear', 'mudou o combinado')).ok);
+    assert.equal((await dono.acao('sala_encerrar', { sala: id })).status, 200);
+    const d = await ler(dono, id, () => true);
+    assert.deepEqual([d.sala.estado, d.tarefa_estado, d.tarefa_bloqueio], ['encerrada', 'cancelada', null]);
+    assert.equal((await passo('retomar')).ok, false);
+    assert.equal(verificarCorrente(amb.hub.ctx.banco).ok, true);
+  } finally { await fim(); }
+});
+
+test('a maior solução aceita cabe na tarefa, com o texto fixo do hub', () => {
+  const sala = { problema: 'ç'.repeat(4000) } as Sala;
+  const max = 64 * 1024;
+  for (const autor of ['openai', 'claude'] as const) {
+    const texto = textoDaSolucao(sala, { autor, conteudo: 'a'.repeat(tamanhoMaximoDaSolucao(sala, max)) } as Fala);
+    assert.ok(Buffer.byteLength(texto, 'utf8') <= max, `passou ${Buffer.byteLength(texto, 'utf8') - max} bytes`);
+  }
+});
+
 test('o agente interno da sala não ganha token nem acesso, e o identificador é reservado', async () => {
   const { dono, fim } = await preparar();
   try {
@@ -182,7 +245,7 @@ test('arquivar o projeto encerra a sala dele; sair do modo somente leitura devol
 });
 
 test('sala anterior à F-37: o resumo continua aprovável, com a discordância exposta; continuar leva à conversa livre', async () => {
-  const { amb, dono, fim } = await preparar();
+  const { amb, cen, dono, fim } = await preparar();
   try {
     const ctx = amb.hub.ctx;
     /** Como o hub antigo deixava: falas com posição, resumo de autor "sistema". */
@@ -196,7 +259,10 @@ test('sala anterior à F-37: o resumo continua aprovável, com a discordância e
     const a = antiga();
     const d = await ler(dono, a);
     assert.match(d.proposta.descricao, /NÃO declararam acordo \(ChatGPT: discorda; Claude: discorda\)/);
+    assert.equal(d.proposta.vale_como_escopo, false);
     assert.equal((await aprovar(dono, a, d)).status, 200);
+    const lista = await new ClienteMcp(amb.porta, cen.tokens.claude!, 'modern').chamar('uah_listar_tarefas', { projeto: 'proj-a' });
+    assert.deepEqual(lista.dados.tarefas.map((x: any) => [x.executavel, x.escopo_aprovado]), [[true, false]], 'resumo que ninguém confirmou não vale como escopo');
 
     // O resumo antigo não é solução de ninguém: confirmar antes de haver uma não vale.
     const b = antiga();

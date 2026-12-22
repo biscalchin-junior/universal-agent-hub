@@ -77,7 +77,8 @@ const TRANSICOES: Record<EstadoSala, EstadoSala[]> = {
   sintese_pronta: ['discutindo', 'encerrada'],
   aguardando_decisao: ['aprovada', 'discutindo', 'recusada', 'encerrada'],
   aprovada: ['executando', 'falhou', 'encerrada'],
-  executando: ['concluida', 'falhou', 'interrompida'],
+  // Encerrar daqui só passa com a tarefa bloqueada: cancelarTarefaDaSala recusa a que está andando (F-37).
+  executando: ['concluida', 'falhou', 'interrompida', 'encerrada'],
   interrompida: ['encerrada'],
   concluida: [],
   encerrada: [],

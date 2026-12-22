@@ -280,11 +280,22 @@ conversa** e **Encerrar**. Dúvida para você não trava: eles dizem qual é a s
 vez, sem limite por dia.
 
 **Decidir:** quando acham que chegaram lá, um escreve a **solução final** e o outro confirma ou continua. Vale só a última
-versão, e ninguém confirma a própria. Confirmada, o painel mostra o texto exato da tarefa. Você pode **Aprovar o plano** (a
+versão, e ninguém confirma a própria. Confirmada, o painel mostra o texto exato da tarefa. Você pode **Aprovar a solução** (a
 tarefa nasce aprovada para o Claude Code do projeto, que precisa ter "executar tarefa"; o vigia abre a janela como em qualquer
 tarefa), **Continuar a conversa** com um recado seu, **Recusar** ou **Encerrar**. Antes de o Claude Code começar, "Cancelar a
 tarefa e encerrar" invalida o plano aprovado, mesmo que ele já tenha aceitado ou bloqueado a tarefa. Nada é criado nem
-executado sem o seu clique. A aprovação valer também como escopo escrito é a Etapa 2 da F-37, ainda não feita.
+executado sem o seu clique.
+
+**Uma aprovação só (F-37):** a tarefa chega ao Claude Code com `escopo_aprovado: true`, e o texto dela manda gravar o escopo no
+projeto e implementar sem pedir outro "aprovo". O campo é calculado pelo hub e só sai em tarefa nascida de uma solução final
+confirmada, com a sua assinatura conferida; outro agente que copie o texto não o ganha. Resumo de sala anterior à F-37 também
+não. É uma orientação: o hub não controla o que o Claude Code faz, e regras do projeto que exijam aprovação no chat podem fazê-lo
+perguntar de novo. Commit, push, instalação e exclusão continuam pedindo autorização.
+
+**Se ele parar no meio:** mudança importante faz o Claude Code bloquear a tarefa com o motivo, que aparece na sala (reabra-a
+para atualizar). Dúvida pequena: responda na janela dele, e ele retoma. Mudou o combinado: **Levar de volta à conversa** cancela a
+tarefa, encerra a sala e deixa o formulário de uma conversa nova preenchido com o motivo, o pedido e a solução anterior. O que
+ele já alterou nos arquivos não é desfeito.
 
 ## 7. Cópias e restauração (DS7, P-1)
 

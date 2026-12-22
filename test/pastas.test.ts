@@ -151,6 +151,7 @@ test('vigia: o pedido da janela é fixo, diz o que chegou e não tem caractere q
     assert.doesNotMatch(p, /["%^&<>|]|[^\x20-\x7e]/, 'sem aspas, %, ^, &, redirecionamento nem acento');
     assert.equal(p.includes('uah_listar_tarefas'), t);
     assert.equal(p.includes('uah_ler_caixa'), msg);
+    assert.equal(p.includes('escopo_aprovado true'), t, 'a janela de mensagem não fala em escopo já aprovado (F-37)');
     assert.match(p, /pode ser fechada/);
   }
 });

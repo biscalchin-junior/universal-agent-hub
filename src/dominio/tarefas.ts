@@ -8,6 +8,7 @@ import { assinaturaValida, chaveQueAssinou, lerTextoDoDesafio } from './dono.ts'
 import { ancoraExiste } from './auditoria.ts';
 import { AVISO_DADO } from './mensagens.ts';
 import { espelharTarefaNaSala } from './salas.ts';
+import { SELO_ESCOPO } from './sintese.ts';
 import { jsonCanonico, novoId, sha256Hex } from '../util.ts';
 
 export type EstadoTarefa = 'proposta' | 'aprovada' | 'recusada' | 'aceita' | 'em_andamento' | 'concluida' | 'bloqueada' | 'cancelada';
@@ -90,6 +91,20 @@ export function conferirAprovacao(ctx: Contexto, t: Tarefa): ConferenciaAprovaca
 
 const ESTADOS_EXECUTAVEIS: EstadoTarefa[] = ['aprovada', 'aceita', 'em_andamento', 'bloqueada'];
 
+/**
+ * A aprovação desta tarefa vale também como escopo (F-37)? Só a que o próprio hub montou a partir de uma solução final: um
+ * agente que copie a linha para dentro do texto dele não ganha isso, porque o remetente é sempre o do token.
+ */
+function valeComoEscopo(t: Tarefa): boolean {
+  return t.de_agente === AGENTE_DA_SALA && t.descricao.startsWith(`${SELO_ESCOPO}\n`);
+}
+
+/** Por que o agente parou, para o dono decidir na sala. null se a tarefa não está bloqueada. */
+export function motivoDoBloqueio(ctx: Contexto, t: Tarefa): string | null {
+  if (t.estado !== 'bloqueada') return null;
+  return ctx.banco.um<{ nota: string | null }>('SELECT nota FROM tarefa_transicoes WHERE tarefa_id = ? ORDER BY id DESC LIMIT 1', t.id)?.nota ?? null;
+}
+
 function resumo(ctx: Contexto, t: Tarefa, agenteId: string) {
   const aprov = ctx.banco.um<{ decisao: string; motivo: string | null; criado_em: string }>(
     'SELECT decisao, motivo, criado_em FROM aprovacoes WHERE tarefa_id = ? ORDER BY criado_em DESC LIMIT 1', t.id,
@@ -101,6 +116,7 @@ function resumo(ctx: Contexto, t: Tarefa, agenteId: string) {
   return {
     id: t.id, titulo: t.titulo, descricao: t.descricao, de: t.de_agente, para: t.para_agente, estado: t.estado,
     executavel: conf.valida && t.para_agente === agenteId && t.estado !== 'bloqueada',
+    escopo_aprovado: conf.valida && valeComoEscopo(t),
     // "conferida" só existe onde a aprovação é reconferida (estados executáveis); fora deles, false pareceria "inválida".
     aprovacao: aprov ? { decisao: aprov.decisao, motivo: aprov.motivo, em: aprov.criado_em, conferida: ESTADOS_EXECUTAVEIS.includes(t.estado) ? conf.valida : undefined } : { decisao: 'pendente' },
     ultima_nota: ultima?.nota ?? null,

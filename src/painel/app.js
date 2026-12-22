@@ -399,6 +399,19 @@ const POSICOES_DA_SALA = {
   precisa_de_informacao: 'precisa de informação', indefinida: 'não declarou posição',
 };
 let salaAberta = null;
+/** Formulário já preenchido, quando uma tarefa travada volta para a conversa. Fica até a conversa nova começar. */
+let rascunhoDaSala = null;
+
+/** Quanto cabe no pedido do dono, em bytes (bytesProblema em src/dominio/salas.ts), com alguma folga. */
+const BYTES_DO_PEDIDO = 16_000;
+
+/** O pedido da conversa nova: por que parou, o que ele tinha pedido e, se couber, o que tinha aprovado. */
+function pedidoDeVolta(s, motivo, solucao) {
+  const base = `Esta conversa continua a "${s.titulo}". Eu aprovei a solução, o Claude Code começou e parou.\n\nPOR QUE ELE PAROU:\n${motivo}\n\nO QUE EU TINHA PEDIDO:\n${s.problema}`;
+  const inteiro = `${base}\n\nA SOLUÇÃO QUE EU TINHA APROVADO:\n${solucao}`;
+  if (new TextEncoder().encode(inteiro).length <= BYTES_DO_PEDIDO) return inteiro;
+  return `${base}\n\nA solução que eu tinha aprovado não coube aqui: procurem o escopo que o Claude Code gravou no projeto.`;
+}
 
 function cartaoDoResumo(f) {
   let s;
@@ -473,6 +486,11 @@ async function sala() {
   const projeto = el('select', {}, ativos.map((x) => el('option', { value: x.id }, x.id)));
   const titulo = el('input', { type: 'text', maxlength: 120, placeholder: 'Assunto em poucas palavras' });
   const problema = el('textarea', { rows: 8, placeholder: 'Escreva do seu jeito: uma ideia, um problema ou vários assuntos' });
+  if (rascunhoDaSala) {
+    if (ativos.some((x) => x.id === rascunhoDaSala.projeto)) projeto.value = rascunhoDaSala.projeto;
+    titulo.value = rascunhoDaSala.titulo;
+    problema.value = rascunhoDaSala.problema;
+  }
   const abrir = (id) => { salaAberta = id; return mostrar('sala'); };
   const leitura = el('div');
   const lendo = new Set(d.leitura);
@@ -502,12 +520,13 @@ async function sala() {
     nova = el('p', {}, 'Cadastre um projeto antes (aba Projetos e acessos).');
   } else {
     nova = el('div', {},
+      rascunhoDaSala ? el('p', { class: 'ok' }, 'Já preenchi com o motivo da parada e com o que você tinha pedido. Ajuste o que quiser e inicie.') : null,
       el('p', { class: 'aviso' }, 'O que você escrever aqui é enviado à OpenAI e à Anthropic pelas suas assinaturas e gasta a cota delas. Não cole senhas, chaves nem dados pessoais ou de clientes.'),
       el('p', { class: 'mudo' }, 'Antes da primeira sala, desligue o uso para treinamento nas configurações de privacidade das duas contas.'),
       el('label', {}, 'Projeto', projeto), leitura, el('label', {}, 'Título', titulo), el('label', {}, 'O que você quer', problema),
       el('button', { class: 'principal', onclick: () => executar('sala_criar',
         { projeto: projeto.value, titulo: titulo.value, problema: problema.value },
-        'Iniciar conversa', (r) => abrir(r.sala)) }, 'Iniciar conversa'));
+        'Iniciar conversa', (r) => { rascunhoDaSala = null; return abrir(r.sala); }) }, 'Iniciar conversa'));
   }
   return el('div', {},
     el('section', {}, el('h1', {}, 'Sala de discussão'),
@@ -535,6 +554,7 @@ async function telaDaSala(id) {
     el('div', { class: 'botoes' }, el('button', { onclick: () => { salaAberta = null; mostrar('sala'); } }, '← Todas as salas')),
     cabecalho, falas, aoVivo, falhaDeLeitura, controles);
   let ultima = 0;
+  let solucao = '';
   let desenhado = '';
   let relogio = null;
   let lendo = false;
@@ -557,17 +577,30 @@ async function telaDaSala(id) {
     if (d.proposta) {
       const p = d.proposta;
       const para = el('select', {}, p.candidatos.map((c) => el('option', { value: c }, c)));
-      partes.push(el('h2', {}, 'Tarefa para o Claude Code (é este texto que você aprova)'), el('div', { class: 'texto-agente' }, p.descricao));
+      const recusar = el('button', { class: 'perigo', onclick: () => agir('sala_recusar', { sala: id }, 'Recusar a solução') }, 'Recusar');
+      partes.push(el('h2', {}, 'A sua decisão (é este texto que você aprova)'), el('div', { class: 'texto-agente' }, p.descricao));
+      partes.push(el('p', { class: 'aviso' }, p.vale_como_escopo
+        ? 'Esta é a única aprovação: o Claude Code grava este texto como escopo no projeto e começa a fazer, sem perguntar "aprova?" de novo. Commit, envio ao GitHub, instalação e exclusão continuam pedindo a sua autorização.'
+        : 'Sala antiga: este resumo não foi confirmado pelos dois e não vale como escopo. O Claude Code ainda pode pedir a sua aprovação.'));
       partes.push(p.candidatos.length
         ? el('div', {}, el('label', {}, `Quem executa, no projeto ${p.projeto_id}`, para),
-          el('p', { class: 'mudo' }, 'A janela do Claude Code usa as permissões que você configurou nele: o hub não limita pasta nem ferramentas.'),
+          el('p', { class: 'mudo' }, 'A janela do Claude Code usa as permissões que você configurou nele: o hub não limita pasta nem ferramentas. Quer mudar algo? Escreva abaixo e use "Continuar a conversa".'),
           el('div', { class: 'botoes' },
-            el('button', { class: 'principal', onclick: () => executar('sala_aprovar', { sala: id, para: para.value }, 'Aprovar o plano', () => ler(), { ...p, para_agente: para.value }) }, 'Aprovar o plano'),
-            el('button', { class: 'perigo', onclick: () => agir('sala_recusar', { sala: id }, 'Recusar o plano') }, 'Recusar')))
+            el('button', { class: 'principal', onclick: () => executar('sala_aprovar', { sala: id, para: para.value }, 'Aprovar a solução', () => ler(), { ...p, para_agente: para.value }) }, 'Aprovar a solução'),
+            recusar))
         : el('div', {}, el('p', { class: 'aviso' }, 'Nenhum Claude Code pode executar tarefas neste projeto. Marque "executar tarefa" para ele em Projetos e acessos.'),
-          el('button', { class: 'perigo', onclick: () => agir('sala_recusar', { sala: id }, 'Recusar o plano') }, 'Recusar')));
+          recusar));
     }
     if (d.tarefa_estado) partes.push(el('p', {}, `Tarefa: ${d.tarefa_estado} (ver em Mensagens e tarefas).`));
+    if (d.tarefa_bloqueio) {
+      partes.push(el('h2', {}, 'O Claude Code parou e precisa de você'), el('div', { class: 'texto-agente' }, d.tarefa_bloqueio),
+        el('p', { class: 'mudo' }, 'Se for só uma dúvida, responda na janela dele e ele retoma. Se muda o combinado, leve de volta: esta tarefa é cancelada e uma conversa nova abre já preenchida. O que ele já alterou nos arquivos não é desfeito.'),
+        el('div', { class: 'botoes' }, el('button', { class: 'principal', onclick: () => executar('sala_encerrar', { sala: id }, 'Levar de volta à conversa', () => {
+          rascunhoDaSala = { projeto: d.sala.projeto_id, titulo: d.sala.titulo, problema: pedidoDeVolta(d.sala, d.tarefa_bloqueio, solucao) };
+          salaAberta = null;
+          return mostrar('sala');
+        }) }, 'Levar de volta à conversa')));
+    }
     decisao.replaceChildren(...partes);
   }
 
@@ -577,6 +610,8 @@ async function telaDaSala(id) {
     cabecalho.replaceChildren(el('h1', {}, s.titulo),
       el('p', {}, el('strong', {}, ESTADOS_DA_SALA[s.estado] ?? s.estado), s.motivo_estado ? ` — ${MOTIVOS_DA_SALA[s.motivo_estado] ?? s.motivo_estado}` : ''),
       el('p', { class: 'mudo' }, `Projeto ${s.projeto_id} · ${s.chamadas} pedidos aos modelos${s.estado === 'discutindo' ? ` (com ${s.max_chamadas}, a sala pergunta se você quer continuar)` : ''}`),
+      // A conversa pode ser longa, e a decisão fica no fim dela.
+      ...(d.proposta || d.tarefa_bloqueio ? [el('button', { class: 'principal', onclick: () => controles.scrollIntoView({ behavior: 'smooth' }) }, 'Ir para a decisão')] : []),
       el('div', { class: 'texto-agente' }, s.problema));
     const aberta = ['discutindo', 'pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
     const parada = ['pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
@@ -606,6 +641,7 @@ async function telaDaSala(id) {
         if (f.ordem <= ultima) continue;
         falas.append(cartaoDaFala(f));
         ultima = f.ordem;
+        if (f.tipo === 'sintese' && f.autor !== 'sistema') solucao = f.conteudo;
       }
       const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_chamadas}|${d.tarefa_estado}`;
       if (marca !== desenhado) { desenharControles(d); desenhado = marca; }

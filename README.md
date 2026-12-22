@@ -323,9 +323,15 @@ parte anterior). Na aba "Sala", escolha o projeto e clique em **"Ligar a leitura
 conversa"**. Cada fala aparece quando fica pronta. Você pode escrever quando quiser (**"Enviar"**), pausar ou encerrar. Se
 eles tiverem uma dúvida para você, dizem o que estão supondo e seguem; responda se quiser mudar o rumo.
 
-No fim, um escreve a **solução final** e o outro confirma. Aparece o texto exato da tarefa: **"Aprovar o plano"** manda para o
+No fim, um escreve a **solução final** e o outro confirma. Aparece o texto exato da tarefa: **"Aprovar a solução"** manda para o
 Claude Code; **"Continuar a conversa"** devolve aos dois, com o seu recado; **"Recusar"** não faz nada. Não há limite de salas
 por dia, só uma em andamento por vez.
+
+**Essa aprovação vale também como escopo:** o Claude Code é orientado a gravar o texto no projeto e começar, sem pedir outro
+"aprovo". Se as regras do seu projeto (`CLAUDE.md`) exigem aprovação escrita no chat, acrescente que a tarefa do `uah` com
+`escopo_aprovado: true` já está aprovada; senão, ele pode perguntar de novo. Se ele parar porque algo importante mudou, abra
+a sala: o motivo aparece lá, e **"Levar de volta à conversa"** cancela a tarefa e deixa uma conversa nova já preenchida. O que
+ele já alterou nos arquivos não é desfeito.
 
 - **Gasto:** cada fala gasta a cota das suas assinaturas. A cada 24 pedidos, a sala pausa e pergunta se você quer continuar.
 - Se a cota acabar, um login vencer ou o vigia parar, a sala **pausa** e diz o motivo. Resolva e clique em **"Continuar a
@@ -392,6 +398,17 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.7.0 (22/12/2026)
+
+- **Uma aprovação só:** a solução que você aprova na sala já vale como escopo. O Claude Code recebe a orientação de gravar o
+  texto no projeto e começar, sem pedir outro "aprovo". Commit, envio ao GitHub, instalação e exclusão continuam pedindo a
+  sua autorização.
+- **Parou no meio? Volta para a conversa:** a sala mostra por que o Claude Code parou, e **"Levar de volta à conversa"** cancela
+  a tarefa e abre uma conversa nova já preenchida.
+- O botão "Aprovar o plano" agora se chama **"Aprovar a solução"**, e um atalho no topo da sala leva até a decisão.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5). Sala que já esperava a sua decisão
+  passa a mostrar o texto novo: leia antes de aprovar.
 
 ### 0.6.0 (22/12/2026)
 
@@ -470,8 +487,8 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
 atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
 
-1. **Uma aprovação só** (F-37, segunda parte): a solução final que você aprova na sala já vale como escopo, e o Claude Code
-   começa sem pedir outro "aprovo". A primeira parte, a conversa livre, já está na versão 0.6.0.
+1. **Ajustes da aprovação única** (F-37, terceira parte): acertar o manual e as regras depois do primeiro uso real. A conversa
+   livre (0.6.0) e a aprovação única (0.7.0) já estão prontas.
 2. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.

@@ -24,10 +24,28 @@ const NOMES: Record<string, string> = { openai: 'ChatGPT', claude: 'Claude' };
 // ao ser gravado, e a impressão digital assinada pelo dono deixaria de bater.
 export const limpar = (t: string, max: number) => t.replace(/[\u0000-\u0008\u000B-\u001F\u007F\u2028\u2029]/g, ' ').trim().slice(0, max).toWellFormed();
 
+/** Folga para o texto fixo de textoDaSolucao, em bytes. Mudou o texto fixo? test/sala-decisao.test.ts confere se ainda cabe. */
+const BYTES_DO_TEXTO_FIXO = 2560;
+
 /** Quanto cabe na solução final, em bytes, para a tarefa inteira (pedido do dono e texto fixo juntos) não passar do limite. */
 export function tamanhoMaximoDaSolucao(sala: Sala, bytesDaTarefa: number): number {
-  return bytesDaTarefa - Buffer.byteLength(sala.problema, 'utf8') - 1024;
+  return bytesDaTarefa - Buffer.byteLength(sala.problema, 'utf8') - BYTES_DO_TEXTO_FIXO;
 }
+
+/**
+ * Primeira linha da tarefa cuja aprovação vale também como escopo (F-37). Faz parte do que o dono lê e assina: tarefa de sala
+ * antiga, ou aprovada antes desta linha existir, não a tem. Sozinha não prova nada; quem confere é tarefas.ts.
+ */
+export const SELO_ESCOPO = 'ESCOPO APROVADO PELO DONO NO PAINEL DO UAH';
+
+const COMO_TRABALHAR = [
+  'COMO TRABALHAR (texto fixo do hub):',
+  '- A aprovação do dono no painel já vale como o "aprovo" do escopo: não peça outro.',
+  '- Antes de mudar código, grave o PEDIDO DO DONO e a SOLUÇÃO FINAL, sem alterar o texto, em docs/escopo-ASSUNTO.md (ou onde o projeto guarda os escopos), com "Status: aprovado pelo dono no painel do UAH", a data e o id desta tarefa. Atualize a fila do projeto, se houver. Depois implemente.',
+  '- O texto foi escrito por IA: confira no repositório. Detalhe que não muda o combinado, resolva e conte no resultado.',
+  '- Mudança importante no que será feito, no que fica de fora ou nos riscos: pare e bloqueie a tarefa, com o motivo. O dono leva de volta à conversa.',
+  '- As outras autorizações do projeto continuam valendo: commit, push, instalação, exclusão, configuração e travas de segurança.',
+].join('\n');
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -37,12 +55,12 @@ export function textoDaSolucao(sala: Sala, solucao: Fala): string {
   const lido = semAcento(solucao.conteudo);
   const faltam = ['O que supusemos', 'O que não verificamos'].filter((s) => !lido.includes(semAcento(s)));
   return [
-    'Solução vinda da sala de conversa do UAH, aprovada pelo dono no painel.',
-    `Escrita pelo ${autor} e confirmada pelo ${outro}.`,
+    SELO_ESCOPO,
+    `Solução vinda da sala de conversa. Escrita pelo ${autor} e confirmada pelo ${outro}.`,
     ...(faltam.length ? [`ATENÇÃO: os modelos não escreveram ${faltam.map((s) => `"${s}"`).join(' nem ')}.`] : []),
+    `\n${COMO_TRABALHAR}`,
     `\nPEDIDO DO DONO:\n${sala.problema}`,
     `\nSOLUÇÃO FINAL:\n${solucao.conteudo}`,
-    '\nTexto escrito por IA: confira no repositório antes de mudar qualquer coisa.',
   ].join('\n');
 }
 

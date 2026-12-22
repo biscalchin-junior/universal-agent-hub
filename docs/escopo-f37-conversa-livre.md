@@ -41,6 +41,11 @@ obrigatória em cada fala, o teto de 6 perguntas por sala, a pausa a cada pergun
 ## Andamento
 
 - **Etapa 1 (22/12/2026): feita** (versão 0.6.0), com testes só de modelos falsos; a tela da sala foi ajustada ao mínimo
-  para funcionar. Falta a conversa real do usuário.
-- **Próxima, Etapa 2:** a tarefa aprovada na sala dizer ao Claude Code que o texto já é o escopo aprovado (gravar e
-  implementar, sem outro "aprovo"; mudança importante volta à sala), e revisar a tela.
+  para funcionar. **Conversa real feita pelo usuário no mesmo dia, e funcionou:** 11 pedidos aos modelos, dois acordos e
+  "Continuar a conversa" com recado testado.
+- **Etapa 2 (22/12/2026): feita** (versão 0.7.0), só com testes automáticos. A tarefa da sala chega com `escopo_aprovado: true`
+  e a orientação de gravar e implementar; tarefa parada mostra o motivo na sala e volta por uma conversa nova já preenchida
+  (o banco prende cada sala à primeira tarefa). A regra do `AGENTS.md` e a regra 4 da fila foram adiantadas da Etapa 3, porque
+  o teste depende delas. Falta o teste real: aprovar a sala "Proteção dos arquivos de senha" (F-08).
+- **Próxima, Etapa 3:** depois do teste real, corrigir o que ele mostrar, revisar o manual e acertar o `CLAUDE.md` do projeto
+  (e, só se o usuário quiser, a regra pessoal dele em `~/.claude/CLAUDE.md`).

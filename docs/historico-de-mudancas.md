@@ -24,6 +24,19 @@ Modelo:
 
 ---
 
+## 2026-12-22: a aprovação na sala vale como escopo (F-37, Etapa 2), versão 0.7.0
+- **Pedido:** Etapa 2 de `docs/escopo-f37-conversa-livre.md`; o usuário quer o aceite do escopo uma vez só, na sala.
+- **Antes:** a tarefa aprovada dizia só que veio da sala, e o Claude Code podia escrever outro escopo e pedir outro "aprovo".
+  Tarefa parada depois de iniciada deixava a sala presa em "executando", sem mostrar o motivo.
+- **Depois:** o texto aprovado começa com `SELO_ESCOPO` e diz como trabalhar; o hub entrega `escopo_aprovado: true` e o pedido
+  da janela do vigia explica o campo. A sala mostra por que a tarefa parou, e "Levar de volta à conversa" cancela a tarefa e
+  preenche uma conversa nova. Regra nova no `AGENTS.md` e na regra 4 da fila.
+- **Onde:** `src/dominio/sintese.ts`, `tarefas.ts`, `decisao.ts` e `salas.ts` na mesma pasta, `src/http/mcp.ts`,
+  `src/http/painel.ts`, `src/vigia.ts` e `src/painel/app.js`; testes em `test/sala-decisao.test.ts` e `test/pastas.test.ts`.
+- **Atenção:** a volta abre outra sala, e não a mesma: no banco, a sala fica ligada para sempre à primeira tarefa. O campo só
+  vale para tarefa do agente interno `sala-uah` com a assinatura conferida; o selo sozinho não prova nada. A folga do texto fixo
+  subiu de 1024 para 2560 bytes. Hub e vigia precisam ser reabertos juntos.
+
 ## 2026-12-22: conversa livre e solução final na sala (F-37, Etapa 1), versão 0.6.0
 - **Pedido:** "eu queria algo mais fluido que as ias fossem livres para pensar processar argumentar e trazer soluções eu não
   quero engessar"; escopo aprovado em `docs/escopo-f37-conversa-livre.md`.

@@ -8,18 +8,24 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **F-37 (conversa livre na sala), 22/12/2026:** Etapa 1 pronta no código (versão 0.6.0), só com modelos falsos. Falta o
-  usuário conferir a tela numa conversa real (hub e vigia reabertos) e as Etapas 2 e 3 de
-  `docs/escopo-f37-conversa-livre.md`. Verificar com `npm run verificar`. Modelo: mais capaz (mexe na aprovação do dono).
+- **F-37 (conversa livre na sala), 22/12/2026:** Etapa 1 (0.6.0) conferida pelo usuário numa conversa real: 11 pedidos aos
+  modelos, dois acordos e "Continuar a conversa" com recado. Etapa 2 (0.7.0, aprovação que vale como escopo) pronta no
+  código, só com testes automáticos.
+  - **Falta:** o usuário reabrir hub e vigia, ler e aprovar a sala "Proteção dos arquivos de senha" (F-08, ampliar o gancho
+    de senhas), que espera a decisão dele, e ver se o Claude Code começa sem pedir outro "aprovo". Depois, a Etapa 3 de
+    `docs/escopo-f37-conversa-livre.md`.
+  - **Atenção:** a regra pessoal do usuário (`~/.claude/CLAUDE.md`, "Aprovação só por escrito") não conhece a aprovação da
+    sala. Se o Claude Code perguntar de novo, a causa provável é ela; só o usuário decide mudá-la.
+  - **Verificar:** `npm run verificar`. **Modelo:** intermediário (Etapa 3).
 - **Onde parou (22/12/2026):** versão 0.3.0 enviada ao GitHub, com F-23 (pastas e vigia), F-25 (vigia para mensagens),
   F-26 (modo escriba), F-27 (vigia liga com o hub) e F-28 (sala de discussão, pelas assinaturas). A F-28 foi concluída
   depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
   Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
   conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). A versão 0.6.0 (F-37) tem
-  commit local, **ainda não enviada ao GitHub**: espera a conversa real do usuário.
+  commit local, **ainda não enviada ao GitHub**: a conversa real já foi feita, e o envio depende do pedido do usuário.
 - **O que falta:**
   - F-32 (uso das assinaturas no canto do painel): escopo proposto no chat, aguardando o "aprovo".
-  - F-28: ainda sem prova real, "Aprovar o plano" até o vigia abrir o Claude Code e a tarefa terminar (há teste
+  - F-28: ainda sem prova real, "Aprovar a solução" até o vigia abrir o Claude Code e a tarefa terminar (há teste
     automático com programas falsos). Conferir na primeira sala cujo plano o usuário queira mesmo executar.
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
     depois "altere o `src/vigia.ts`" (deve ser recusado); provar também que o escriba não cria nem atualiza tarefa.

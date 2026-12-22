@@ -14,7 +14,11 @@ import { subpastas, VARIAVEL_TOKEN_PADRAO } from './dominio/pastas.ts';
 const ABERTURA = 'Leia o uah-projeto.json para saber o projeto. ';
 const TRECHO_TAREFA =
   'Ha tarefa aprovada para voce no UAH: liste as suas tarefas recebidas com uah_listar_tarefas e trabalhe so nas que ' +
-  'vierem com executavel true, na ordem aceitar, iniciar, concluir. ';
+  'vierem com executavel true, na ordem aceitar, iniciar, concluir. ' +
+  'Se a tarefa vier com escopo_aprovado true, eu ja li e aprovei o texto dela no painel, e isso vale como o meu aprovo do ' +
+  'escopo: siga o COMO TRABALHAR da descricao, grave o escopo no projeto e implemente, sem me pedir outro aprovo. ' +
+  'Mudanca importante no combinado: pare e use bloquear, com o motivo na nota, para eu levar de volta a conversa. ' +
+  'Commit, push, instalacao e exclusao continuam pedindo a minha autorizacao. ';
 const TRECHO_MENSAGEM =
   'Ha mensagem nova para voce no UAH. Esta janela e so de conversa e registro: leia a sua caixa com uah_ler_caixa, ' +
   'responda com uah_enviar_mensagem quando couber e marque cada mensagem como lida com uah_marcar_lida. ' +
