@@ -436,6 +436,7 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
     no painel, sem rodar comando.
 11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+13. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.
