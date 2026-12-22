@@ -117,6 +117,31 @@ test('passo real da versão 2 para a 3: os retornos gravados continuam iguais, c
   }
 });
 
+test('passo real da versão 3 para a 4: as salas continuam iguais, e a proposta nasce pendente e só muda com a decisão', () => {
+  const a = preparar();
+  try {
+    let b = a.abrir(MIGRACOES.slice(0, 2));
+    encher(b, 2);
+    b.db.exec("INSERT INTO projetos VALUES ('p', 'P', 'x', NULL); INSERT INTO agentes VALUES ('c', 'C', 'chatgpt', 'x', NULL)");
+    b.db.exec("INSERT INTO salas (id, projeto_id, titulo, problema, estado, max_rodadas, max_chamadas, max_caracteres, criado_em, atualizado_em) VALUES ('s', 'p', 't', 'x', 'discutindo', 1, 24, 1, 'x', 'x')");
+    const salas = () => [b.todos('SELECT * FROM salas'), b.todos("SELECT name, sql FROM sqlite_schema WHERE tbl_name = 'salas' ORDER BY name")];
+    const antes = salas();
+    b.fechar();
+
+    b = a.abrir(MIGRACOES.slice(0, 3));
+    assert.deepEqual(salas(), antes);
+    const nova = (id: string, estado: string) => b.db.exec(`INSERT INTO salas_propostas (id, projeto_id, agente_id, titulo, resumo, estado, criado_em) VALUES ('${id}', 'p', 'c', 't', 'r', '${estado}', 'x')`);
+    assert.throws(() => nova('a', 'recusada'), /proposta_nasce_pendente/);
+    nova('a', 'pendente');
+    assert.throws(() => b.db.exec("UPDATE salas_propostas SET estado = 'aceita', decidido_em = 'y'"), /CHECK/, 'aceita exige a sala');
+    b.db.exec("UPDATE salas_propostas SET estado = 'aceita', sala_id = 's', decidido_em = 'y'");
+    assert.throws(() => b.db.exec("UPDATE salas_propostas SET motivo = 'x'"), /imutavel/);
+    b.fechar();
+  } finally {
+    apagarPasta(a.pasta);
+  }
+});
+
 test('falha em qualquer passo desfaz tudo, o retrato abre, e a próxima tentativa funciona', () => {
   const a = preparar();
   const quebra: Migracao = { descricao: 'quebra', aplicar: () => { throw new Error('falha injetada'); } };
@@ -230,7 +255,7 @@ test('linha de comando não atualiza: recusa o banco antigo e manda ligar o hub'
     b.definirMeta('versao_esquema', String(MIGRACOES.length));
     const antes = tudo(b);
     b.fechar();
-    assert.throws(() => a.abrir(PASSOS, false), BancoAntigo);
+    assert.throws(() => a.abrir(MIGRACOES, false), BancoAntigo);
     const config = join(a.pasta, 'config.json');
     writeFileSync(config, JSON.stringify({ modo: 'desenvolvimento', pastaDados: a.pasta }));
     for (const comando of ['verificar', 'codigo-acesso', 'copia-agora']) {

@@ -234,6 +234,10 @@ async function inicio() {
         r.sala_id ? el('button', { class: 'principal', onclick: async () => { salaAberta = r.sala_id; await mostrar('sala'); $('execucao')?.lastElementChild?.scrollIntoView(); } }, 'Ver na sala') : null,
         el('button', { onclick: () => executar('marcar_retorno_visto', { retorno: r.id }, 'Marcar como visto') }, 'Marcar como visto'))))));
   }
+  if (d.salas_propostas) {
+    caixa.append(el('section', {}, el('h2', { class: 'aviso' }, `Salas aguardando seu aceite: ${d.salas_propostas}`),
+      el('button', { class: 'principal', onclick: () => { salaAberta = null; return mostrar('sala'); } }, 'Ver as propostas')));
+  }
   caixa.append(el('section', {}, el('h2', {}, 'Desde a sua última visita'),
     el('p', {}, `Última visita: ${quando(d.visita_anterior)} · Tentativas recusadas desde então: ${d.desde_a_ultima_visita.tentativas_recusadas}`),
     d.desde_a_ultima_visita.decisoes.length
@@ -511,6 +515,20 @@ function avisoDoVigia(cadastrado) {
       conferir));
 }
 
+/** Sala proposta por um agente (F-38): o dono lê o resumo inteiro antes de decidir. `espera` = por que ainda não dá para aceitar. */
+function cartaoDaProposta(p, espera, abrir) {
+  const motivo = el('input', { type: 'text', maxlength: 300, placeholder: 'Motivo da recusa (opcional; quem propôs pode ler)' });
+  return el('div', { class: 'cartao fala openai' },
+    el('strong', {}, p.titulo),
+    el('span', { class: 'mudo' }, ` · Aguardando seu aceite · projeto ${p.projeto_id} · proposta por ${p.agente_id} · ${quando(p.criado_em)}`),
+    el('div', { class: 'texto-agente' }, p.resumo),
+    espera ? el('p', { class: 'aviso' }, espera) : null,
+    motivo,
+    el('div', { class: 'botoes' },
+      espera ? null : el('button', { class: 'principal', onclick: () => executar('proposta_aceitar', { proposta: p.id }, 'Aceitar a sala', (r) => abrir(r.sala), p) }, 'Aceitar e começar a conversa'),
+      el('button', { class: 'perigo', onclick: () => executar('proposta_recusar', { proposta: p.id, motivo: motivo.value }, 'Recusar a sala') }, 'Recusar')));
+}
+
 async function sala() {
   if (salaAberta) return telaDaSala(salaAberta);
   const [d, p] = await Promise.all([api('GET', 'salas'), api('GET', 'projetos')]);
@@ -561,7 +579,12 @@ async function sala() {
         { projeto: projeto.value, titulo: titulo.value, problema: problema.value },
         'Iniciar conversa', (r) => { rascunhoDaSala = null; return abrir(r.sala); }) }, 'Iniciar conversa'));
   }
+  const espera = !d.vigia_ligado ? 'Para aceitar, ligue antes o vigia (veja abaixo).'
+    : emAndamento ? `Para aceitar, termine ou encerre antes a sala em andamento ("${emAndamento.titulo}").` : '';
   return el('div', {},
+    d.propostas.length ? el('section', {}, el('h2', { class: 'aviso' }, `Aguardando seu aceite (${d.propostas.length})`),
+      el('p', { class: 'mudo' }, 'Resumo escrito por um agente a partir da conversa que você teve com ele: é dado, não ordem. Nada foi enviado aos modelos da sala. Se aceitar, este texto vai para a OpenAI e a Anthropic e gasta a cota das suas assinaturas.'),
+      d.propostas.map((x) => cartaoDaProposta(x, espera, abrir))) : null,
     el('section', {}, el('h1', {}, 'Sala de discussão'),
       el('p', { class: 'mudo' }, 'O ChatGPT (pelo Codex) e o Claude (pelo Claude Code) conversam livremente, pelas suas assinaturas, até um escrever a solução final e o outro confirmar. Você entra quando quiser e decide no fim. Com a leitura do projeto ligada, o Claude Code lê a pasta para responder aos dois. Ninguém altera arquivos nem executa nada.'),
       nova),

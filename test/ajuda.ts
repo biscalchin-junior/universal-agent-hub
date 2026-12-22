@@ -249,6 +249,7 @@ export class Dono {
   /** O que a tela mostra antes do clique, nas ações em que a aba confere isso ao assinar. */
   async naTela(acao: string, entrada: Record<string, unknown>): Promise<any> {
     if (acao === 'decidir_tarefa') return (await this.get('aprovacoes')).json.tarefas?.find((t: { id: string }) => t.id === entrada.tarefa);
+    if (acao === 'proposta_aceitar') return (await this.get('salas')).json.propostas?.find((p: { id: string }) => p.id === entrada.proposta);
     if (acao === 'reancorar_corrente') return (await this.get('corrente')).json;
     if (acao === 'confirmar_restauracao') return (await this.get('inicio')).json.restauracao_pendente;
     return undefined;

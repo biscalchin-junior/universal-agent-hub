@@ -17,6 +17,7 @@ import {
   conferirNovaSala, conferirOrientacao, continuarSala, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala,
   recuperarSalas, registrarIntervencao,
 } from './salas.ts';
+import { aceitarProposta, conferirMotivo, propostaPendente, recusarProposta, recusarPropostasDoProjeto } from './propostas.ts';
 import { aprovarSala, dadosDaAprovacao, encerrarSalaETarefa, recusarSala } from './decisao.ts';
 
 type Entrada = Record<string, unknown>;
@@ -63,6 +64,14 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
       });
       return { projeto: n.projeto, titulo: n.titulo, problema: n.problema };
     }
+    case 'proposta_aceitar': {
+      exigirVigia(sala);
+      const p = propostaPendente(ctx, texto(e.proposta, 'proposta', 48));
+      const n = conferirNovaSala(ctx, { projeto: p.projeto_id, titulo: p.titulo, problema: p.resumo });
+      return { proposta: p.id, projeto: n.projeto, titulo: n.titulo, problema: n.problema };
+    }
+    case 'proposta_recusar':
+      return { proposta: propostaPendente(ctx, texto(e.proposta, 'proposta', 48)).id, motivo: conferirMotivo(texto(e.motivo, 'motivo', 1000)) };
     case 'sala_leitura': {
       const p = obterProjeto(ctx, slug(e.projeto, 'projeto'));
       if (!p || p.arquivado_em) throw new ErroUAH('nao_encontrado', MSG.projeto, 404);
@@ -180,6 +189,18 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       sala.coordenador.conduzir(id);
       return { sala: id };
     }
+    case 'proposta_aceitar': {
+      const id = naSala(() => aceitarProposta(ctx, d.proposta, { projeto: d.projeto, titulo: d.titulo, problema: d.problema }).id);
+      sala.coordenador.conduzir(id);
+      return { sala: id };
+    }
+    case 'proposta_recusar':
+      return ctx.banco.transacao(() => {
+        const projeto = propostaPendente(ctx, d.proposta).projeto_id;
+        recusarProposta(ctx, d.proposta, d.motivo);
+        registro({ proposta: d.proposta }, projeto);
+        return { ok: true };
+      });
     case 'sala_leitura':
       return ctx.banco.transacao(() => {
         definirLeitura(ctx, d.projeto, d.ligar === true);
@@ -219,6 +240,7 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       const salas = ctx.banco.transacao(() => {
         arquivarProjeto(ctx, d.id);
         const ids = encerrarSalasDoProjeto(ctx, d.id);
+        recusarPropostasDoProjeto(ctx, d.id);
         registro({ projeto: d.id }, d.id);
         return ids;
       });

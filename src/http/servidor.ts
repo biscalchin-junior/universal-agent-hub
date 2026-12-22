@@ -40,6 +40,10 @@ export class ServidorHttp {
         if (ferramenta === 'uah_criar_tarefa' && !ctx.limitador.permitir(`tarefas:${agenteId}`, ctx.config.limites.tarefasPorHora, 3600_000, ctx.agora())) {
           throw new ErroUAH('limite_tarefas', MSG.limite, 429);
         }
+        // Proposta de sala (F-38): conta à parte, com o mesmo teto por hora.
+        if (ferramenta === 'uah_propor_sala' && !ctx.limitador.permitir(`propostas:${agenteId}`, ctx.config.limites.tarefasPorHora, 3600_000, ctx.agora())) {
+          throw new ErroUAH('limite_tarefas', MSG.limite, 429);
+        }
       },
       aoRecusar: (agenteId, ferramenta, e, projetoId) => {
         ctx.somador.recusa(ctx.agora(), {

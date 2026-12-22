@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-37`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-38`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,17 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-22: sala proposta pelo ChatGPT, com aceite do dono (F-38), versão 0.10.0
+- **Pedido:** "todo início de conversa feito pelo chatgpt crie uma sessão na sala [...] fica aqui na lista das salas como pendente de
+  aceite"; escopo em `docs/escopo-f38-sala-proposta-pelo-chatgpt.md`.
+- **Antes:** só o dono criava sala, escrevendo tudo no painel.
+- **Depois:** o agente propõe com título e resumo; a proposta espera no Início e na aba Sala; aceita, vira sala com esse texto;
+  recusada, fica encerrada. Quem propôs lê a situação e a solução final.
+- **Onde:** `src/dominio/propostas.ts`; ferramentas `uah_propor_sala` e `uah_ver_salas_propostas` em `src/http/mcp.ts`; ações
+  `proposta_aceitar` e `proposta_recusar`; o banco passa à versão 4 (tabela `salas_propostas`).
+- **Atenção:** o hub não vê a conversa do ChatGPT, então não há sala a cada conversa: depende de ele chamar a ferramenta. O texto do
+  agente vira o "pedido do dono" da sala depois do aceite; por isso o aceite assina o resumo inteiro.
 
 ## 2026-12-22: a execução continua a conversa da sala (F-36, complemento da Etapa 1), versão 0.9.0
 - **Pedido:** "toda interação dessa sessão volta para a janela da sala a qual aquele pedido pertence... essa foi a minha ideia".

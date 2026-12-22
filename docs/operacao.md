@@ -129,7 +129,7 @@ Depois de criar ou trocar o token, **saia de verdade** do ChatGPT (ícone perto 
 Quando o token é revogado, o ChatGPT só diz que o servidor "não está disponível", sem dar o motivo. O motivo aparece
 no Histórico do painel.
 
-**Use o modo Work, não o Chat.** No modo Chat, o aplicativo conecta, mostra "uah · 11 ferramentas" nas
+**Use o modo Work, não o Chat.** No modo Chat, o aplicativo conecta, mostra "uah · 13 ferramentas" nas
 configurações e o hub registra a conexão, mas a conversa não recebe as ferramentas: o ChatGPT responde que o servidor
 "não está disponível nesta sessão". Na conversa nova em **Work**, as ferramentas funcionam (conferido em 20/12/2026).
 
@@ -173,12 +173,12 @@ Conferido em 20/12/2026 (pasta de teste `.local/teste-claude`):
 
 ### O que os agentes podem fazer
 
-São 11 ferramentas: `uah_quem_sou_eu`, `uah_listar_projetos`, `uah_agentes_do_projeto`, `uah_enviar_mensagem`,
+São 13 ferramentas: `uah_quem_sou_eu`, `uah_listar_projetos`, `uah_agentes_do_projeto`, `uah_enviar_mensagem`,
 `uah_ler_caixa`, `uah_marcar_lida`, `uah_criar_tarefa`, `uah_listar_tarefas`, `uah_atualizar_tarefa`,
-`uah_situacao_aprovacao` e `uah_ver_historico`. Nenhuma delas aprova, administra ou mexe em credenciais: isso é só
-no painel.
+`uah_situacao_aprovacao`, `uah_ver_historico`, `uah_propor_sala` e `uah_ver_salas_propostas` (as duas últimas, F-38, na seção
+6.1). Nenhuma delas aprova, administra ou mexe em credenciais: isso é só no painel.
 
-A 12ª, `uah_listar_pastas` (F-23), só aparece para os agentes de `agentesQueVeemPastas` (seção 2). Ela devolve só
+A 14ª, `uah_listar_pastas` (F-23), só aparece para os agentes de `agentesQueVeemPastas` (seção 2). Ela devolve só
 os **nomes** das subpastas diretas de `pastaProjetos`: sem arquivos, sem pastas ocultas (com `.`) ou de sistema
 (com `$`), sem atalhos e junções, até 200. `projeto_do_hub` só vem preenchido quando a pasta tem um
 `uah-projeto.json` válido **e** o agente tem acesso a esse projeto; pasta de projeto alheio sai como pasta comum. O
@@ -287,6 +287,15 @@ conversa**. Não há rodadas nem formato: os dois argumentam, perguntam ao proje
 inteira, quando fica pronta. Você pode escrever a qualquer momento e **Enviar** (até 60 recados por sala), **Pausar**, **Continuar a
 conversa** e **Encerrar**. Dúvida para você não trava: eles dizem qual é a suposição e seguem. Só uma sala em andamento por
 vez, sem limite por dia.
+
+**Sala proposta por um agente (F-38):** o agente com "pedir tarefa" no projeto usa `uah_propor_sala` (título e resumo de até 16 KB).
+A proposta fica pendente, no Início e na aba **Sala**, até você **Aceitar e começar a conversa** ou **Recusar** (motivo opcional, que o
+agente pode ler). O aceite é assinado com o texto exato do resumo, que vira o assunto da sala; antes dele, nenhum modelo é chamado.
+Se houver sala em andamento ou o vigia estiver desligado, a proposta continua pendente. Limites: 10 pendentes por projeto, igual a
+outra pendente é recusada, e o mesmo teto por hora das tarefas. Arquivar o projeto recusa as pendentes. Com `uah_ver_salas_propostas`, o
+agente acompanha só as que ele propôs e lê a solução final depois de confirmada. O hub não vê a conversa do ChatGPT: quem decide
+propor é ele, orientado pela descrição da ferramenta; se ele esquecer, peça. A janela escriba do vigia (F-26) também consegue
+propor sala, sempre à espera do seu aceite.
 
 **Decidir:** quando acham que chegaram lá, um escreve a **solução final** e o outro confirma ou continua. Vale só a última
 versão, e ninguém confirma a própria. Confirmada, o painel mostra o texto exato da tarefa. Você pode **Aprovar a solução** (a

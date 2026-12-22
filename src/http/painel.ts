@@ -13,6 +13,7 @@ import {
 } from '../dominio/dono.ts';
 import { executarAcao, prepararAcao, type Conducao } from '../dominio/acoes.ts';
 import { falasDaSala, leituraLigada, listarSalas, obterSala } from '../dominio/salas.ts';
+import { propostasPendentes } from '../dominio/propostas.ts';
 import { padraoDeSegredo } from '../dominio/filtro.ts';
 import { listarProjetos, listarAcessos } from '../dominio/projetos.ts';
 import { listarAgentes, AVISO_VENCIMENTO_MS, TIPO_VIGIA_DA_SALA } from '../dominio/agentes.ts';
@@ -156,6 +157,7 @@ export class Painel {
           vigia_ligado: this.sala.fila?.vigiaLigado ?? true,
           vigia_cadastrado: listarAgentes(ctx).some((a) => a.tipo_cliente === TIPO_VIGIA_DA_SALA && !a.arquivado_em),
           salas: listarSalas(ctx, null),
+          propostas: propostasPendentes(ctx),
           leitura: listarProjetos(ctx).map((p) => p.id).filter((id) => leituraLigada(ctx, id)),
         });
       case 'sala': {
@@ -190,6 +192,7 @@ export class Painel {
           senha_trocada_recentemente: trocada && agora - Date.parse(trocada) < 7 * 24 * 3600_000 ? trocada : null,
           alertas: ctx.banco.todos('SELECT id, tipo, texto, criado_em FROM alertas WHERE visto_em IS NULL ORDER BY id DESC'),
           retornos: retornosNaoVistos(ctx),
+          salas_propostas: propostasPendentes(ctx).length,
           pendentes: Number(ctx.banco.um<{ n: number }>("SELECT COUNT(*) AS n FROM tarefas WHERE estado = 'proposta'")!.n),
           somente_leitura: motivoSomenteLeitura(ctx),
           restauracao_pendente: ctx.banco.meta('restauracao_pendente') ? JSON.parse(ctx.banco.meta('restauracao_pendente')!) : null,

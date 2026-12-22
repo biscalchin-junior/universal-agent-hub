@@ -48,7 +48,7 @@ Janelas abertas com o mesmo comando do vigia, mais `--settings` com o caminho de
 - **Complemento da Etapa 1 (22/12/2026): feito** (versão 0.9.0). O usuário explicou a ideia: "toda interação dessa sessão volta
   para a janela da sala a qual aquele pedido pertence". A execução passou a continuar a conversa da sala, com os passos e as
   respostas do dono. Provado com o Claude Code real num hub de teste: pergunta, resposta escolhida (`PostToolUse`) e texto final
-  chegaram em ordem, e `UserPromptSubmit` traz o que é digitado. Falta o usuário ver com uma sala real.
+  chegaram em ordem, e `UserPromptSubmit` traz o que é digitado. O usuário viu numa sala real no mesmo dia, do pedido ao texto final.
 - **Próxima, Etapa 2:** responder pelo painel, com o texto chegando à janela. Caminhos vistos na documentação, nenhum provado: o
   gancho `Stop` espera a resposta e devolve `decision: block` com o texto; `asyncRewake`; `--channels` (em teste pela Anthropic).
   Antes de codar, provar com o programa real e decidir como a janela distingue o dono de outro agente.

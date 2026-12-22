@@ -202,7 +202,7 @@ Depois:
    - **Tipo**: **HTTP com streaming**
    - **URL**: `http://127.0.0.1:3070/mcp`
    - **Variável de ambiente de token do portador**: `UAH_TOKEN_CHATGPT`. Aqui vai o **nome**, não o token.
-3. Salve. Na lista deve aparecer **"uah · 11 ferramentas"** (12 se você ligou a lista de pastas, no fim da seção 10).
+3. Salve. Na lista deve aparecer **"uah · 13 ferramentas"** (14 se você ligou a lista de pastas, no fim da seção 10).
 4. **Saia de verdade** do ChatGPT (ícone perto do relógio → **Sair**) e abra de novo.
 5. **Use o modo Work, não o Chat.** No Chat, o ChatGPT diz que o servidor "não está disponível", mesmo conectado.
 6. Numa conversa nova em **Work**, teste com: *"Use o servidor uah e me diga quem você é no hub."* A resposta deve
@@ -328,6 +328,16 @@ parte anterior). Na aba "Sala", escolha o projeto e clique em **"Ligar a leitura
 conversa"**. Cada fala aparece quando fica pronta. Você pode escrever quando quiser (**"Enviar"**), pausar ou encerrar. Se
 eles tiverem uma dúvida para você, dizem o que estão supondo e seguem; responda se quiser mudar o rumo.
 
+**Começar pelo ChatGPT:** numa conversa em **Work**, peça *"abra uma sala no hub sobre isso, no projeto meu-app"*. Ele também é
+orientado a propor sozinho quando surge um assunto novo que precise de discussão, mas pode esquecer. A proposta aparece no
+**"Início"** e na aba "Sala" como **"Aguardando seu aceite"**, com o resumo que ele escreveu: leia e clique em **"Aceitar e começar a
+conversa"** ou **"Recusar"** (o motivo é opcional, e ele pode ler).
+
+- Nada vai aos modelos da sala antes do aceite. Eles só conhecem o resumo, não a conversa inteira.
+- Com outra sala em andamento, a proposta espera. Cabem 10 pendentes por projeto, e uma igual a outra pendente é recusada.
+- Depois, pergunte ao ChatGPT *"como ficou a sala?"*: ele lê a situação e a solução final das salas que ele propôs, e só delas.
+- Quem propõe precisa da permissão **"pedir tarefa"** no projeto.
+
 No fim, um escreve a **solução final** e o outro confirma. Aparece o texto exato da tarefa: **"Aprovar a solução"** manda para o
 Claude Code; **"Continuar a conversa"** devolve aos dois, com o seu recado; **"Recusar"** não faz nada. Não há limite de salas
 por dia, só uma em andamento por vez.
@@ -412,6 +422,15 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.10.0 (22/12/2026)
+
+- **Comece uma sala pela conversa do ChatGPT:** ele propõe a discussão com um resumo do que vocês falaram, e ela aparece no
+  Início e na aba "Sala" como **"Aguardando seu aceite"**. Só começa quando você aceita; recusar não gasta cota.
+- **O resultado volta para o ChatGPT:** pergunte a ele "como ficou a sala?".
+- **Ao atualizar:** feche e abra de novo o hub, **o vigia e o ChatGPT** (ícone perto do relógio → Sair), e recarregue o painel
+  (F5). O ChatGPT passa a mostrar 13 ferramentas (14 com a lista de pastas). O hub atualiza o banco sozinho ao ligar; depois
+  disso, uma versão anterior não abre mais os seus dados.
 
 ### 0.9.0 (22/12/2026)
 

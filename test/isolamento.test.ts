@@ -39,6 +39,8 @@ for (const era of ['legacy', 'modern'] as Era[]) {
       ['uah_atualizar_tarefa', { projeto: 'proj-a', tarefa_id: tarefa.dados.id, acao: 'cancelar' }],
       ['uah_situacao_aprovacao', { projeto: 'proj-a', tarefa_id: tarefa.dados.id }],
       ['uah_ver_historico', { projeto: 'proj-a' }],
+      ['uah_propor_sala', { projeto: 'proj-a', titulo: 'x', resumo: 'y' }],
+      ['uah_ver_salas_propostas', { projeto: 'proj-a' }],
     ];
     for (const [nome, args] of tentativas) {
       const r = await soB.chamar(nome, args);

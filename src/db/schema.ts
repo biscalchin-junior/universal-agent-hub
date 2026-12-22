@@ -49,6 +49,36 @@ BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
       for (const p of pecas) if (p.type !== 'table') db.exec(p.sql);
     },
   },
+  {
+    // F-38: sala proposta por um agente. Tabela à parte: as salas e as travas delas não mudam. Só a decisão do dono a altera.
+    descricao: 'salas propostas por agentes',
+    aplicar: (db) => db.exec(`
+CREATE TABLE salas_propostas (
+  id TEXT PRIMARY KEY,
+  projeto_id TEXT NOT NULL REFERENCES projetos(id),
+  agente_id TEXT NOT NULL REFERENCES agentes(id),
+  titulo TEXT NOT NULL,
+  resumo TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('pendente','aceita','recusada')),
+  motivo TEXT,
+  sala_id TEXT UNIQUE REFERENCES salas(id),
+  criado_em TEXT NOT NULL,
+  decidido_em TEXT,
+  CHECK ((estado = 'aceita') = (sala_id IS NOT NULL)),
+  CHECK ((estado = 'pendente') = (decidido_em IS NULL))
+) STRICT;
+CREATE INDEX salas_propostas_projeto ON salas_propostas (projeto_id, estado, criado_em);
+CREATE TRIGGER salas_propostas_nasce_pendente BEFORE INSERT ON salas_propostas
+WHEN NEW.estado <> 'pendente'
+BEGIN SELECT RAISE(ABORT, 'proposta_nasce_pendente'); END;
+CREATE TRIGGER salas_propostas_so_decisao BEFORE UPDATE ON salas_propostas
+WHEN OLD.estado <> 'pendente' OR NEW.id <> OLD.id OR NEW.projeto_id <> OLD.projeto_id OR NEW.agente_id <> OLD.agente_id
+  OR NEW.titulo <> OLD.titulo OR NEW.resumo <> OLD.resumo OR NEW.criado_em <> OLD.criado_em
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TRIGGER salas_propostas_sem_delete BEFORE DELETE ON salas_propostas
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+`),
+  },
 ];
 
 export const ESQUEMA_V1 = `

@@ -57,6 +57,7 @@ está do outro lado.
 | Sala no painel (F-28): ações assinadas `sala_*`, consultas `salas` e `sala` (ao vivo, sem renovar a sessão), a aba "Sala" e o aviso de vigia desligado | `src/dominio/acoes.ts`, `src/http/painel.ts`, `src/painel/app.js`, `src/dominio/fila-de-falas.ts`; dados assinados em `src/painel/senha-que-assina.js` | `Conducao`, `exigirVigia`, `vigiaLigado`, `naSala`, `conduzir`, `avisoDoVigia`, `telaDaSala` |
 | Texto da tarefa que sai da solução final (F-37); leitura do resumo das salas antigas, anteriores à F-37 | `src/dominio/sintese.ts` | `textoDaSolucao`, `tamanhoMaximoDaSolucao`; `lerSintese`, `textoDaTarefa`, `posicoesFinais` |
 | Aprovação da sala que vale como escopo (F-37): selo no texto, campo `escopo_aprovado` calculado pelo hub, aviso de trava ou configuração citada, motivo da parada e volta para uma conversa nova | `src/dominio/sintese.ts`, `src/dominio/tarefas.ts`, `src/vigia.ts`, `src/painel/app.js` | `SELO_ESCOPO`, `COMO_TRABALHAR`, `travasCitadas`, `valeComoEscopo`, `motivoDoBloqueio`, `TRECHO_TAREFA`, `rascunhoDaSala`, `pedidoDeVolta` |
+| Sala proposta por um agente (F-38): proposta pendente, aceite ou recusa do dono, consulta só por quem propôs; tabela `salas_propostas` | `src/dominio/propostas.ts`, `src/http/mcp.ts`, `src/dominio/acoes.ts`, `src/db/schema.ts`, `src/painel/app.js` | `proporSala`, `verSalasPropostas`, `aceitarProposta`, `recusarProposta`, `MAX_PENDENTES`, `uah_propor_sala`, `proposta_aceitar`, `cartaoDaProposta` |
 | Decisão do dono sobre a solução final: aprovar (tarefa congelada), recusar, encerrar cancelando a tarefa; execução espelhada na sala | `src/dominio/decisao.ts`, `src/dominio/tarefas.ts`, `src/dominio/salas.ts` | `aprovarSala`, `dadosDaAprovacao`, `criarTarefaAprovadaDaSala`, `AGENTE_DA_SALA`, `espelharTarefaNaSala` |
 
 O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pasta` e pelo vigia
@@ -120,6 +121,7 @@ O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pas
 | Retorno do Claude Code: gancho, rota, isolamento e avisos (F-36) | `test/retornos.test.ts` |
 | Sala, conversa livre, solução final, confirmação e aviso de gasto, com provedor falso (F-28, F-37) | `test/salas.test.ts` |
 | Sala pelo painel: rotas, ações assinadas, texto ao vivo e desligamento (F-28, Etapa 3) | `test/sala-painel.test.ts` |
+| Sala proposta por um agente: aceite, recusa, limites e isolamento (F-38) | `test/sala-proposta.test.ts` |
 | Fila de falas, rotas `/vigia/*` e credencial do vigia da sala, com vigia falso (F-28) | `test/vigia-sala.test.ts` |
 | Vigia da sala chamando os programas (falsos): travas, prova da isca, erros e entrega (F-28) | `test/vigia-programas.test.ts` |
 | Leitura do projeto pela sala: perguntas, bloqueios, prova, credencial barrada e pausa (F-33) | `test/sala-pesquisa.test.ts` |
