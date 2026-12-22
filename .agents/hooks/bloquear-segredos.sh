@@ -4,9 +4,14 @@
 # =============================================================================
 # Para que serve: antes de cada ação do agente de IA, o Google Antigravity
 # (.agents/hooks.json) e o OpenAI Codex (.codex/hooks.json) chamam este script.
-# Ele barra a mesma lista que o Claude Code barra em .claude/settings.json:
+# Ele segue a lista que o Claude Code barra em .claude/settings.json, com
+# diferenças declaradas (test/ganchos.test.ts compara as duas):
 #   - ler .env e .env.* (são permitidos .env.example, .env.sample e
-#     .env.template), *.pem, *.key, *.dump e *.sqlite;
+#     .env.template), .envrc, *.pem, *.key, *.p12, *.pfx, *.dump, *.sqlite,
+#     id_rsa*, id_ed25519*, *credentials*.json e service-account*.json;
+#   - ler secrets.json, .yaml, .yml, .toml, .env, .ini e .txt. É um
+#     compromisso, NÃO a mesma regra do Claude Code, que barra todo secrets.*:
+#     aqui "secrets.bak" passa, para não barrar código como secrets.token_hex;
 #   - apagar volumes do Docker: "docker compose down -v" ou "--volumes"
 #     (também docker-compose), "docker volume rm", "docker volume prune" e
 #     "docker system prune".
@@ -34,6 +39,11 @@
 #   - environment.ts, process.env, import.meta.env, .environments passam.
 #   - Chaves exigem um nome antes da extensão (id.pem, server.key); "jq .key"
 #     e "json.dump(...)" passam.
+#   - id_rsa.pub e id_ed25519.pub (chaves públicas) são barrados de propósito,
+#     como no Claude Code.
+#   - O gancho lê o texto do pedido e não sabe se algo é arquivo. O limite de
+#     palavra em volta do nome reduz bloqueios indevidos, mas não garante
+#     distinguir sempre código de caminho de arquivo.
 #
 # Limites conhecidos (é uma barreira útil, não completa, como a do Claude):
 #   - Busca que varre o projeto sem citar o arquivo ("grep -r senha .",
@@ -44,7 +54,9 @@
 #   - Falsos positivos de propósito: qualquer menção a ".env" barra, inclusive
 #     buscar o texto ".env" no código, "echo .env >> .gitignore",
 #     "node --env-file=.env ..." e "docker compose --env-file .env up".
-#     Código como "console.log(obj.key)" também é barrado. Nesses casos o
+#     Código como "console.log(obj.key)" também é barrado. Curinga largo que
+#     acerta um nome de teste barra mesmo sem haver segredo: "cat *.json"
+#     (credentials.json) e "cat *.txt" (secrets.txt). Nesses casos o
 #     usuário roda o comando ele mesmo ou o agente usa a ferramenta de edição.
 #   - "docker rm -v", "docker container prune" e opções globais antes do
 #     subcomando ("docker -H x volume rm") não estão na lista.
@@ -85,11 +97,13 @@ LEITORES="${BLOQUEAR_SEGREDOS_LEITORES:-jq python3 python node}"
 # Regras (iguais às do .ps1)
 # ----------------------------------------------------------------------------
 RE_ENV='(^|[^a-z0-9_])(\.env(rc)?([.-][a-z0-9_.-]*)?)([^a-z0-9_.-]|$)'
-RE_EXT="(^|[^a-z0-9_.-])([a-z0-9_-][a-z0-9_.-]*\\.(pem|key|dump|sqlite))([]\"'\`;|&<>),}[:space:]]|\$)"
+RE_EXT="(^|[^a-z0-9_.-])([a-z0-9_-][a-z0-9_.-]*\\.(pem|key|p12|pfx|dump|sqlite))([]\"'\`;|&<>),}[:space:]]|\$)"
+# Nomes de chave e credencial. Aceita * e ? no meio (service-account-*.json).
+RE_NOME='(^|[^a-z0-9_.-])(id_(rsa|ed25519)[a-z0-9_.-]*|[a-z0-9_.*?-]*credentials[a-z0-9_.*?-]*\.json|service-account[a-z0-9_.*?-]*\.json|secrets\.(json|yaml|yml|toml|env|ini|txt))\.*([^a-z0-9_.-]|$)'
 RE_DC='(^|[^a-z0-9_-])docker([[:space:]]+|-)compose[[:space:]]([^;&|]*[[:space:]])?down(([[:space:]][^;&|]*)?[[:space:]])(-v|--volumes|-[a-z]*v[a-z]*)([[:space:]=;|&)"'"'"']|$)'
 RE_VOL='(^|[^a-z0-9_-])docker[[:space:]]([^;&|]*[[:space:]])?volume[[:space:]]+(rm|remove|prune)([[:space:]=;|&)"'"'"']|$)'
 RE_SYS='(^|[^a-z0-9_-])docker[[:space:]]([^;&|]*[[:space:]])?system[[:space:]]+prune([[:space:]=;|&)"'"'"']|$)'
-CANDIDATOS='.env .env.local .env.production .envrc id.pem server.key db.dump data.sqlite'
+CANDIDATOS='.env .env.local .env.production .envrc id.pem server.key db.dump data.sqlite cert.p12 cert.pfx id_rsa id_ed25519 credentials.json service-account.json secrets.json secrets.yaml secrets.yml secrets.toml secrets.env secrets.ini secrets.txt'
 # Caracteres tirados para pegar nomes partidos (.e""nv, '.e' + 'nv', .e`nv, .e\nv)
 CLS_COMPACTO=$'["\'`+\\\\]'
 CLS_GLOB_FORA=$'["\'`+]'
@@ -122,6 +136,14 @@ verificar_env() {
 verificar_ext() {
     if [[ $1 =~ $RE_EXT ]]; then
         MOTIVO="o pedido cita o arquivo protegido '${BASH_REMATCH[2]}' (chave, dump ou banco)"
+        return 0
+    fi
+    return 1
+}
+
+verificar_nome() {
+    if [[ $1 =~ $RE_NOME ]]; then
+        MOTIVO="o pedido cita o arquivo protegido '${BASH_REMATCH[2]}' (chave ou credencial)"
         return 0
     fi
     return 1
@@ -170,6 +192,8 @@ verificar() {
     verificar_env "$compacto" && return 0
     verificar_ext "$texto" && return 0
     verificar_ext "$compacto" && return 0
+    verificar_nome "$texto" && return 0
+    verificar_nome "$compacto" && return 0
     verificar_glob "$texto" && return 0
     verificar_docker "$texto" && return 0
     return 1

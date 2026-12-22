@@ -122,6 +122,7 @@ O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pas
 | Vigia da sala chamando os programas (falsos): travas, prova da isca, erros e entrega (F-28) | `test/vigia-programas.test.ts` |
 | Leitura do projeto pela sala: perguntas, bloqueios, prova, credencial barrada e pausa (F-33) | `test/sala-pesquisa.test.ts` |
 | Solução final, resumo de sala antiga, decisão assinada, tarefa congelada e execução da sala (F-28, F-37) | `test/sala-decisao.test.ts` |
+| Ganchos de senha do Codex e do Antigravity (`.agents/hooks/`) e a comparação com a lista do Claude Code (F-08) | `test/ganchos.test.ts` |
 | Este mapa: arquivo ou nome citado que sumiu, arquivo novo fora do mapa | `test/mapa.test.ts` |
 
 `test/ajuda.ts` traz o ambiente temporário com relógio simulado (`criarAmbiente`), o cenário pronto (`montarCenario`),

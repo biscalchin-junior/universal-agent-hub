@@ -46,6 +46,6 @@ obrigatória em cada fala, o teto de 6 perguntas por sala, a pausa a cada pergun
 - **Etapa 2 (22/12/2026): feita** (versão 0.7.0), só com testes automáticos. A tarefa da sala chega com `escopo_aprovado: true`
   e a orientação de gravar e implementar; tarefa parada mostra o motivo na sala e volta por uma conversa nova já preenchida
   (o banco prende cada sala à primeira tarefa). A regra do `AGENTS.md` e a regra 4 da fila foram adiantadas da Etapa 3, porque
-  o teste depende delas. Falta o teste real: aprovar a sala "Proteção dos arquivos de senha" (F-08).
+  o teste depende delas. Teste real em 22/12/2026, com a F-08: funcionou, com uma parada para autorizar a troca da trava.
 - **Próxima, Etapa 3:** depois do teste real, corrigir o que ele mostrar, revisar o manual e acertar o `CLAUDE.md` do projeto
   (e, só se o usuário quiser, a regra pessoal dele em `~/.claude/CLAUDE.md`).

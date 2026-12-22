@@ -13,6 +13,9 @@ dela. **Resultado provisório** até as provas com o Codex e o Antigravity reais
 
 ## 1. F-08: gancho de senhas
 
+> **Resolvido em 22/12/2026**, com prova nos programas reais: `docs/escopo-f08-gancho-de-senhas.md`. O texto abaixo é o
+> retrato de antes.
+
 Método: os dois ganchos (`.agents/hooks/bloquear-segredos.ps1` e `.sh`) receberam pedidos fictícios nos formatos do Codex
 e do Antigravity. Nenhum arquivo citado foi aberto. Os quatro resultados foram iguais em todas as linhas.
 

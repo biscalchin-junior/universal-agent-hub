@@ -53,7 +53,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   assinaturas (`src/vigia-sala.ts`). Exceção única (F-33): com a leitura do projeto ligada pelo dono, o Claude Code pesquisa a
   pasta só com `Read`, `Glob` e `Grep`, arquivos de senha bloqueados e prova com arquivos-isca. A API paga saiu do código em 22/12/2026: não há chave de provedor em lugar nenhum.
 - **Código:** `src/` (hub, `cli.ts`, `vigia.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/`
-  (154 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
+  (166 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
   usuário, abre o Claude Code na pasta do projeto quando há tarefa aprovada ou mensagem não lida e leva as falas da
   sala ao Codex e ao Claude Code; o hub continua sem executar nada.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`

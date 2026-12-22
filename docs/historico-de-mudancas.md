@@ -24,6 +24,17 @@ Modelo:
 
 ---
 
+## 2026-12-22: ganchos de senha do Codex e do Antigravity ampliados (F-08)
+- **Pedido:** "Quero resolver o item F-08 da fila"; escopo aprovado no painel (`docs/escopo-f08-gancho-de-senhas.md`).
+- **Antes:** os ganchos deixavam passar `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `*credentials*.json`,
+  `service-account*.json` e `secrets.*`, e não tinham teste.
+- **Depois:** barram esses nomes, e os curingas que os acertam. Provado com um `.p12` fictício: o Antigravity CLI barrou; o
+  Codex leu enquanto o gancho não estava confiado e barrou depois que o usuário confiou nele.
+- **Onde:** `.agents/hooks/bloquear-segredos.sh` e `.ps1`; `test/ganchos.test.ts`.
+- **Atenção:** `secrets.*` é parcial (só `.json`, `.yaml`, `.yml`, `.toml`, `.env`, `.ini` e `.txt`). `cat *.json` e `cat *.txt`
+  agora são barrados mesmo sem segredo, por escolha. Regra nova no `.claude/settings.json` faz o teste falhar até ser coberta
+  ou declarada nele.
+
 ## 2026-12-22: a aprovação na sala vale como escopo (F-37, Etapa 2), versão 0.7.0
 - **Pedido:** Etapa 2 de `docs/escopo-f37-conversa-livre.md`; o usuário quer o aceite do escopo uma vez só, na sala.
 - **Antes:** a tarefa aprovada dizia só que veio da sala, e o Claude Code podia escrever outro escopo e pedir outro "aprovo".

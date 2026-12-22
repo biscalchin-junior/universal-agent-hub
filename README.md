@@ -498,13 +498,12 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 6. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
 7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
 8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
-9. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
-10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
-    no painel, sem rodar comando.
-11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-12. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
-13. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-14. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
+9. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+   no painel, sem rodar comando.
+10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+11. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
+12. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+13. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
     acabar ou parar no meio.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
@@ -517,3 +516,5 @@ Leia [`AGENTS.md`](AGENTS.md): as regras do projeto, a fila de trabalho e a docu
 e vem com um exemplo: `C:\Users\nome-seu-usuario-do-pc\Documents\Projetos\universal-agent-hub`. Se for usar o
 Antigravity, troque pelo caminho da sua pasta (senão ele barra todas as ações) e rode
 `git update-index --skip-worktree .agents/hooks.json`, para o git não tratar o seu caminho como mudança a enviar.
+Se for usar o Codex, confie no gancho `bloquear-segredos` (Codex Settings → Hooks → Trust): sem isso, a trava não funciona
+nele. As duas travas reduzem o risco, mas não são iguais à do Claude Code nem impedem toda leitura.
