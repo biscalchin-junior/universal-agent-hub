@@ -3,7 +3,7 @@
 > **Legenda dos códigos**
 > - `F-08` (Ampliar o gancho de senhas do Codex e do Antigravity), `F-18` (Banco antigo só para leitura depois da
 >   restauração), `F-19` (Conferir a lista de testes de segurança), `F-20` (Atualização automática do banco), `F-24`
->   (Cadastro de pasta pedido pelo agente), `F-34` (Gemini como terceiro participante da sala): itens de `docs/fila.md`.
+>   (Cadastro de pasta pedido pelo agente), `F-28` (Sala de discussão no painel), `F-34` (Gemini como terceiro participante da sala): itens de `docs/fila.md`.
 > - `P-1` (cifra das cópias), `P-6` (senha e chave de sessão), `P-8` (limites), `P-9` (painel em HTTP local), `P-11`
 >   (restauração), `P-12` (alertas), `P-13` (atualizações), `P-14` (testes obrigatórios) e `DS1` a `DS7`:
 >   `docs/seguranca-v1.md`.
@@ -98,3 +98,29 @@ Prova com banco fictício (2.000 eventos, SQLite 3.51.3, com o modo defensivo e 
 recriação de `sala_falas`, gatilhos, conferência da corrente e troca da versão couberam **numa transação só**. Com falha
 injetada no fim, tudo voltou ao que era; sem falha, levou 21 ms e a corrente continuou íntegra. Vale para `sala_falas`, que
 nenhuma outra tabela referencia; recriar tabela referenciada (como `agentes` ou `tarefas`) **não foi provado**.
+
+## 4. Complemento: segunda tarefa da sala (22/12/2026)
+
+Provas no Windows, Node 24.15.0, com bancos fictícios já apagados:
+
+| Pergunta | Resultado |
+|---|---|
+| Ler a versão e recusar muda o banco? | Em conexão só de leitura, `uah.db` e um `-wal` pendente ficam idênticos. O SQLite cria `-shm` (e um `-wal` vazio, se não havia) e os deixa na pasta |
+| E em conexão de escrita, como hoje? | Depois de uma queda, só abrir e fechar já junta o `-wal` ao `uah.db`: os arquivos mudam |
+| Dá para tirar o retrato sem esperar (síncrono)? | Sim, `VACUUM INTO`, também em modo defensivo. Não roda dentro de transação e recusa destino que já existe |
+
+Leitura do código:
+
+- **Corrente:** a impressão digital cobre todas as colunas de `eventos` (`hashDoEvento`). Nenhuma atualização pode mudá-las.
+- **Restauração (achado novo):** `restaurar` abre a cópia para escrita e só depois compara a ponta com o cabeçalho. Se abrir
+  passar a registrar um evento de atualização, toda cópia antiga será recusada. E o banco atual que não abre, por qualquer
+  motivo, é tratado como corrompido e pode ir para a quarentena.
+- **F-24:** a permissão "ver pastas" também caberia numa tabela nova, como a F-28 fez, sem esperar a F-20. A escolha fica para
+  o escopo da F-24. A F-34 precisa mesmo da F-20.
+- **F-08:** o `.sh` lido por inteiro confirma a seção 1. As extensões estão em `RE_EXT` e os nomes de teste dos curingas em
+  `CANDIDATOS`. Cuidado: `secrets.*` ao pé da letra barraria código comum, como `secrets.token_hex` do Python.
+- **F-19:** `test/copias.test.ts` e `test/auditoria.test.ts` relidos por inteiro, e `test/operacao.test.ts` da linha 100 em
+  diante: as lacunas de cópias e restauração da seção 2 se confirmam. Os outros testes não foram relidos.
+
+A F-20 foi implementada no mesmo dia, com esses pontos resolvidos: `docs/escopo-f20-atualizacao-do-banco.md`. As seções 3 e 4
+descrevem o código de antes dela.

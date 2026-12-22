@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Banco } from './db/banco.ts';
+import type { Migracao } from './db/schema.ts';
 import { conferirContaDoServico, type Config } from './config.ts';
 import { Coordenador, type Provedor, type VozDeModelo } from './dominio/coordenador.ts';
 import { FilaDeFalas } from './dominio/fila-de-falas.ts';
@@ -31,6 +32,8 @@ export interface OpcoesHub {
   provedoresDaSala?: ProvedoresDaSala;
   /** Testes: encurta a espera por notícia do vigia. */
   silencioDoVigiaMs?: number;
+  /** Testes: passos de atualização do banco de mentira (F-20). */
+  migracoes?: readonly Migracao[];
 }
 
 /** Tempo total de uma fala pelas assinaturas: os programas são lentos e a espera na fila conta junto. */
@@ -87,7 +90,8 @@ export class Hub {
     mkdirSync(op.config.pastaDados, { recursive: true });
     const trava = join(op.config.pastaDados, 'hub.trava');
     if (!op.semTrava) conferirTrava(trava);
-    const banco = new Banco({ caminho: join(op.config.pastaDados, 'uah.db'), modo: op.config.modo });
+    const banco = new Banco({ caminho: join(op.config.pastaDados, 'uah.db'), modo: op.config.modo, migracoes: op.migracoes,
+      atualizar: { pastaRetratos: join(op.config.pastaDados, 'retratos'), agora: (op.agora ?? Date.now)() } });
     const ctx = criarContexto(banco, op.config, op.agora);
     const log = new LogTecnico(join(caminhos(ctx).logs, 'hub.log'));
     // DS6 regra 6: verifica a corrente ao iniciar; quebrada = somente leitura.

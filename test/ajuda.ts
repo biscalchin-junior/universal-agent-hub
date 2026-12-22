@@ -28,7 +28,7 @@ export interface Ambiente {
 }
 
 export async function criarAmbiente(limites: Partial<Limites> = {}, pastaExistente?: string, relogioExistente?: { t: number },
-  provedoresDaSala?: ProvedoresDaSala, extras: Pick<OpcoesHub, 'silencioDoVigiaMs'> = {}): Promise<Ambiente> {
+  provedoresDaSala?: ProvedoresDaSala, extras: Pick<OpcoesHub, 'silencioDoVigiaMs' | 'migracoes'> = {}): Promise<Ambiente> {
   const pasta = pastaExistente ?? mkdtempSync(join(tmpdir(), 'uah-teste-'));
   const entrega = join(pasta, 'entrega');
   const config: Config = {

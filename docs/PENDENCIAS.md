@@ -52,6 +52,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-22 | F-20 (atualização automática do banco), versão 0.5.0 | `git log --grep "F-20"` |
 | 2026-12-22 | F-33 (sala com contexto do projeto) e F-31 (sala sem limite de salas por dia), versão 0.4.0; F-33 conferida pelo usuário no painel | `git log --grep "F-33"` |
 | 2026-12-22 | F-28 (sala de discussão no painel, pelas assinaturas), com sala real feita pelo usuário | `git log --grep "F-28"` |
 | 2026-12-21 | F-27 (vigia liga junto com o hub) | `git log --grep "F-27"` |

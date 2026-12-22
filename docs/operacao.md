@@ -318,9 +318,15 @@ npm start                 # a primeira linha mostra a versão nova
 Depois, entre no painel com a mesma senha.
 
 - **Dados:** a pasta de dados (`.local/dados-dev`, ou `pastaDados` da configuração) não é tocada pelo `git pull`.
-  Tabela nova é criada ao ligar (`CREATE TABLE IF NOT EXISTS`). **Mudança em tabela que já existe ainda não é
-  aplicada sozinha** (item F-20 da fila): quando uma versão precisar disso, as Novidades dirão o que fazer.
-- **Voltar de versão** (`git checkout` de um commit antigo) não é suportado: aprovações feitas na versão nova podem
-  ficar sem validade na antiga.
+  Se a versão nova mudar a estrutura do banco, **o hub atualiza sozinho ao ligar** (F-20): guarda um retrato em
+  `retratos/antes-da-atualizacao.db`, aplica tudo de uma vez e grava `esquema_migrado` no Histórico. O retrato não é
+  cifrado e fica até a próxima atualização.
+- **"A atualização do banco falhou e foi desfeita":** o hub não liga, e os dados continuam como estavam. Não apague nada:
+  guarde a mensagem e abra uma *issue*.
+- **"Este banco é de uma versão anterior":** `verificar`, `codigo-acesso`, `copia-agora` e `ligar-pasta` não atualizam o
+  banco. Ligue o hub uma vez e repita o comando.
+- **"Este banco é da versão N e este hub só conhece até a M":** o hub é mais antigo que o banco. Atualize o hub.
+- **Voltar de versão** (`git checkout` de um commit antigo) não é suportado: a 0.5.0 em diante recusa o banco mais novo, mas
+  a 0.4.0 e as anteriores o abrem sem avisar, e aprovações feitas na versão nova podem ficar sem validade.
 - **Arquivos ajustados na máquina** (`.agents/hooks.json` marcado com `git update-index --skip-worktree`) continuam;
   se o `git pull` acusar conflito num deles, resolva antes de ligar e não apague a pasta de dados.

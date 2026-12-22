@@ -32,7 +32,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   Hello), núcleo próprio sobre o SDK oficial do MCP linha 2. **Modelo de segurança da v1 aprovado** em
   21/12/2026 (`docs/seguranca-v1.md`, item F-04), com o destino das cópias pendente (F-10).
 - **Estado atual (22/12/2026):** **v1 implementada e testada com dados fictícios** (pedido expresso do usuário em
-  18/12/2026). Versão 0.4.0: lista de pastas e vigia (F-23, F-25), modo escriba (F-26), vigia ligado junto com o hub
+  18/12/2026). Versão 0.5.0: atualização automática do banco (F-20), lista de pastas e vigia (F-23, F-25), modo escriba (F-26), vigia ligado junto com o hub
   (F-27), sala de discussão pelas assinaturas (F-28, com sala real feita pelo painel em 22/12/2026) e leitura do projeto
   pela sala (F-33, conferida pelo usuário no painel em 22/12/2026). Desde a F-17, a senha do
   painel é digitada só no login: ela autoriza uma chave temporária da sessão, que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
@@ -53,7 +53,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   assinaturas (`src/vigia-sala.ts`). Exceção única (F-33): com a leitura do projeto ligada pelo dono, o Claude Code pesquisa a
   pasta só com `Read`, `Glob` e `Grep`, arquivos de senha bloqueados e prova com arquivos-isca. A API paga saiu do código em 22/12/2026: não há chave de provedor em lugar nenhum.
 - **Código:** `src/` (hub, `cli.ts`, `vigia.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/`
-  (145 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
+  (156 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
   usuário, abre o Claude Code na pasta do projeto quando há tarefa aprovada ou mensagem não lida e leva as falas da
   sala ao Codex e ao Claude Code; o hub continua sem executar nada.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`

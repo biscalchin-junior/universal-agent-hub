@@ -3,7 +3,8 @@
 // somente leitura até o dono entrar no painel e confirmar (DS6 ressalva 1).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { Banco } from '../db/banco.ts';
+import { Banco, BancoDeOutroModo, BancoMaisNovo } from '../db/banco.ts';
+import type { Migracao } from '../db/schema.ts';
 import type { Config } from '../config.ts';
 import { ancoraExiste, ponta, registrar, verificarCorrente } from '../dominio/auditoria.ts';
 import { decifrarCopia, impressaoDigitalDaAssinatura, conferirCopia } from './cifra.ts';
@@ -19,6 +20,8 @@ export interface PedidoRestauracao {
   impressaoDigitalPapel?: string;
   aceitarDivergencia?: boolean;
   agora?: number;
+  /** Testes: passos de atualização do banco de mentira (F-20). */
+  migracoes?: readonly Migracao[];
 }
 
 export interface ResultadoRestauracao {
@@ -40,9 +43,12 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
   let publicaConfiavel: string | null = null;
   if (existsSync(caminhoBanco)) {
     try {
-      atual = new Banco({ caminho: caminhoBanco, modo: p.config.modo });
+      // Só leitura: o banco que vai para a quarentena não é atualizado nem alterado.
+      atual = new Banco({ caminho: caminhoBanco, modo: p.config.modo, somenteLeitura: true, migracoes: p.migracoes });
       publicaConfiavel = atual.meta('copias_assinatura_publica');
     } catch (e) {
+      // Banco são, só que de outro hub: não é corrompido, então nada de quarentena (F-20).
+      if (e instanceof BancoMaisNovo || e instanceof BancoDeOutroModo) throw e;
       avisos.push(`O banco atual não abre (${(e as Error).message}); a comparação usa só a impressão digital do papel.`);
       atual = null;
     }
@@ -60,13 +66,15 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
   const pastaTemp = join(pastaDados, 'restauracao');
   mkdirSync(pastaTemp, { recursive: true });
   const temp = join(pastaTemp, `restaurado-${agora}.db`);
+  const original = join(pastaTemp, `original-${agora}.db`);
+  const retratos = join(pastaDados, 'retratos');
   const { cabecalho, dados } = decifrarCopia(bruto, p.papel, publicaConfiavel);
   writeFileSync(temp, dados);
   dados.fill(0);
 
   try {
-    // 3. Integridade do SQLite e corrente da cópia.
-    const restaurado = new Banco({ caminho: temp, modo: p.config.modo });
+    // 3. Integridade do SQLite e corrente da cópia. Só leitura: atualizar grava um evento e mudaria a ponta (F-20).
+    const restaurado = new Banco({ caminho: temp, modo: p.config.modo, somenteLeitura: true, migracoes: p.migracoes });
     const vc = verificarCorrente(restaurado);
     const pontaRest = ponta(restaurado);
     restaurado.fechar();
@@ -88,6 +96,10 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
       atual = null;
     }
 
+    // 4b. Cópia de versão antiga é atualizada antes da troca: se falhar, nada foi trocado (F-20).
+    copyFileSync(temp, original);
+    new Banco({ caminho: temp, modo: p.config.modo, migracoes: p.migracoes, atualizar: { pastaRetratos: retratos, agora } }).fechar();
+
     // 5. Quarentena primeiro (nada é apagado), depois a troca.
     let quarentena: string | null = null;
     if (existsSync(caminhoBanco)) {
@@ -98,9 +110,8 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
       }
     }
     // O retrato em claro do ensaio semanal passa a ser o da cópia restaurada (o anterior era da linha que saiu).
-    const retratos = join(pastaDados, 'retratos');
     mkdirSync(retratos, { recursive: true });
-    copyFileSync(temp, join(retratos, 'ultimo-retrato.db'));
+    renameSync(original, join(retratos, 'ultimo-retrato.db'));
     renameSync(temp, caminhoBanco);
 
     // 5b. Cópias posteriores à restaurada pertencem à linha do tempo que foi para a quarentena:
@@ -120,7 +131,7 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
     }
 
     // 6. Hub em somente leitura até a confirmação assinada do dono.
-    const novo = new Banco({ caminho: caminhoBanco, modo: p.config.modo });
+    const novo = new Banco({ caminho: caminhoBanco, modo: p.config.modo, migracoes: p.migracoes });
     try {
       // O retrato foi tirado antes de a própria cópia ser registrada: registra agora, para a âncora e o ensaio.
       if (!novo.um('SELECT 1 FROM copias WHERE numero = ?', cabecalho.numero)) {
@@ -144,6 +155,6 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
     return { numero: cabecalho.numero, ponta: pontaRest, quarentena, avisos };
   } finally {
     atual?.fechar();
-    rmSync(temp, { force: true });
+    for (const f of [original, temp, `${temp}-wal`, `${temp}-shm`]) rmSync(f, { force: true });
   }
 }

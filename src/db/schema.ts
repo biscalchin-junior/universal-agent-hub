@@ -1,5 +1,18 @@
 // Estrutura do banco. Mudanças futuras só ACRESCENTAM (DS7 regra 12): nunca reescreva eventos.
-export const VERSAO_ESQUEMA = 1;
+import type { DatabaseSync } from 'node:sqlite';
+
+/** Um passo de atualização (F-20). Roda dentro da transação de src/db/banco.ts: nunca abra nem feche transação aqui. */
+export interface Migracao {
+  descricao: string;
+  aplicar: (db: DatabaseSync) => void;
+}
+
+/**
+ * Passos em ordem: o primeiro leva da versão 1 para a 2, o segundo da 2 para a 3, e assim por diante. Passo publicado não
+ * muda nem sai; mudança nova entra no fim. Não mexa em ESQUEMA_V1 para mudar tabela que já existe: crie um passo.
+ * Recriar tabela que outras referenciam ainda não foi provado (docs/auditoria-f08-f19-f20.md, seção 3).
+ */
+export const MIGRACOES: readonly Migracao[] = [];
 
 export const ESQUEMA_V1 = `
 CREATE TABLE IF NOT EXISTS meta (

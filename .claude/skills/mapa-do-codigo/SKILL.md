@@ -80,6 +80,7 @@ O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pas
 | Modo somente leitura, alertas e atalho para gravar evento | `src/dominio/contexto.ts` | `entrarSomenteLeitura`, `criarAlerta`, `evento` |
 | Tabelas e gatilhos que barram alteração e exclusão | `src/db/schema.ts` | `CREATE TABLE`, `CREATE TRIGGER` |
 | Consultas parametrizadas, transação e abertura segura do banco | `src/db/banco.ts` | `transacao`, `migrar`, `ConfirmarELancar` |
+| Atualização automática do banco, retrato de antes e recusa de banco mais novo (F-20) | `src/db/banco.ts`, `src/db/schema.ts` | `MIGRACOES`, `aplicarPassos`, `tirarRetrato`, `BancoMaisNovo` |
 | Fazer cópia, retenção e ensaio de restauração | `src/copias/copias.ts` | `fazerCopia`, `aplicarRetencao`, `ensaioDeRestauracao` |
 | Cifra, assinatura e chave de papel das cópias | `src/copias/cifra.ts` | `cifrarCopia`, `conferirCopia`, `lerPapel` |
 | Restaurar uma cópia | `src/copias/restauracao.ts` | `restaurar` |
@@ -111,6 +112,7 @@ O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pas
 | Histórico, corrente e somente leitura | `test/auditoria.test.ts` |
 | Cópias, retenção e restauração | `test/copias.test.ts` |
 | Reinício, modo produção, configuração e trava | `test/operacao.test.ts` |
+| Atualização automática do banco (F-20) | `test/atualizacao-banco.test.ts` |
 | Lista de pastas, `ligar-pasta` e vigia (F-23, F-25) | `test/pastas.test.ts` |
 | Sala de discussão e coordenador, com provedor falso (F-28) | `test/salas.test.ts` |
 | Sala pelo painel: rotas, ações assinadas, texto ao vivo e desligamento (F-28, Etapa 3) | `test/sala-painel.test.ts` |
@@ -134,8 +136,8 @@ o agente fictício (`ClienteMcp`) e o dono que assina (`Dono`).
   histórico quebrado.
 - **Consulta nova do painel:** `consultar` em `src/http/painel.ts`, depois da conferência de sessão. GET nunca altera
   estado.
-- **Mudança no banco:** `src/db/schema.ts` só acrescenta. Hoje `migrar` aplica apenas `ESQUEMA_V1` com
-  `IF NOT EXISTS`: coluna nova em tabela existente exige criar o passo de migração.
+- **Mudança no banco:** acrescente um passo no fim de `MIGRACOES`, em `src/db/schema.ts` (F-20); passo publicado nunca
+  muda, e nenhum passo altera `eventos`. `ESQUEMA_V1` é a versão 1 e não muda. Teste em `test/atualizacao-banco.test.ts`.
 - **Limite novo:** `Limites`, `LIMITES_PADRAO` e, se tiver teto, `validarLimites` em `src/config.ts`.
 
 ## Documentos

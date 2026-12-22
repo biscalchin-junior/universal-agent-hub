@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-35`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-36`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,17 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-22: o hub atualiza o banco sozinho ao ligar (F-20), versão 0.5.0
+- **Pedido:** plano da sala aprovado pelo dono no painel e "Aprovo" no escopo (`docs/escopo-f20-atualizacao-do-banco.md`).
+- **Antes:** o hub só criava tabela que faltasse. Não mudava tabela existente e abria, sem avisar, banco de versão mais nova.
+- **Depois:** banco antigo ganha um retrato e é atualizado numa transação só, com `esquema_migrado` no histórico. Falhou, tudo
+  volta. Banco mais novo é recusado sem mudar os dados. A linha de comando não atualiza: pede para ligar o hub.
+- **Onde:** `src/db/banco.ts`, `MIGRACOES` em `src/db/schema.ts`, `src/hub.ts` e `src/copias/restauracao.ts`; testes em
+  `test/atualizacao-banco.test.ts`.
+- **Atenção:** `MIGRACOES` está vazia: nenhuma tabela mudou ainda. Na restauração, o banco atual e a cópia agora são
+  conferidos só em leitura, e a cópia é atualizada antes da troca. Banco atual de outro modo ou mais novo para a restauração,
+  em vez de ir para a quarentena. A conferência de integridade roda duas vezes ao abrir um banco existente.
 
 ## 2026-12-22: o bloco de posição não aparece mais no texto das falas (F-35)
 - **Pedido:** "conserta o defeito das falas", depois de uma sala em que `{"posicao":...}` apareceu em duas falas do ChatGPT.

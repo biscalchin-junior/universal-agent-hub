@@ -387,6 +387,15 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
 
+### 0.5.0 (22/12/2026)
+
+- **O hub atualiza o banco sozinho ao ligar**, quando uma versão nova mudar a estrutura dele. Antes de mexer, guarda um
+  retrato em `retratos/antes-da-atualizacao.db`, na pasta de dados. Se algo falhar, tudo volta como estava e o hub avisa.
+  Nesta versão nenhuma tabela muda: é só a preparação.
+- O hub **recusa um banco feito por uma versão mais nova** que ele, sem alterar os seus dados.
+- **Ao atualizar:** nada a mais. Daqui para a frente, não volte para a 0.4.0 ou mais antiga depois de atualizar: elas não
+  sabem recusar um banco mais novo.
+
 ### 0.4.0 (22/12/2026)
 
 - **A sala de discussão pode conhecer o projeto:** com a leitura ligada (uma vez por projeto, na aba "Sala"), o ChatGPT
@@ -452,17 +461,16 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 2. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
 3. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
 4. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
-5. **Atualização automática do banco** (F-20): atualizar de versão sem nunca precisar apagar os dados.
-6. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
-7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
-8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
-9. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
-10. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+5. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
+6. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
+7. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
+8. **Travas de senha do Codex e do Antigravity** (F-08): proteger os mesmos arquivos que o Claude Code já protege.
+9. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
     no painel, sem rodar comando.
-11. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-12. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
-13. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-14. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
+10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+11. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
+12. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+13. **Retorno do Claude Code ao terminar** (F-36): ver na própria sala o resultado da tarefa, e ser avisado quando ela
     acabar ou parar no meio.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
