@@ -8,6 +8,12 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
+- **F-32 (uso das assinaturas no canto do painel), 22/12/2026:** escopo aprovado e Etapa 1 feita: a consulta do ChatGPT funciona com
+  o Codex real. Nenhum código mudou.
+  - **Falta:** a Etapa 2 de `docs/escopo-f32-uso-das-assinaturas.md` (vigia, hub e testes) e depois a Etapa 3 (tela, manual e
+    versão 0.11.0).
+  - **Não mexer:** a trava contra gasto do `/usage` do Claude faz parte do escopo; não consultar o Claude sem ela.
+  - **Verificar:** formato e cuidados na seção "Andamento" do escopo; `npm run verificar`. **Modelo:** mais capaz (Etapa 2).
 - **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0 e 0.9.0) e conferida pelo usuário com uma tarefa e
   com uma sala reais, do pedido ao texto final.
   - **Falta:** a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel). Primeiro, provar com o programa
@@ -19,10 +25,9 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
   Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
   conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). As versões
-  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 estão só no computador, **ainda não enviadas ao GitHub**: depende do pedido do usuário.
+  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário.
 - **O que falta:**
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
-  - F-32 (uso das assinaturas no canto do painel): escopo proposto no chat, aguardando o "aprovo".
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
     depois "altere o `src/vigia.ts`" (deve ser recusado); provar também que o escriba não cria nem atualiza tarefa.
   - F-12: usuário confere o aviso amarelo (trocar o agente não apaga as caixinhas sem aviso).
