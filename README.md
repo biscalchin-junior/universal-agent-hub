@@ -582,6 +582,9 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
    no painel, sem rodar comando.
 10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
 11. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+12. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
+13. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
+14. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.
