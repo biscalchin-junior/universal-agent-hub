@@ -57,6 +57,9 @@ Data: 22/12/2026 · Status: aprovado (usuário escreveu "aprovo e faça a Etapa 
 
 ## Andamento
 
+- **22/12/2026: concluída.** O dono conferiu no painel que os números batem com os dos dois programas (critério de pronto cumprido).
+- **22/12/2026: Etapa 3 feita** (tela, manual e versão 0.11.0). A tela pede a leitura a cada 30 segundos (3 enquanto há uma a caminho); o vigia continua consultando a cada 5 minutos.
+
 - **22/12/2026: Etapa 2 feita** (vigia, hub e testes), com a consulta nova provada uma vez com os dois programas reais (1,4 segundo;
   o Claude respondeu como comando interno, com zero turnos). Nada muda na tela ainda.
   - **Para a Etapa 3:** `GET /painel/api/uso` devolve `vigia_ligado`, `lido_em`, `antiga`, `consultando` e, em `claude` e `codex`,

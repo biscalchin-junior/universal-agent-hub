@@ -24,6 +24,15 @@ Modelo:
 
 ---
 
+## 2026-12-22: uso das assinaturas no topo do painel (F-32, Etapa 3 de 3), versão 0.11.0
+- **Pedido:** o mesmo da Etapa 2, abaixo.
+- **Antes:** o vigia já sabia consultar a cota, mas nenhuma tela mostrava.
+- **Depois:** no topo, à direita, em todas as abas e só depois do login: cota do Claude e do ChatGPT, renovação, hora da leitura e
+  "Atualizar"; amarelo em 80% e vermelho em 95%, com aviso na aba Sala; aviso do login do Claude Code a 7 dias do vencimento.
+- **Onde:** `src/painel/uso.js` (textos), `lerUso` e `ligarUso` em `src/painel/app.js`, `src/painel/index.html`, `src/painel/estilo.css`.
+- **Atenção:** o menu do painel passou a ocupar uma linha própria, abaixo do título. Como a tela consulta sozinha, a sessão vencida
+  leva à tela de entrar na hora, em qualquer aba, e não só no próximo clique: texto digitado e não enviado se perde ali.
+
 ## 2026-12-22: o vigia consulta o uso das assinaturas (F-32, Etapa 2 de 3), ainda sem tela
 - **Pedido:** "adiciona comandos como /usage para serem buscados online e mostrados no canto da tela"; escopo em
   `docs/escopo-f32-uso-das-assinaturas.md`.

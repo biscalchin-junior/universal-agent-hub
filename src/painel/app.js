@@ -2,6 +2,7 @@
 // A senha é digitada só ao entrar. Ela autoriza uma chave temporária, que assina o texto exato de cada ação (P-6 revista).
 import { derivarChaves, criarChaveDaSessao, ehDesafioDeLogin, assinar, assinarAcao, novoSal, TAMANHO_MINIMO_SENHA } from '/painel/senha-que-assina.js';
 import { criarUmaPorVez } from '/painel/uma-por-vez.js';
+import { avisoDoLogin, avisosDeCota, linhasDoUso, rodapeDoUso } from '/painel/uso.js';
 
 const $ = (id) => document.getElementById(id);
 const conteudo = $('conteudo');
@@ -93,11 +94,78 @@ async function iniciar() {
   if (!estado.configurado) return telaConfigurar();
   if (!sessao || !estado.sessao) { sessao = null; return telaLogin(); }
   montarNavegacao();
+  ligarUso();
   mostrar('inicio');
+}
+
+// ---------- uso das assinaturas (F-32) ----------
+
+const USO_NORMAL_MS = 30_000; // o hub dá o painel por fechado depois de 2 minutos e meio sem este pedido
+const USO_RAPIDO_MS = 3_000;
+const USO_RAPIDAS_MAX = 20;
+let relogioDoUso = null;
+let rapidas = 0;
+const linhasDoTopo = el('div');
+const rodapeDoTopo = el('span');
+/** Aviso de cota perto do fim, na aba Sala. Um só elemento, que a leitura atualiza sem redesenhar a tela. */
+const cotaNaSala = el('div');
+const botaoDoUso = el('button', { type: 'button', onclick: async () => {
+  try {
+    const r = await api('POST', 'uso/atualizar', {});
+    if (!r.pedido) { rodapeDoTopo.textContent = 'acabou de ser lido; tente em meio minuto'; return; }
+    rapidas = 0;
+    await lerUso();
+  } catch (e) { if (sessao) rodapeDoTopo.textContent = e.message; }
+} }, 'Atualizar');
+
+function pararUso() {
+  clearTimeout(relogioDoUso);
+  $('uso').hidden = true;
+  linhasDoTopo.replaceChildren();
+  rodapeDoTopo.replaceChildren();
+  cotaNaSala.replaceChildren();
+}
+
+function ligarUso() {
+  pararUso();
+  rapidas = 0;
+  $('uso').replaceChildren(linhasDoTopo, el('div', {}, rodapeDoTopo, botaoDoUso));
+  $('uso').hidden = false;
+  lerUso();
+}
+
+/** Repete sozinha e não conta como uso do painel: a sessão parada continua vencendo. */
+async function lerUso() {
+  clearTimeout(relogioDoUso);
+  const minha = sessao;
+  let espera = USO_NORMAL_MS;
+  try {
+    const d = await api('GET', 'uso');
+    if (sessao !== minha) return;
+    const agora = Date.now();
+    linhasDoTopo.replaceChildren(...linhasDoUso(d, agora).map((l) => el('div', {}, el('strong', {}, `${l.nome}: `),
+      l.partes.flatMap((p, i) => [i ? ' · ' : null, el('span', { class: p.nivel }, p.texto)]))));
+    const login = avisoDoLogin(d);
+    if (login) linhasDoTopo.append(el('div', { class: 'aviso' }, login));
+    const rodape = rodapeDoUso(d, agora);
+    rodapeDoTopo.className = rodape.atencao ? 'aviso' : 'mudo';
+    rodapeDoTopo.textContent = rodape.texto;
+    cotaNaSala.replaceChildren(...avisosDeCota(d).map((a) => el('p', {}, el('span', { class: a.nivel }, a.texto))));
+    // Leitura a caminho: olha mais vezes, mas não para sempre.
+    if (d.vigia_ligado && (d.consultando || !d.lido_em) && rapidas < USO_RAPIDAS_MAX) { rapidas++; espera = USO_RAPIDO_MS; }
+    else if (!d.consultando) rapidas = 0;
+  } catch {
+    if (!sessao || sessao !== minha) return;
+    rodapeDoTopo.className = 'aviso';
+    rodapeDoTopo.textContent = 'o hub não respondeu';
+  }
+  clearTimeout(relogioDoUso); // duas leituras ao mesmo tempo (relógio e botão) deixam um relógio só
+  relogioDoUso = setTimeout(lerUso, espera);
 }
 
 function telaConfigurar(recuperar = false) {
   $('navegacao').hidden = true;
+  pararUso();
   const erro = el('p', { class: 'erro' });
   const codigo = el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
   conteudo.replaceChildren(el('section', {},
@@ -134,6 +202,7 @@ function telaConfigurar(recuperar = false) {
 
 function telaLogin(motivo = '') {
   $('navegacao').hidden = true;
+  pararUso();
   const erro = el('p', { class: 'erro' }, motivo);
   const entrar = async () => {
     erro.textContent = '';
@@ -587,7 +656,7 @@ async function sala() {
       d.propostas.map((x) => cartaoDaProposta(x, espera, abrir))) : null,
     el('section', {}, el('h1', {}, 'Sala de discussão'),
       el('p', { class: 'mudo' }, 'O ChatGPT (pelo Codex) e o Claude (pelo Claude Code) conversam livremente, pelas suas assinaturas, até um escrever a solução final e o outro confirmar. Você entra quando quiser e decide no fim. Com a leitura do projeto ligada, o Claude Code lê a pasta para responder aos dois. Ninguém altera arquivos nem executa nada.'),
-      nova),
+      cotaNaSala, nova),
     el('section', {}, el('h2', {}, `Salas (${d.salas.length})`),
       d.salas.length
         ? el('table', {}, d.salas.map((s) => el('tr', {}, el('td', {}, quando(s.criado_em)), el('td', {}, s.projeto_id), el('td', {}, s.titulo),
@@ -610,7 +679,7 @@ async function telaDaSala(id) {
   const falhaDeLeitura = el('p', { class: 'erro' });
   const raiz = el('div', {},
     el('div', { class: 'botoes' }, el('button', { onclick: () => { salaAberta = null; mostrar('sala'); } }, '← Todas as salas')),
-    cabecalho, falas, aoVivo, execucao, falhaDeLeitura, controles);
+    cotaNaSala, cabecalho, falas, aoVivo, execucao, falhaDeLeitura, controles);
   let ultima = 0;
   let mostrados = 0;
   let solucao = '';

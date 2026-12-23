@@ -8,11 +8,6 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **F-32 (uso das assinaturas no canto do painel), 22/12/2026:** Etapas 1 e 2 feitas: o vigia consulta os dois programas
-  reais e o hub guarda o resultado na memória. Nenhuma tela mostra isso ainda.
-  - **Falta:** a Etapa 3 de `docs/escopo-f32-uso-das-assinaturas.md` (tela, manual e versão 0.11.0).
-  - **Não mexer:** a trava contra gasto (`claudeTravado` em `src/uso-assinaturas.ts`) nem os argumentos sem repetir a prova real.
-  - **Verificar:** `npm run verificar`; rota e campos na seção "Andamento" do escopo. **Modelo:** intermediário (Etapa 3).
 - **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0 e 0.9.0) e conferida pelo usuário com uma tarefa e
   com uma sala reais, do pedido ao texto final.
   - **Falta:** a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel). Primeiro, provar com o programa
@@ -24,7 +19,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
   Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
   conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). As versões
-  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário.
+  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário. A 0.11.0 (F-32) está só no computador, **ainda não enviada**.
 - **O que falta:**
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
@@ -32,7 +27,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   - F-12: usuário confere o aviso amarelo (trocar o agente não apaga as caixinhas sem aviso).
   - Convidar o colega no GitHub quando o usuário souber o login dele (F-15).
   - Resolver os "Bloqueios para dados reais" abaixo.
-- **Não mexer:** argumentos de `src/vigia-sala.ts` e `ARGUMENTOS_ESCRIBA` em `src/vigia.ts` sem repetir a prova com os
+- **Não mexer:** argumentos e trava contra gasto (`claudeTravado`) de `src/uso-assinaturas.ts`, argumentos de `src/vigia-sala.ts` e `ARGUMENTOS_ESCRIBA` em `src/vigia.ts` sem repetir a prova com os
   programas reais. Não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço do
   Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar.
 - **Como verificar:** `npm run verificar`; depois `npm start` e `http://127.0.0.1:3070/painel/` (aba Sala).
@@ -62,6 +57,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-22 | F-32 (uso das assinaturas no canto do painel), três etapas, versão 0.11.0, com os números conferidos pelo usuário | `git log --grep "F-32"` |
 | 2026-12-22 | F-38 (sala proposta pelo ChatGPT, com aceite do dono), versão 0.10.0, conferida com o ChatGPT real | `git log --grep "F-38"` |
 | 2026-12-22 | F-37 (conversa livre na sala, com uma aprovação no fim), três etapas, versões 0.6.0 a 0.7.1 | `git log --grep "F-37"` |
 | 2026-12-22 | F-08 (ganchos de senha do Codex e do Antigravity ampliados), provada com os dois programas reais | `git log --grep "F-08"` |

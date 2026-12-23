@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { apagarPasta, criarAmbiente, Dono, http, montarCenario } from './ajuda.ts';
 import { ARGUMENTOS_USO_CODEX, argumentosUsoClaude, atenderUso, criarConsulta, lerRenovacao, lerUsoClaude, lerUsoCodex, type OpcoesUso } from '../src/uso-assinaturas.ts';
-import { conferirLeitura, UsoDasAssinaturas } from '../src/dominio/uso.ts';
+import { conferirLeitura, FALHAS_DO_USO, UsoDasAssinaturas } from '../src/dominio/uso.ts';
+// @ts-ignore módulo JS do navegador, usado igual nos testes
+import { avisoDoLogin, avisosDeCota, diaEHora, linhasDoUso, rodapeDoUso } from '../src/painel/uso.js';
 import { ErroUAH } from '../src/dominio/erros.ts';
 import { criarAgente } from '../src/dominio/agentes.ts';
 
@@ -216,6 +218,40 @@ test('uso: cores, idade da leitura, janela renovada e aviso do login', () => {
   r = uso.retrato();
   assert.equal(r.antiga, true);
   assert.deepEqual([r.claude.janelas[3].usado, r.claude.janelas[3].renovada, r.claude.janelas[3].nivel], [null, true, 'normal']);
+});
+
+test('uso na tela: textos do canto do topo e da aba Sala, a partir do que o hub devolve', () => {
+  let t = AGORA;
+  const uso = new UsoDasAssinaturas(() => t);
+  const d = (vigia_ligado = true): any => ({ vigia_ligado, ...uso.retrato() });
+  const partes = (x: any): string[] => linhasDoUso(x, t).map((l: any) => `${l.nome}: ${l.partes.map((p: any) => p.texto).join(' | ')}`);
+  const hora = (iso: string) => diaEHora(iso, t);
+  assert.deepEqual(partes(d()), ['Claude: lendo…', 'ChatGPT: lendo…']);
+  assert.deepEqual(partes(d(false)), ['Claude: sem leitura', 'ChatGPT: sem leitura']);
+  assert.deepEqual(rodapeDoUso(d(false), t), { texto: 'vigia desligado: ligue o vigia', atencao: true });
+  assert.deepEqual([avisoDoLogin(d()), avisosDeCota(d())], ['', []]);
+
+  uso.painelAberto();
+  uso.buscar('v');
+  uso.entregar('v', {
+    claude: { janelas: [{ nome: 'sessão', usado: 80.5, renova_em: '2026-12-23T00:40:00Z' }, { nome: 'semana', usado: 97, renova_em: null }], login_vence_em: '2026-12-28T08:39:53.820Z' },
+    codex: { motivo: 'consulta_bloqueada' },
+  });
+  assert.deepEqual(partes(d()), [`Claude: sessão 80,5% (renova ${hora('2026-12-23T00:40:00Z')}) | semana 97%`, 'ChatGPT: não disponível (consulta parada; feche e abra o vigia)']);
+  assert.match(avisoDoLogin(d()), /vence até 28\/12.*claude auth login/);
+  assert.deepEqual(avisosDeCota(d()).map((a: any) => a.nivel), ['amarelo', 'vermelho']);
+  assert.match(avisosDeCota(d())[1].texto, /^Claude: 97% da cota \(semana\).*quase no fim/);
+  assert.equal(rodapeDoUso(d(), t).atencao, false);
+
+  t += 16 * 60_000;
+  assert.match(partes(d())[0]!, /sessão: renovou /);
+  assert.equal(avisosDeCota(d()).length, 1, 'janela renovada não avisa mais');
+  assert.match(rodapeDoUso(d(false), t).texto, /^lido .*, leitura antiga · vigia desligado/);
+  assert.match(diaEHora(new Date(t).toISOString(), t), /^hoje \d\d:\d\d$/);
+  assert.match(diaEHora('2027-01-12T12:00:00Z', t), /^1[123]\/01 \d\d:\d\d$/);
+  for (const motivo of FALHAS_DO_USO) {
+    assert.doesNotMatch(linhasDoUso({ claude: { situacao: 'indisponivel', motivo }, codex: { situacao: 'indisponivel', motivo } }, t)[0].partes[0].texto, /desconhecido/, motivo);
+  }
 });
 
 test('uso pelas rotas: do painel ao vigia e de volta; sem login ou com outra credencial, nada', async () => {

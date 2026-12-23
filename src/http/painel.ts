@@ -33,6 +33,7 @@ const ESTATICOS: Record<string, { arquivo: string; tipo: string }> = {
   '/painel/app.js': { arquivo: 'app.js', tipo: 'text/javascript; charset=utf-8' },
   '/painel/senha-que-assina.js': { arquivo: 'senha-que-assina.js', tipo: 'text/javascript; charset=utf-8' },
   '/painel/uma-por-vez.js': { arquivo: 'uma-por-vez.js', tipo: 'text/javascript; charset=utf-8' },
+  '/painel/uso.js': { arquivo: 'uso.js', tipo: 'text/javascript; charset=utf-8' },
   '/painel/estilo.css': { arquivo: 'estilo.css', tipo: 'text/css; charset=utf-8' },
 };
 

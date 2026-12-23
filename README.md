@@ -362,6 +362,17 @@ atualiza sozinha. Por enquanto, a resposta é dada na janela dele.
   conversa"**.
 - O que você escreve vai para a OpenAI e a Anthropic. **Não cole senhas, chaves nem dados pessoais ou de clientes.**
 
+**Quanto da cota já foi gasto:** depois de entrar, o alto do painel mostra, à direita, a porcentagem usada do Claude e do ChatGPT,
+quando cada cota renova e a hora da leitura. Quem consulta é o vigia, com a sala ligada como acima.
+
+- Atualiza a cada 5 minutos, só com o painel aberto. **"Atualizar"** pede uma leitura na hora, que chega em alguns segundos (no
+  mínimo 30 segundos entre uma e outra). Consultar não gasta cota.
+- **Amarelo** a partir de 80% e **vermelho** a partir de 95%, com aviso na aba "Sala". Nada é bloqueado: você decide se começa.
+- Os nomes e a quantidade de cotas dependem do seu plano (por exemplo, "sessão" e "semana" no Claude, "30 dias" no ChatGPT).
+- Faltando 7 dias ou menos para o login do Claude Code vencer, aparece um aviso com o comando para renovar.
+- **"não disponível"** vale só para aquele programa. Se disser **"consulta parada"**, feche e abra o vigia: ele para de consultar o
+  Claude quando a resposta demora ou vem diferente do esperado, para nunca gastar a sua cota por engano.
+
 ## 11. Problemas comuns
 
 | O que aparece | Causa provável | O que fazer |
@@ -422,6 +433,15 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.11.0 (22/12/2026)
+
+- **Quanto da cota já foi gasto:** no alto do painel, à direita, aparece a cota usada do Claude e do ChatGPT, quando ela renova e a
+  hora da leitura. Fica amarelo a partir de 80% e vermelho a partir de 95%, com aviso também na aba "Sala". Nada é bloqueado, e
+  consultar não gasta cota.
+- **Aviso antes de o login do Claude Code vencer**, a partir de 7 dias.
+- **Ao atualizar:** feche e abra de novo o hub e **o vigia**, e recarregue o painel (F5). Só aparece com a sala de discussão
+  ligada (o token do vigia guardado, seção 10).
 
 ### 0.10.0 (22/12/2026)
 
@@ -561,8 +581,8 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 9. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
    no painel, sem rodar comando.
 10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-11. **Uso das assinaturas no painel** (F-32): ver no canto da tela quanto da cota do ChatGPT e do Claude já foi gasto.
-12. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+11. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.
 
