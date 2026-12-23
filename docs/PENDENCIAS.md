@@ -39,7 +39,12 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
 
 ## Bloqueios e dúvidas
 
-_(Nenhum no momento.)_
+Respostas que faltam do usuário (propostas em `docs/escopo-f09-f10-f18-f21.md`):
+
+- **F-10 (Destino das cópias):** qual serviço de nuvem e qual pasta; e se aceita que o hub não perceba quando a
+  sincronização para, com conferência periódica feita por ele.
+- **F-21 (Aceite automático de tarefas):** se manter a aprovação humana em toda tarefa atende ao pedido, ou se o problema
+  era outro.
 
 ## Ideias guardadas
 

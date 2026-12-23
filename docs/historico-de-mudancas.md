@@ -24,6 +24,14 @@ Modelo:
 
 ---
 
+## 2026-12-22: escopo de quatro pendências registrado (F-10, F-18, F-09 e F-21), só documentos
+- **Pedido:** "liste as pendencias que faltam escopar", aprovado pelo dono no painel (tarefa `t_xX6qlMd4oRAq23x2`).
+- **Antes:** as quatro estavam `aberto`, sem escopo.
+- **Depois:** F-18 (banco antigo só para leitura) e F-09 (porta do hub e senha na memória) estão `escopado`. F-10 (destino das
+  cópias) e F-21 (aceite automático) têm proposta escrita e continuam `aberto`, à espera de resposta do dono.
+- **Onde:** `docs/escopo-f09-f10-f18-f21.md`, `docs/fila.md`, `docs/PENDENCIAS.md`.
+- **Atenção:** a recomendação da F-10 e a da F-21 não são decisão do dono. Nenhum código mudou e nada foi ensaiado.
+
 ## 2026-12-22: responder ao Claude Code pelo painel (F-36, Etapa 2 de 2), versão 0.12.0
 - **Pedido:** "faça a prova da Etapa 2 (responder ao Claude Code pela própria sala) e me mostre o resultado antes de programar";
   depois da prova, "aprovo".
