@@ -150,9 +150,11 @@ export class Painel {
         somente_leitura: motivoSomenteLeitura(ctx), versao: VERSAO_HUB,
       });
     }
-    // A sala ao vivo e o uso das assinaturas a tela consulta sozinha: não renovam o prazo de sessão parada.
-    this.sessao(req, rota !== 'sala' && rota !== 'uso');
+    // A sala ao vivo, o uso das assinaturas e as pastas a tela consulta sozinha: não renovam o prazo de sessão parada.
+    this.sessao(req, !['sala', 'uso', 'pastas'].includes(rota));
     switch (rota) {
+      case 'pastas':
+        return json(res, 200, this.sala.conexoes.retrato());
       case 'uso':
         this.sala.uso.painelAberto();
         return json(res, 200, { vigia_ligado: this.sala.fila?.vigiaLigado ?? true, ...this.sala.uso.retrato() });

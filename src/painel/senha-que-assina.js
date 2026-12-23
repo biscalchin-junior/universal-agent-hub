@@ -128,6 +128,14 @@ export async function dadosEsperados(acao, e, naTela) {
         agente: e.agente, projeto: e.projeto, ler: e.ler === true, enviar_mensagem: e.enviar_mensagem === true,
         pedir_tarefa: e.pedir_tarefa === true, executar_tarefa: e.executar_tarefa === true, ativo: e.ativo === true,
       };
+    case 'conectar_pasta':
+      return {
+        pasta: e.pasta, projeto: e.projeto, nome: e.nome.trim(),
+        acessos: e.acessos.map((a) => ({
+          agente: a.agente, ler: a.ler === true, enviar_mensagem: a.enviar_mensagem === true,
+          pedir_tarefa: a.pedir_tarefa === true, executar_tarefa: a.executar_tarefa === true,
+        })),
+      };
     case 'marcar_alerta_visto': return { alerta: e.alerta };
     case 'marcar_retorno_visto': return { retorno: e.retorno };
     case 'responder_retorno': return { retorno: e.retorno, texto: e.texto.trim() };

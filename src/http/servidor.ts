@@ -7,7 +7,6 @@ import { criarAdaptadorMcp } from './mcp.ts';
 import { Painel } from './painel.ts';
 import { atenderVigia } from './vigia.ts';
 import type { FilaDeFalas } from '../dominio/fila-de-falas.ts';
-import type { UsoDasAssinaturas } from '../dominio/uso.ts';
 import { autenticar, FalhaDeAutenticacao } from '../dominio/agentes.ts';
 import { ErroUAH, MSG } from '../dominio/erros.ts';
 import { esperarResposta, registrarRetorno } from '../dominio/retornos.ts';
@@ -22,7 +21,7 @@ export class ServidorHttp {
   private readonly log: LogTecnico;
   private readonly painel: Painel;
   private readonly fila: FilaDeFalas | null;
-  private readonly uso: UsoDasAssinaturas;
+  private readonly sala: Conducao;
   private readonly mcp;
   private readonly noMcp;
   private hostEsperado: string;
@@ -32,7 +31,7 @@ export class ServidorHttp {
     this.log = log;
     this.painel = new Painel(ctx, sala);
     this.fila = sala.fila ?? null;
-    this.uso = sala.uso;
+    this.sala = sala;
     this.hostEsperado = `127.0.0.1:${ctx.config.porta}`;
     this.mcp = criarAdaptadorMcp({
       ctx,
@@ -129,7 +128,7 @@ export class ServidorHttp {
     const vigiaId = this.identificar(req, res, url, 'vigia', marcarAgente);
     if (!vigiaId) return;
     const rota = url.pathname.slice('/vigia/'.length);
-    return this.atenderPost(req, res, vigiaId, 'vigia_pedido', (corpo) => atenderVigia(this.ctx, fila, this.uso, vigiaId, rota, corpo));
+    return this.atenderPost(req, res, vigiaId, 'vigia_pedido', (corpo) => atenderVigia(this.ctx, fila, this.sala, vigiaId, rota, corpo));
   }
 
   /**

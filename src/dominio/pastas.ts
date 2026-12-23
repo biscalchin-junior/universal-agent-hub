@@ -50,6 +50,16 @@ export function subpastas(raiz: string, maximo = MAX_PASTAS): { pastas: PastaLoc
 export const VARIAVEL_TOKEN_PADRAO = 'UAH_TOKEN_CLAUDE';
 const RE_VARIAVEL = /^[A-Z][A-Z0-9_]{0,63}$/;
 
+/** Conexão "uah" do .mcp.json: leva só o NOME da variável do token, nunca o token. */
+export function servidorMcp(porta: number, variavel: string) {
+  if (!RE_VARIAVEL.test(variavel)) throw new Error('Nome de variável inválido (maiúsculas, números e "_", por exemplo UAH_TOKEN_CLAUDE).');
+  return { type: 'http', url: `http://127.0.0.1:${porta}/mcp`, headers: { Authorization: `Bearer \${${variavel}}` } };
+}
+
+export function textoDoManifesto(projeto: string): string {
+  return JSON.stringify({ projeto }, null, 2) + '\n';
+}
+
 /**
  * Comando ligar-pasta (roda o usuário, na conta dele): cria uah-projeto.json e .mcp.json numa subpasta da pasta-mãe.
  * Nunca sobrescreve. O .mcp.json leva só o NOME da variável do token, nunca o token.
@@ -57,14 +67,12 @@ const RE_VARIAVEL = /^[A-Z][A-Z0-9_]{0,63}$/;
 export function ligarPasta(op: { raiz: string; nome: string; projeto: string; porta: number; variavel?: string }) {
   const variavel = op.variavel ?? VARIAVEL_TOKEN_PADRAO;
   if (!RE_SLUG.test(op.projeto)) throw new Error('Identificador do projeto inválido (minúsculas, números e hífen).');
-  if (!RE_VARIAVEL.test(variavel)) throw new Error('Nome de variável inválido (maiúsculas, números e "_", por exemplo UAH_TOKEN_CLAUDE).');
+  const servidor = servidorMcp(op.porta, variavel);
   const pasta = subpastas(op.raiz, Number.MAX_SAFE_INTEGER).pastas.find((p) => p.nome === op.nome);
   if (!pasta) throw new Error(`"${op.nome}" não é uma subpasta comum de ${op.raiz} (atalhos, pastas ocultas e caminhos não valem).`);
   const arquivos: [string, string][] = [
-    [ARQUIVO_MANIFESTO, JSON.stringify({ projeto: op.projeto }, null, 2) + '\n'],
-    ['.mcp.json', JSON.stringify({
-      mcpServers: { uah: { type: 'http', url: `http://127.0.0.1:${op.porta}/mcp`, headers: { Authorization: `Bearer \${${variavel}}` } } },
-    }, null, 2) + '\n'],
+    [ARQUIVO_MANIFESTO, textoDoManifesto(op.projeto)],
+    ['.mcp.json', JSON.stringify({ mcpServers: { uah: servidor } }, null, 2) + '\n'],
   ];
   const criados: string[] = [];
   const mantidos: string[] = [];

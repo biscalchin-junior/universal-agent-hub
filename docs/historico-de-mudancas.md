@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-38`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-41`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,17 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-23: conectar uma pasta pelo painel (F-24, primeira parte, Etapa 1 de 2), ainda sem tela
+- **Pedido:** "preciso de uma maneira mais simples de fazer essa conexão"; depois do escopo, "aprovo prossiga".
+- **Antes:** criar o projeto, dar os acessos no painel e rodar `ligar-pasta` no terminal.
+- **Depois:** o hub e o vigia já sabem fazer tudo com uma ação assinada (`conectar_pasta`). O vigia manda nomes e ramos das
+  pastas, cria os arquivos, guarda uma cópia do `.mcp.json` que já existia, acrescenta só o `uah` e tira os arquivos do git por
+  regra local. O projeto e os acessos nascem só depois disso.
+- **Onde:** `src/dominio/conexoes.ts`, `src/conexao-de-pastas.ts`, `src/dominio/acoes.ts`, `src/http/vigia.ts` (rotas
+  `/vigia/pastas-*`), `src/http/painel.ts` (consulta `pastas`), `src/vigia.ts`, `test/conexoes.test.ts`.
+- **Atenção:** pedido e lista ficam só na memória do hub, com prazo de 60 segundos. Se o hub cair no meio, a pasta aparece
+  `incompleta`, sem acesso, e conectar de novo resolve. O vigia só atende isto com o token da sala (`UAH_TOKEN_VIGIA_SALA`).
 
 ## 2026-12-22: escopo de quatro pendências registrado (F-10, F-18, F-09 e F-21), só documentos
 - **Pedido:** "liste as pendencias que faltam escopar", aprovado pelo dono no painel (tarefa `t_xX6qlMd4oRAq23x2`).

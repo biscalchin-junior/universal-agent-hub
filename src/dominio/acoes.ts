@@ -14,6 +14,7 @@ import { RE_SLUG } from './filtro.ts';
 import type { Coordenador } from './coordenador.ts';
 import type { FilaDeFalas } from './fila-de-falas.ts';
 import type { UsoDasAssinaturas } from './uso.ts';
+import type { ConexoesDePastas, DadosDaConexao } from './conexoes.ts';
 import {
   conferirNovaSala, conferirOrientacao, continuarSala, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala,
   recuperarSalas, registrarIntervencao,
@@ -30,6 +31,8 @@ export interface Conducao {
   fila?: FilaDeFalas;
   /** Uso das assinaturas (F-32), que chega pelo mesmo vigia. */
   uso: UsoDasAssinaturas;
+  /** Conexão de pastas (F-24), também pelo vigia. */
+  conexoes: ConexoesDePastas;
 }
 
 /** Estas pedem fala a um modelo: sem o vigia, a sala só pausaria. */
@@ -117,6 +120,8 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
         ler: booleano(e.ler), enviar_mensagem: booleano(e.enviar_mensagem), pedir_tarefa: booleano(e.pedir_tarefa),
         executar_tarefa: booleano(e.executar_tarefa), ativo: booleano(e.ativo),
       };
+    case 'conectar_pasta':
+      return sala.conexoes.conferir(e);
     case 'marcar_alerta_visto': {
       const id = Number(e.alerta);
       if (!Number.isInteger(id) || !ctx.banco.um('SELECT 1 FROM alertas WHERE id = ? AND visto_em IS NULL', id)) throw new ErroUAH('entrada', 'Alerta inválido.');
@@ -275,6 +280,12 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
         definirAcesso(ctx, d.agente, d.projeto, { ler: d.ler, enviar_mensagem: d.enviar_mensagem, pedir_tarefa: d.pedir_tarefa, executar_tarefa: d.executar_tarefa }, d.ativo);
         registro({ agente: d.agente }, d.projeto);
         return { ok: true };
+      });
+    // Projeto e acessos só nascem quando o vigia disser que os arquivos estão na pasta (conexoes.ts).
+    case 'conectar_pasta':
+      return ctx.banco.transacao(() => {
+        registro({ pasta: d.pasta, projeto: d.projeto, acessos: d.acessos });
+        return { conexao: sala.conexoes.pedir(d as DadosDaConexao) };
       });
     case 'marcar_alerta_visto':
       return ctx.banco.transacao(() => {

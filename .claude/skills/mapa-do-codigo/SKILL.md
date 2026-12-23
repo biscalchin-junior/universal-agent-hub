@@ -44,6 +44,7 @@ está do outro lado.
 | Limite de chamadas e de tarefas por agente | `src/dominio/limites.ts`, usado em `src/http/servidor.ts` | `LimitadorDeTaxa`, `antesDaFerramenta` |
 | Mensagens de erro públicas | `src/dominio/erros.ts` | `ErroUAH`, `MSG` |
 | Lista de pastas de projeto (só nomes, só para os agentes que o dono liberar) e `ligar-pasta` (F-23) | `src/dominio/pastas.ts`; ferramenta em `src/http/mcp.ts`; comando em `src/cli.ts`; opções em `src/config.ts` | `listarPastas`, `podeVerPastas`, `subpastas`, `manifestoDaPasta`, `ligarPasta`, `FERRAMENTA_PASTAS`, `pastaProjetos` |
+| Conectar uma pasta pelo painel (F-24): pedido assinado na memória do hub, arquivos criados pelo vigia, projeto e acessos só no fim | `src/dominio/conexoes.ts` (hub), `src/conexao-de-pastas.ts` (vigia), `src/dominio/acoes.ts`, `src/http/vigia.ts`, `src/http/painel.ts` | `ConexoesDePastas`, `conectar_pasta`, `FALHAS_DA_CONEXAO`, `AVISOS_DA_CONEXAO`, `conectarPasta`, `acrescentarUah`, `tirarDoGit`, `ramoDaPasta`, `vigiarConexoes`, `pastas-buscar` |
 | Vigia: abre o Claude Code na pasta quando há tarefa aprovada ou mensagem não lida (F-25); mensagem abre em modo escriba, só conversa e registro (F-26) (roda na conta do usuário, fora do hub; atalho `vigiar-uah.cmd` na raiz) | `src/vigia.ts` | `ARGUMENTOS_ESCRIBA`, `decidirAberturas`, `rodada`, `abridorDoClaudeCode`, `pedidoPara`, `mensagensNaoLidas`, `tarefasAprovadas`, `JANELAS_POR_HORA` |
 | Retorno do Claude Code (F-36): gancho ligado só nas janelas do vigia, rota `/retorno`, tabela `retornos` e avisos no painel | `src/gancho-retorno.ts`, `src/vigia.ts`, `src/dominio/retornos.ts`, `src/http/servidor.ts`, `src/db/schema.ts`, `src/painel/app.js` | `lerEvento`, `enviarRetorno`, `ganchosDaJanela`, `registrarRetorno`, `execucaoDaTarefa`, `retornosNaoVistos`, `marcarRetornoVisto`, `rotaDoRetorno`, `cartaoDoRetorno` |
 | Resposta do dono ao Claude Code pelo painel (F-36, Etapa 2): gancho em espera, rota `/retorno/esperar`, tabela `respostas_do_dono` | `src/gancho-retorno.ts`, `src/vigia.ts`, `src/dominio/retornos.ts`, `src/dominio/acoes.ts`, `src/painel/app.js` | `esperarResposta`, `saidaDaPergunta`, `PREFIXO_DA_RESPOSTA`, `AVISO_DA_RESPOSTA`, `conferirResposta`, `gravarResposta`, `situacaoDaResposta`, `respostaDaTarefa`, `responder_retorno`, `respostaAoClaude` |
@@ -120,6 +121,7 @@ O manifesto `uah-projeto.json` só é lido pela lista de pastas, pelo `ligar-pas
 | Reinício, modo produção, configuração e trava | `test/operacao.test.ts` |
 | Atualização automática do banco (F-20) | `test/atualizacao-banco.test.ts` |
 | Lista de pastas, `ligar-pasta` e vigia (F-23, F-25) | `test/pastas.test.ts` |
+| Conectar uma pasta pelo painel: arquivos, git, recusas, prazo e acessos (F-24) | `test/conexoes.test.ts` |
 | Retorno do Claude Code: gancho, rota, isolamento e avisos (F-36) | `test/retornos.test.ts` |
 | Sala, conversa livre, solução final, confirmação e aviso de gasto, com provedor falso (F-28, F-37) | `test/salas.test.ts` |
 | Sala pelo painel: rotas, ações assinadas, texto ao vivo e desligamento (F-28, Etapa 3) | `test/sala-painel.test.ts` |

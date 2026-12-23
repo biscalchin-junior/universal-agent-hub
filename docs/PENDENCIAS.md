@@ -14,7 +14,10 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
   conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). As versões
   0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário. A 0.11.0 (F-32) e a 0.12.0 (F-36, Etapa 2) estão só no computador, **ainda não enviadas**.
+  **23/12/2026:** F-24 (Cadastro de pasta pedido pelo agente), primeira parte, Etapa 1 pronta (hub, vigia e testes), ainda sem tela e **não enviada** ao GitHub.
 - **O que falta:**
+  - F-24: Etapa 2 (botão "Conectar uma pasta" no painel, atalho do Windows para ligar o vigia, manual e versão nova) e o
+    teste real do usuário com a pasta `Financeiro`. Escopo em `docs/escopo-f24-conectar-pasta.md`.
   - F-36: o usuário ver, numa sala real, o campo "Responder ao Claude Code" dentro da sala (no Início ele já conferiu).
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
