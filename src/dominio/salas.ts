@@ -30,7 +30,10 @@ export const LIMITES_SALA = {
   bytesDaResposta: 24 * 1024,
 } as const;
 
-const chaveDaLeitura = (projetoId: string) => `sala_leitura:${projetoId}`;
+/** Aviso do hub quando o dono manda seguir sem escrever, depois de uma pergunta ou de falta de acordo (F-42). */
+export const AVISO_CONTINUOU = 'O dono mandou continuar sem escrever nada: valem as suposições de vocês.';
+
+const chaveDaLeitura =(projetoId: string) => `sala_leitura:${projetoId}`;
 
 /** O dono deixou o Claude Code ler a pasta deste projeto para responder na sala (F-33)? Desligado por padrão. */
 export function leituraLigada(ctx: Contexto, projetoId: string): boolean {
@@ -305,6 +308,10 @@ export function continuarSala(ctx: Contexto, salaId: string, orientacao = ''): S
     // Esperando a decisão do dono não conta como ativa: outra sala pode ter começado nesse meio-tempo.
     exigirNenhumaAtiva(ctx, salaId);
     if (orientacao.trim()) registrarIntervencao(ctx, salaId, orientacao);
+    // Parada que esperava resposta (F-42): seguir em branco também é uma resposta, e os modelos precisam saber.
+    else if (s.motivo_estado === 'pergunta_ao_dono' || s.motivo_estado === 'sem_acordo') {
+      gravarFala(ctx, s, { autor: 'sistema', tipo: 'aviso', conteudo: AVISO_CONTINUOU });
+    }
     ctx.banco.executar('UPDATE salas SET max_chamadas = ?, atualizado_em = ? WHERE id = ?',
       Math.max(s.max_chamadas, s.chamadas + LIMITES_SALA.chamadasPorTrecho), agoraIso(ctx), salaId);
     return mudarEstado(ctx, salaId, 'discutindo', { tipo: 'dono' }, 'dono_continuou');

@@ -17,6 +17,10 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   **23/12/2026:** F-24 (Cadastro de pasta pedido pelo agente), primeira parte: tela, atalho do vigia, manual e versão
   0.13.0 escritos, em commit local e **não enviados**. `npm run verificar` verde (209 testes).
 - **O que falta:**
+  - F-42 (como a sala para e conclui), versão 0.14.0, **sem commit**: o usuário religar o hub e ver numa sala real a
+    pausa por pergunta e a pausa por falta de acordo.
+  - Teste instável visto em 23/12/2026: "dois processos ao mesmo tempo: só um atualiza" (`test/atualizacao-banco.test.ts`)
+    falhou uma vez na verificação completa e passou nas duas seguintes. Investigar se voltar.
   - F-24: o usuário instalar o atalho (`npm run uah -- atalho-vigia`) e testar com a pasta `Financeiro`,
     com o vigia desligado e com uma pasta que já tenha outra conexão. Escopo em `docs/escopo-f24-conectar-pasta.md`.
   - F-36: o usuário ver, numa sala real, o campo "Responder ao Claude Code" dentro da sala (no Início ele já conferiu).

@@ -306,6 +306,11 @@ agente acompanha só as que ele propôs e lê a solução final depois de confir
 propor é ele, orientado pela descrição da ferramenta; se ele esquecer, peça. A janela escriba do vigia (F-26) também consegue
 propor sala, sempre à espera do seu aceite.
 
+**Quando a sala para por sua causa (F-42):** se uma resposta muda a proposta e só você pode dar, um dos modelos pergunta
+e a sala pausa, com a pergunta em destaque. Há a primeira solução e uma versão nova; sem confirmação, a sala pausa para
+você decidir, e a sua resposta libera mais uma. Nos dois casos, "Continuar a conversa" em branco faz valer as suposições
+deles. A solução final começa com um resumo de até 5 linhas.
+
 **Decidir:** quando acham que chegaram lá, um escreve a **solução final** e o outro confirma ou continua. Vale só a última
 versão, e ninguém confirma a própria. Confirmada, o painel mostra o texto exato da tarefa. Você pode **Aprovar a solução** (a
 tarefa nasce aprovada para o Claude Code do projeto, que precisa ter "executar tarefa"; o vigia abre a janela como em qualquer

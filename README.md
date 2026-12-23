@@ -352,6 +352,10 @@ conversa"** ou **"Recusar"** (o motivo é opcional, e ele pode ler).
 - Depois, pergunte ao ChatGPT *"como ficou a sala?"*: ele lê a situação e a solução final das salas que ele propôs, e só delas.
 - Quem propõe precisa da permissão **"pedir tarefa"** no projeto.
 
+Quando só você pode responder (uma decisão, uma autorização, um fato fora da pasta), a sala **para e pergunta**. Responda e
+use **"Continuar a conversa"**; em branco, valem as suposições deles. A solução tem no máximo uma versão nova: sem acordo, a
+sala também para, para você dizer o que prefere.
+
 No fim, um escreve a **solução final** e o outro confirma. Aparece o texto exato da tarefa: **"Aprovar a solução"** manda para o
 Claude Code; **"Continuar a conversa"** devolve aos dois, com o seu recado; **"Recusar"** não faz nada. Não há limite de salas
 por dia, só uma em andamento por vez.
@@ -447,6 +451,14 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.14.0 (23/12/2026)
+
+- **A sala para quando precisa de você:** se uma resposta muda a proposta e só você pode dar, os modelos perguntam e a sala
+  pausa. Em branco, "Continuar a conversa" faz valer as suposições deles.
+- **Freio da reescrita:** há a primeira solução e uma versão nova. Sem acordo, a sala pausa e você decide.
+- **Resumo para decidir:** a solução final passa a começar com até 5 linhas.
+- **Ao atualizar:** feche e abra de novo o hub e recarregue o painel (F5).
 
 ### 0.13.0 (23/12/2026)
 
@@ -597,24 +609,22 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
 atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
 
-1. **A sala saber parar e concluir** (F-42): pausar para perguntar a você o que só você pode decidir, e não ficar
-   reescrevendo a solução sem fim.
-2. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
+1. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.
-3. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
-4. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
-5. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
-6. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
-7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
-8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
-9. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+2. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
+3. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
+4. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
+5. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
+6. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
+7. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
+8. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
    no painel, sem rodar comando.
-10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-11. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-12. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
-13. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
-14. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
+9. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+10. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+11. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
+12. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
+13. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.

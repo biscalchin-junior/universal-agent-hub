@@ -599,10 +599,11 @@ const MOTIVOS_DA_SALA = {
   pasta_nao_ligada: 'o vigia não achou a pasta deste projeto; ligue-a com npm run uah -- ligar-pasta (veja o manual) e use "Continuar a conversa"',
   tarefa_iniciada: 'o Claude Code começou', tarefa_concluida: 'o Claude Code terminou',
   sem_progresso: 'um dos modelos começou a se repetir; escreva algo para destravar e continue',
+  pergunta_ao_dono: 'eles precisam de uma resposta sua: veja a pergunta no fim e use "Continuar a conversa"',
+  sem_acordo: 'os dois não fecharam acordo: leia o que os separa, diga o que prefere e use "Continuar a conversa"',
   // Daqui até limite_tamanho, só em salas anteriores à conversa livre (F-37).
   concordancia_declarada: 'os dois declararam concordar (confira nas falas)',
   concordancia_com_ressalvas: 'os dois concordam, com ressalvas (confira nas falas)',
-  pergunta_ao_dono: 'eles precisam de uma resposta sua: leia a "PERGUNTA AO DONO" na última fala e continue',
   formato_invalido: 'as respostas vieram fora do formato', nova_rodada: 'mais uma rodada',
   limite_rodadas: 'chegou ao limite de rodadas', limite_chamadas: 'chegou ao limite de chamadas',
   limite_tamanho: 'chegou ao limite de tamanho', segredo_no_contexto: 'o texto a enviar parecia conter uma credencial',
@@ -804,6 +805,8 @@ async function telaDaSala(id) {
   let ultima = 0;
   let mostrados = 0;
   let solucao = '';
+  /** A última pergunta que os modelos fizeram a você (F-42). */
+  let perguntaDosModelos = '';
   let desenhado = '';
   let relogio = null;
   let lendo = false;
@@ -823,6 +826,10 @@ async function telaDaSala(id) {
   /** Se for a hora, o texto exato da tarefa que você aprovaria. */
   function desenharDecisao(d) {
     const partes = [];
+    if (d.sala.estado === 'pausada' && d.sala.motivo_estado === 'pergunta_ao_dono') {
+      partes.push(el('h2', {}, 'Eles precisam de você'), el('div', { class: 'texto-agente' }, perguntaDosModelos),
+        el('p', { class: 'mudo' }, 'Responda no campo abaixo e use "Continuar a conversa". Em branco, valem as suposições deles.'));
+    }
     if (d.proposta) {
       const p = d.proposta;
       const para = el('select', {}, p.candidatos.map((c) => el('option', { value: c }, c)));
@@ -863,7 +870,7 @@ async function telaDaSala(id) {
       el('p', {}, el('strong', {}, ESTADOS_DA_SALA[s.estado] ?? s.estado), s.motivo_estado ? ` — ${MOTIVOS_DA_SALA[s.motivo_estado] ?? s.motivo_estado}` : ''),
       el('p', { class: 'mudo' }, `Projeto ${s.projeto_id} · ${s.chamadas} pedidos aos modelos${s.estado === 'discutindo' ? ` (com ${s.max_chamadas}, a sala pergunta se você quer continuar)` : ''}`),
       // A conversa pode ser longa, e a decisão fica no fim dela.
-      ...(d.proposta || d.tarefa_bloqueio ? [el('button', { class: 'principal', onclick: () => controles.scrollIntoView({ behavior: 'smooth' }) }, 'Ir para a decisão')] : []),
+      ...(d.proposta || d.tarefa_bloqueio || s.motivo_estado === 'pergunta_ao_dono' ?[el('button', { class: 'principal', onclick: () => controles.scrollIntoView({ behavior: 'smooth' }) }, 'Ir para a decisão')] : []),
       ...(d.execucao.length ? [el('button', { onclick: () => execucao.lastElementChild?.scrollIntoView({ behavior: 'smooth' }) }, 'Ir para a execução')] : []),
       el('div', { class: 'texto-agente' }, s.problema));
     const aberta = ['discutindo', 'pausada', 'sintese_pronta', 'aguardando_decisao'].includes(s.estado);
@@ -896,6 +903,7 @@ async function telaDaSala(id) {
         falas.append(cartaoDaFala(f));
         ultima = f.ordem;
         if (f.tipo === 'sintese' && f.autor !== 'sistema') solucao = f.conteudo;
+        if (f.autor === 'sistema' && f.conteudo.startsWith('PERGUNTA PARA VOCÊ')) perguntaDosModelos = f.conteudo;
       }
       const marca = `${d.sala.estado}|${d.sala.motivo_estado}|${d.sala.chamadas}|${d.sala.max_chamadas}|${d.tarefa_estado}`;
       if (marca !== desenhado) { desenharControles(d); desenhado = marca; }

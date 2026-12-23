@@ -11,7 +11,9 @@ import {
   contarChamada, encerrarSala, falasCompletas, falasDaSala, gravarFala, leituraLigada, LIMITES_SALA, mudarEstado, obterSala,
   pausarSala, pesquisaDaSala, quemFalaAgora, solucaoDaSala, type Fala, type Sala,
 } from './salas.ts';
-import { entradaDaPesquisa, lerFala, montarEntrada, similaridade, SISTEMA_PESQUISA, sistemaDe, type VozDeModelo } from './conversa.ts';
+import {
+  entradaDaPesquisa, freioDaSolucao, lerFala, montarEntrada, similaridade, SISTEMA_PESQUISA, sistemaDe, type VozDeModelo,
+} from './conversa.ts';
 import { limpar, tamanhoMaximoDaSolucao } from './sintese.ts';
 
 export interface PedidoProvedor {
@@ -219,7 +221,8 @@ export class Coordenador {
     const visto = falas.at(-1)?.ordem ?? 0;
     return {
       autor, provedor: this.provedores[autor],
-      sistema: sistemaDe(autor, { lendo, primeira: !falas.some((f) => f.autor === 'openai' || f.autor === 'claude'), restantes: sala.max_chamadas - sala.chamadas }),
+      sistema: sistemaDe(autor, { lendo, primeira: !falas.some((f) => f.autor === 'openai' || f.autor === 'claude'), restantes: sala.max_chamadas - sala.chamadas,
+        semNovaVersao: freioDaSolucao(falas, autor) }),
       entrada: montarEntrada(sala, falas, autor),
       concluir: (r) => this.concluirFala(sala.id, autor, r, visto, lendo),
     };
@@ -276,6 +279,21 @@ export class Coordenador {
         return;
       }
       const falas = falasDaSala(this.ctx, salaId);
+      // Pergunta ao dono (F-42): a sala para e espera. O aviso é o que a tela põe em destaque.
+      if (f.perguntaDono) {
+        gravarFala(this.ctx, sala, { ...base, tipo: 'fala', conteudo: f.texto || '(tem uma pergunta para você)' });
+        avisar(`PERGUNTA PARA VOCÊ, do ${autor === 'openai' ? 'ChatGPT' : 'Claude'}:\n${f.perguntaDono}`);
+        this.sair(salaId, 'pausada', 'pergunta_ao_dono');
+        return;
+      }
+      // Freio da reescrita (F-42): sem confirmar quando já não cabe versão nova, a decisão volta para o dono.
+      const freio = freioDaSolucao(falas, autor);
+      if (freio && !f.confirma) {
+        gravarFala(this.ctx, sala, { ...base, tipo: 'fala', conteudo: [f.texto, f.solucao].filter(Boolean).join('\n\n') || r.texto.trim() });
+        avisar('Sem acordo depois da versão nova: a sala parou para o dono decidir. O que separa os dois está na fala acima.');
+        this.sair(salaId, 'pausada', 'sem_acordo');
+        return;
+      }
       if (f.solucao) {
         const solucao = limpar(f.solucao, Infinity);
         const cabe = Buffer.byteLength(solucao, 'utf8') <= tamanhoMaximoDaSolucao(sala, max);

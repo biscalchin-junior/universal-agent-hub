@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-41`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-42`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,15 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-23: a sala para quando precisa do dono e não reescreve sem fim (F-42), versão 0.14.0
+- **Pedido:** "está dando certo mas vamos ajustar mais", depois de uma sala com 31 falas.
+- **Antes:** dúvida para o dono virava suposição no texto e a conversa seguia; quem discordava reescrevia a solução sem limite.
+- **Depois:** linha `=== PERGUNTA AO DONO ===` pausa a sala (`pergunta_ao_dono`); uma versão nova da solução e, sem
+  confirmação, pausa (`sem_acordo`); a solução começa com um "Resumo para decidir".
+- **Onde:** `src/dominio/conversa.ts`, `coordenador.ts`, `salas.ts`, `src/painel/app.js`, `test/salas.test.ts`.
+- **Atenção:** o freio é contado pelo hub; a pergunta e o resumo dependem de o modelo seguir a instrução. Sem mudança
+  no banco.
 
 ## 2026-12-23: tela "Conectar uma pasta" e atalho do vigia (F-24, primeira parte, Etapa 2 de 2), versão 0.13.0
 - **Pedido:** "faça a Etapa 2 (tela Conectar uma pasta e atalho para ligar o vigia)".

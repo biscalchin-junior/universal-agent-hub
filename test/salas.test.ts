@@ -9,11 +9,11 @@ import { entrarSomenteLeitura, type Contexto } from '../src/dominio/contexto.ts'
 import { verificarCorrente } from '../src/dominio/auditoria.ts';
 import { arquivarProjeto } from '../src/dominio/projetos.ts';
 import {
-  contarChamada, continuarSala, criarSala, encerrarSala, falasCompletas, falasDaSala, listarSalas, LIMITES_SALA, obterSala, pausarSala,
+  AVISO_CONTINUOU, contarChamada,continuarSala, criarSala, encerrarSala, falasCompletas, falasDaSala, listarSalas, LIMITES_SALA, obterSala, pausarSala,
   recuperarSalas, registrarIntervencao, type Fala, type NovaSala, type Sala,
 } from '../src/dominio/salas.ts';
 import { Coordenador, ErroProvedor, type PedidoProvedor, type Provedor } from '../src/dominio/coordenador.ts';
-import { lerFala, LINHA_CONFIRMA, LINHA_PERGUNTA, LINHA_SOLUCAO, montarEntrada, similaridade } from '../src/dominio/conversa.ts';
+import { lerFala, LINHA_CONFIRMA, LINHA_PERGUNTA, LINHA_PERGUNTA_DONO, LINHA_SOLUCAO, montarEntrada, similaridade } from '../src/dominio/conversa.ts';
 import { propostaDeTarefa } from '../src/dominio/decisao.ts';
 
 const SEM_ESPERA = async () => {};
@@ -181,7 +181,7 @@ test('continuar depois da solução confirmada: ela deixa de valer até alguém 
     assert.equal(propostaDeTarefa(ctx, obterSala(ctx, s.id)), null);
     trechoCurto(ctx, s.id, 6);
     const r = await coord.rodar(s.id);
-    assert.equal(r.motivo_estado, 'aviso_de_gasto', 'a versão nova, sem confirmação, não chega ao dono como pronta');
+    assert.equal(r.motivo_estado, 'sem_acordo', 'a versão nova, sem confirmação, não chega ao dono como pronta');
     assert.equal(propostaDeTarefa(ctx, r), null);
   } finally { await fim(); }
 });
@@ -206,10 +206,12 @@ test('solução final com credencial ou grande demais não vale, e nada dela fic
 });
 
 test('leitura da fala: só a linha inteira conta; citar a marca no meio do texto não age', () => {
-  assert.deepEqual(lerFala('só conversa\n\ncom parágrafos'), { texto: 'só conversa\n\ncom parágrafos', pergunta: null, solucao: null, confirma: false });
-  assert.deepEqual(lerFala(`penso x\n${LINHA_PERGUNTA}\no que falta?\ne por quê?`), { texto: 'penso x', pergunta: 'o que falta?\ne por quê?', solucao: null, confirma: false });
-  assert.deepEqual(lerFala('c\n**=== Solucao  final ===**\n# Plano\n\n- a'), { texto: 'c', pergunta: null, solucao: '# Plano\n\n- a', confirma: false });
-  assert.deepEqual(lerFala(`de acordo\n\n${LINHA_CONFIRMA}\n`), { texto: 'de acordo', pergunta: null, solucao: null, confirma: true });
+  const nada = { pergunta: null, solucao: null, perguntaDono: null, confirma: false };
+  assert.deepEqual(lerFala('só conversa\n\ncom parágrafos'), { ...nada, texto: 'só conversa\n\ncom parágrafos' });
+  assert.deepEqual(lerFala(`penso x\n${LINHA_PERGUNTA}\no que falta?\ne por quê?`), { ...nada, texto: 'penso x', pergunta: 'o que falta?\ne por quê?' });
+  assert.deepEqual(lerFala('c\n**=== Solucao  final ===**\n# Plano\n\n- a'), { ...nada, texto: 'c', solucao: '# Plano\n\n- a' });
+  assert.deepEqual(lerFala(`de acordo\n\n${LINHA_CONFIRMA}\n`), { ...nada, texto: 'de acordo', confirma: true });
+  assert.deepEqual(lerFala(`penso y\n${LINHA_PERGUNTA_DONO}\npode ler o banco?`), { ...nada, texto: 'penso y', perguntaDono: 'pode ler o banco?' });
   for (const t of [`${LINHA_CONFIRMA}\nmas falta uma coisa`, `ele escreveu ${LINHA_CONFIRMA}`, `> ${LINHA_CONFIRMA}`, 'CONFIRMO A SOLUÇÃO FINAL', '## Solução final\ntexto', LINHA_SOLUCAO]) {
     const f = lerFala(t);
     assert.deepEqual([f.confirma, f.solucao, f.pergunta], [false, null, null], t);
@@ -218,6 +220,51 @@ test('leitura da fala: só a linha inteira conta; citar a marca no meio do texto
   const dupla = lerFala(`a\n${LINHA_SOLUCAO}\nplano\n${LINHA_PERGUNTA}\ne isto?\n${LINHA_CONFIRMA}`);
   assert.deepEqual([dupla.solucao, dupla.confirma, dupla.pergunta], ['plano', false, null]);
   assert.match(dupla.texto, /^a\n\ne isto\?$/);
+});
+
+test('pergunta ao dono pausa a sala; a resposta chega aos modelos, e seguir em branco faz valer as suposições (F-42)', async () => {
+  const { ctx, fim } = await preparar();
+  try {
+    const s = nova(ctx);
+    const openai = falso((n) => (n <= 2 ? `${fala(`o${n}`)}\n${LINHA_PERGUNTA_DONO}\nA entrega ${n} foi homologada? Suponho que não.` : solucao('A')));
+    const coord = conduzir(ctx, openai, falso(() => confirma('c')));
+    const r = await coord.rodar(s.id);
+    assert.deepEqual([r.estado, r.motivo_estado, r.chamadas], ['pausada', 'pergunta_ao_dono', 1]);
+    assert.match(falasDaSala(ctx, s.id).at(-1)!.conteudo, /^PERGUNTA PARA VOCÊ, do ChatGPT:\nA entrega 1/);
+    assert.equal(propostaDeTarefa(ctx, r), null);
+
+    // Quem perguntou perde a vez para o outro; a resposta do dono vai junto.
+    continuarSala(ctx, s.id, 'foi homologada ontem');
+    const claude = falso(() => fala('c1'));
+    await conduzir(ctx, openai, claude).rodar(s.id);
+    assert.ok(claude.pedidos[0]!.entrada.includes('foi homologada ontem'));
+    assert.equal(obterSala(ctx, s.id).motivo_estado, 'pergunta_ao_dono');
+
+    continuarSala(ctx, s.id);
+    assert.equal(falasDaSala(ctx, s.id).at(-1)!.conteudo, AVISO_CONTINUOU);
+  } finally { await fim(); }
+});
+
+test('freio da reescrita: uma versão nova; sem acordo a sala pausa, e a resposta do dono libera só mais uma (F-42)', async () => {
+  const { ctx, fim } = await preparar();
+  try {
+    const s = nova(ctx);
+    const openai = falso((n) => [solucao('A'), solucao('C'), solucao('E')][n - 1] ?? fala(`o${n}`));
+    const claude = falso((n) => [solucao('B'), solucao('D')][n - 1] ?? fala(`c${n}`));
+    const coord = conduzir(ctx, openai, claude);
+    const r = await coord.rodar(s.id);
+    // A (ChatGPT), B (Claude), e o ChatGPT tenta uma terceira: não vale, e a sala para.
+    assert.deepEqual([r.estado, r.motivo_estado, r.chamadas], ['pausada', 'sem_acordo', 3]);
+    assert.match(openai.pedidos[1]!.sistema, /não cabe outra versão/);
+    assert.doesNotMatch(claude.pedidos[0]!.sistema, /não cabe outra versão/);
+    assert.equal(falasDaSala(ctx, s.id).filter((f) => f.tipo === 'sintese').length, 2);
+    assert.equal(propostaDeTarefa(ctx, r), null);
+
+    continuarSala(ctx, s.id, 'prefiro a segunda, com o custo');
+    const depois = await coord.rodar(s.id);
+    assert.equal(depois.motivo_estado, 'sem_acordo');
+    assert.equal(falasDaSala(ctx, s.id).filter((f) => f.tipo === 'sintese').length, 3, 'só mais uma versão');
+  } finally { await fim(); }
 });
 
 test('falas quase iguais do mesmo modelo pausam por "sem progresso"', async () => {
