@@ -7,6 +7,7 @@ import { conferirContaDoServico, type Config } from './config.ts';
 import { Coordenador, type Provedor } from './dominio/coordenador.ts';
 import type { VozDeModelo } from './dominio/conversa.ts';
 import { FilaDeFalas } from './dominio/fila-de-falas.ts';
+import { UsoDasAssinaturas } from './dominio/uso.ts';
 import { criarContexto, criarAlerta, entrarSomenteLeitura, evento, type Contexto } from './dominio/contexto.ts';
 import { verificarCorrente, ponta } from './dominio/auditoria.ts';
 import { AVISO_VENCIMENTO_MS } from './dominio/agentes.ts';
@@ -42,13 +43,14 @@ const TEMPO_FALA_ASSINATURA_MS = 600_000;
 
 /** A sala fala pelas assinaturas: o hub só deixa o pedido na fila e o vigia busca. O hub não fala com provedor nenhum. */
 function montarSala(ctx: Contexto, op: OpcoesHub): Conducao {
+  const uso = new UsoDasAssinaturas(ctx.agora);
   if (op.provedoresDaSala) {
-    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { pesquisador: op.provedoresDaSala.pesquisa }) };
+    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { pesquisador: op.provedoresDaSala.pesquisa }), uso };
   }
   const fila = new FilaDeFalas(op.silencioDoVigiaMs);
   const coordenador = new Coordenador(ctx, { openai: fila.provedor('codex'), claude: fila.provedor('claude') },
     { pesquisador: fila.provedor('claude', 'pesquisa'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
-  return { coordenador, fila };
+  return { coordenador, fila, uso };
 }
 
 /** Os limites só mudam no arquivo de configuração: ao ligar, o histórico registra o que mudou desde a última vez (P-8). */

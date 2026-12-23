@@ -13,6 +13,7 @@ import { fazerCopia, ensaioDeRestauracao, gerarChaveDeCifra } from '../copias/co
 import { RE_SLUG } from './filtro.ts';
 import type { Coordenador } from './coordenador.ts';
 import type { FilaDeFalas } from './fila-de-falas.ts';
+import type { UsoDasAssinaturas } from './uso.ts';
 import {
   conferirNovaSala, conferirOrientacao, continuarSala, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala,
   recuperarSalas, registrarIntervencao,
@@ -27,6 +28,8 @@ export interface Conducao {
   coordenador: Coordenador;
   /** Ausente só nos testes com provedores falsos. */
   fila?: FilaDeFalas;
+  /** Uso das assinaturas (F-32), que chega pelo mesmo vigia. */
+  uso: UsoDasAssinaturas;
 }
 
 /** Estas pedem fala a um modelo: sem o vigia, a sala só pausaria. */

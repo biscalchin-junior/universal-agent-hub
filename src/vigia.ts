@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { carregarConfig, MODELOS_VIGIA_PADRAO, raizDoProjeto } from './config.ts';
 import { enviarRetorno, VARIAVEIS_DO_RETORNO } from './gancho-retorno.ts';
 import { VARIAVEL_TOKEN_SALA, vigiarSala } from './vigia-sala.ts';
+import { vigiarUso } from './uso-assinaturas.ts';
 import { subpastas, VARIAVEL_TOKEN_PADRAO } from './dominio/pastas.ts';
 
 /*
@@ -312,6 +313,8 @@ async function principal(): Promise<void> {
     void vigiarSala({ base, token: tokenSala, modelos: config.modelosVigia ?? MODELOS_VIGIA_PADRAO, log,
       arquivoProvas: join(raizDoProjeto(), '.local', 'vigia-provas.json'),
       pastaDoProjeto: (projeto) => pastasLigadas(config.pastaProjetos!).mapa.get(projeto) ?? null });
+    // F-32: laço próprio, com a mesma credencial. Só consulta quando o hub diz que o painel está aberto.
+    void vigiarUso({ base, token: tokenSala, modeloLeve: (config.modelosVigia ?? MODELOS_VIGIA_PADRAO).resumo, log });
   } else {
     console.log(`  Sala de discussão: desligada (falta a variável ${VARIAVEL_TOKEN_SALA}).`);
   }

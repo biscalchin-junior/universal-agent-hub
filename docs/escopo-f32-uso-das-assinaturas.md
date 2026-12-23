@@ -15,7 +15,8 @@ Data: 22/12/2026 · Status: aprovado (usuário escreveu "aprovo e faça a Etapa 
   - Quem consulta é o vigia (conta do usuário). O hub só guarda na memória o último resultado e mostra.
   - Consulta só com o painel aberto e logado, a cada 5 minutos ou pelo botão (no mínimo 30 segundos entre consultas).
   - Amarelo a partir de 80%, vermelho a partir de 95%, com aviso na aba Sala. Não bloqueia nada.
-  - Aviso quando faltarem 3 dias ou menos para vencer o login do Claude Code, com o comando `claude auth login`.
+  - Aviso quando faltarem 7 dias ou menos para vencer o login do Claude Code, com o comando `claude auth login` (eram 3; mudado
+    pelo dono em 22/12/2026, ver "Andamento").
 - **Já existe (avaliado):** os dois programas informam o uso sem gastar cota: `claude -p "/usage" --output-format json` e
   `codex app-server`, método `account/rateLimits/read`. Falta juntar os dois na tela do dono.
 - **Alternativas descartadas:**
@@ -55,6 +56,19 @@ Data: 22/12/2026 · Status: aprovado (usuário escreveu "aprovo e faça a Etapa 
 - **Perguntas ainda abertas:** nenhuma.
 
 ## Andamento
+
+- **22/12/2026: Etapa 2 feita** (vigia, hub e testes), com a consulta nova provada uma vez com os dois programas reais (1,4 segundo;
+  o Claude respondeu como comando interno, com zero turnos). Nada muda na tela ainda.
+  - **Para a Etapa 3:** `GET /painel/api/uso` devolve `vigia_ligado`, `lido_em`, `antiga`, `consultando` e, em `claude` e `codex`,
+    `situacao` (`ok`, `indisponivel` com `motivo`, ou `sem_leitura`), `janelas` (`nome`, `usado`, `renova_em`, `renovada`, `nivel`) e
+    `login_vencendo`. Chamar essa rota é o que diz ao hub que o painel está aberto: repetir a cada 30 a 60 segundos (depois de 2
+    minutos e meio sem chamada, o hub considera o painel fechado). Botão: `POST /painel/api/uso/atualizar`; o vigia atende em até
+    cerca de 5 segundos, mais a consulta.
+  - **Detalhes que o escopo não citava:** demora na resposta do Claude também aciona a trava; o botão conta como uso e renova a
+    sessão, a atualização automática não; ao sair do painel, a consulta para na hora.
+  - **Vencimento do login:** o Claude Code avisou que o login acaba "entre 25 e 28/12", mas a consulta só traz a data mais tardia (28).
+    Com 3 dias, o aviso poderia aparecer em cima da hora. **Decisão do dono em 22/12/2026:** avisar com 7 dias ("sim, muda para 7
+    dias").
 
 - **22/12/2026: Etapa 1 feita, a consulta funciona.** Provada duas vezes com o Codex real (`codex-cli 0.180.0-alpha.5`, o da
   extensão do VS Code), numa pasta vazia e com `ambienteLimpo`. Nenhum código do projeto mudou.

@@ -24,6 +24,16 @@ Modelo:
 
 ---
 
+## 2026-12-22: o vigia consulta o uso das assinaturas (F-32, Etapa 2 de 3), ainda sem tela
+- **Pedido:** "adiciona comandos como /usage para serem buscados online e mostrados no canto da tela"; escopo em
+  `docs/escopo-f32-uso-das-assinaturas.md`.
+- **Antes:** o hub só sabia da cota quando ela acabava e a sala pausava.
+- **Depois:** com o painel aberto e o dono logado, o vigia consulta o Claude Code e o Codex e entrega porcentagens e datas; o painel
+  lê pela rota `uso`. Nenhuma tela chama essa rota ainda, então na prática nada é consultado até a Etapa 3.
+- **Onde:** `src/uso-assinaturas.ts`, `src/dominio/uso.ts`, `src/http/vigia.ts`, `src/http/painel.ts`, `src/vigia.ts`.
+- **Atenção:** a trava contra gasto fecha **antes** de chamar o Claude e só abre se a resposta provar que foi o comando interno, com
+  zero turnos. "Rate limits" no erro do Codex é o nome da consulta, não cota esgotada.
+
 ## 2026-12-22: sala proposta pelo ChatGPT, com aceite do dono (F-38), versão 0.10.0
 - **Pedido:** "todo início de conversa feito pelo chatgpt crie uma sessão na sala [...] fica aqui na lista das salas como pendente de
   aceite"; escopo em `docs/escopo-f38-sala-proposta-pelo-chatgpt.md`.

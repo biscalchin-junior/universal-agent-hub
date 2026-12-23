@@ -7,6 +7,7 @@ import { criarAdaptadorMcp } from './mcp.ts';
 import { Painel } from './painel.ts';
 import { atenderVigia } from './vigia.ts';
 import type { FilaDeFalas } from '../dominio/fila-de-falas.ts';
+import type { UsoDasAssinaturas } from '../dominio/uso.ts';
 import { autenticar, FalhaDeAutenticacao } from '../dominio/agentes.ts';
 import { ErroUAH, MSG } from '../dominio/erros.ts';
 import { registrarRetorno } from '../dominio/retornos.ts';
@@ -21,6 +22,7 @@ export class ServidorHttp {
   private readonly log: LogTecnico;
   private readonly painel: Painel;
   private readonly fila: FilaDeFalas | null;
+  private readonly uso: UsoDasAssinaturas;
   private readonly mcp;
   private readonly noMcp;
   private hostEsperado: string;
@@ -30,6 +32,7 @@ export class ServidorHttp {
     this.log = log;
     this.painel = new Painel(ctx, sala);
     this.fila = sala.fila ?? null;
+    this.uso = sala.uso;
     this.hostEsperado = `127.0.0.1:${ctx.config.porta}`;
     this.mcp = criarAdaptadorMcp({
       ctx,
@@ -121,12 +124,12 @@ export class ServidorHttp {
     return agenteId;
   }
 
-  /** Vigia da sala (F-28): só POST, credencial própria e quatro rotas (vigia.ts). */
+  /** Vigia da sala (F-28): só POST, credencial própria e as rotas de vigia.ts. */
   private async rotasDoVigia(req: IncomingMessage, res: ServerResponse, url: URL, fila: FilaDeFalas, marcarAgente: (id: string) => void): Promise<void> {
     const vigiaId = this.identificar(req, res, url, 'vigia', marcarAgente);
     if (!vigiaId) return;
     const rota = url.pathname.slice('/vigia/'.length);
-    return this.atenderPost(req, res, vigiaId, 'vigia_pedido', (corpo) => atenderVigia(this.ctx, fila, vigiaId, rota, corpo));
+    return this.atenderPost(req, res, vigiaId, 'vigia_pedido', (corpo) => atenderVigia(this.ctx, fila, this.uso, vigiaId, rota, corpo));
   }
 
   /** Retorno da janela do Claude Code (F-36): mesma credencial do /mcp, mas só escreve, e nenhum agente lê de volta. */

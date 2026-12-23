@@ -64,7 +64,7 @@ export function ambienteLimpo(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([k]) => VARIAVEIS_PERMITIDAS.has(k.toUpperCase())));
 }
 
-const NEGAR_LEITURA = JSON.stringify({ permissions: { deny: ['Read', 'Read(**)', 'Read(//**)'] } });
+export const NEGAR_LEITURA = JSON.stringify({ permissions: { deny: ['Read', 'Read(**)', 'Read(//**)'] } });
 
 export function argumentosClaude(modelo: string, arquivoSistema: string): string[] {
   return ['-p', '--tools', '', '--disallowedTools', 'Read', '--settings', NEGAR_LEITURA, '--setting-sources', '', '--strict-mcp-config',
@@ -108,14 +108,14 @@ interface Saida {
 }
 
 /** Encerra o programa e os filhos dele. No Windows, matar só o pai deixaria os filhos rodando. */
-function encerrar(pid: number | undefined, matar: () => void): void {
+export function encerrar(pid: number | undefined, matar: () => void): void {
   if (process.platform === 'win32' && pid) {
     const taskkill = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
     spawn(taskkill, ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).on('error', matar);
   } else matar();
 }
 
-function rodar(p: Executavel, args: string[], entrada: string, op: { pasta: string; env: NodeJS.ProcessEnv; sinal: AbortSignal; tempoMs: number }): Promise<Saida> {
+export function rodar(p: Executavel, args: string[], entrada: string, op: { pasta: string; env: NodeJS.ProcessEnv; sinal: AbortSignal; tempoMs: number }): Promise<Saida> {
   return new Promise((resolver, rejeitar) => {
     if (op.sinal.aborted) return rejeitar(new FalhaDaFala('interrompido', 'cancelada'));
     const filho = spawn(p.exe, [...(p.prefixo ?? []), ...args], { cwd: op.pasta, env: op.env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -170,7 +170,7 @@ function eventosDe(saida: string): any[] {
   return lista;
 }
 
-function classificar(mensagem: string): FalhaDaFala {
+export function classificar(mensagem: string): FalhaDaFala {
   const detalhe = mensagem.replace(/\s+/g, ' ').slice(0, 200);
   if (/usage limit|rate.?limit|hit your .*limit|quota|too many requests|\b429\b/i.test(mensagem)) return new FalhaDaFala('cota_esgotada', detalhe);
   if (/not logged in|log ?in again|sign in again|unauthorized|authentication|refresh token|token (?:has )?expired|\b401\b/i.test(mensagem)) return new FalhaDaFala('login_vencido', detalhe);
@@ -432,7 +432,7 @@ export class HubRecusou extends Error {
   }
 }
 
-async function chamarHub(base: string, token: string, rota: string, corpo: unknown): Promise<any> {
+export async function chamarHub(base: string, token: string, rota: string, corpo: unknown): Promise<any> {
   let r: Response;
   try {
     r = await fetch(`${base}/vigia/${rota}`, {

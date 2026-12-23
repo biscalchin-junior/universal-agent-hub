@@ -149,9 +149,12 @@ export class Painel {
         somente_leitura: motivoSomenteLeitura(ctx), versao: VERSAO_HUB,
       });
     }
-    // A sala ao vivo é consultada a cada segundo: não renova o prazo de sessão parada.
-    this.sessao(req, rota !== 'sala');
+    // A sala ao vivo e o uso das assinaturas a tela consulta sozinha: não renovam o prazo de sessão parada.
+    this.sessao(req, rota !== 'sala' && rota !== 'uso');
     switch (rota) {
+      case 'uso':
+        this.sala.uso.painelAberto();
+        return json(res, 200, { vigia_ligado: this.sala.fila?.vigiaLigado ?? true, ...this.sala.uso.retrato() });
       case 'salas':
         return json(res, 200, {
           vigia_ligado: this.sala.fila?.vigiaLigado ?? true,
@@ -249,6 +252,7 @@ export class Painel {
         const s = this.sessaoOuNull(req);
         if (!s) return json(res, 200, { ok: true });
         encerrarSessao(ctx, s);
+        this.sala.uso.painelFechado();
         return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/painel; Max-Age=0` });
       }
       case 'configurar': {
@@ -258,6 +262,11 @@ export class Painel {
       case 'recuperar': {
         const restantes = redefinirSenhaComRecuperacao(ctx, str(c.codigo), str(c.chave_publica), str(c.sal), Number(c.iteracoes));
         return json(res, 200, { ok: true, codigos_restantes: restantes });
+      }
+      // Botão "Atualizar" (F-32): só adianta uma leitura. Não altera dado nenhum, por isso não é ação assinada.
+      case 'uso/atualizar': {
+        this.sessao(req);
+        return json(res, 200, { ok: true, pedido: this.sala.uso.atualizar() });
       }
       case 'acao/preparar': {
         const s = this.sessao(req);

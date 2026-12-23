@@ -8,12 +8,11 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **F-32 (uso das assinaturas no canto do painel), 22/12/2026:** escopo aprovado e Etapa 1 feita: a consulta do ChatGPT funciona com
-  o Codex real. Nenhum código mudou.
-  - **Falta:** a Etapa 2 de `docs/escopo-f32-uso-das-assinaturas.md` (vigia, hub e testes) e depois a Etapa 3 (tela, manual e
-    versão 0.11.0).
-  - **Não mexer:** a trava contra gasto do `/usage` do Claude faz parte do escopo; não consultar o Claude sem ela.
-  - **Verificar:** formato e cuidados na seção "Andamento" do escopo; `npm run verificar`. **Modelo:** mais capaz (Etapa 2).
+- **F-32 (uso das assinaturas no canto do painel), 22/12/2026:** Etapas 1 e 2 feitas: o vigia consulta os dois programas
+  reais e o hub guarda o resultado na memória. Nenhuma tela mostra isso ainda.
+  - **Falta:** a Etapa 3 de `docs/escopo-f32-uso-das-assinaturas.md` (tela, manual e versão 0.11.0).
+  - **Não mexer:** a trava contra gasto (`claudeTravado` em `src/uso-assinaturas.ts`) nem os argumentos sem repetir a prova real.
+  - **Verificar:** `npm run verificar`; rota e campos na seção "Andamento" do escopo. **Modelo:** intermediário (Etapa 3).
 - **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0 e 0.9.0) e conferida pelo usuário com uma tarefa e
   com uma sala reais, do pedido ao texto final.
   - **Falta:** a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel). Primeiro, provar com o programa

@@ -1,10 +1,12 @@
-// Rotas do vigia da sala (F-28): buscar a próxima fala, avisar que continua, entregar ou informar a falha. Só isso. Quem
-// chega aqui já passou pela conferência de Host, Origin e credencial em servidor.ts.
+// Rotas do vigia da sala (F-28): buscar a próxima fala, avisar que continua, entregar ou informar a falha; e o uso das
+// assinaturas (F-32): perguntar se é hora de consultar e entregar os números. Só isso. Quem chega aqui já passou pela
+// conferência de Host, Origin e credencial em servidor.ts.
 import { evento, motivoSomenteLeitura, type Contexto } from '../dominio/contexto.ts';
 import { ErroUAH, MSG } from '../dominio/erros.ts';
 import type { FilaDeFalas } from '../dominio/fila-de-falas.ts';
+import type { UsoDasAssinaturas } from '../dominio/uso.ts';
 
-export function atenderVigia(ctx: Contexto, fila: FilaDeFalas, vigiaId: string, rota: string, corpo: unknown): Record<string, unknown> {
+export function atenderVigia(ctx: Contexto, fila: FilaDeFalas, uso: UsoDasAssinaturas, vigiaId: string, rota: string, corpo: unknown): Record<string, unknown> {
   if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) throw new ErroUAH('entrada', 'Pedido inválido.');
   const c = corpo as Record<string, unknown>;
   const campo = (nome: string): string => {
@@ -31,6 +33,12 @@ export function atenderVigia(ctx: Contexto, fila: FilaDeFalas, vigiaId: string, 
       return { ok: true };
     case 'falha':
       fila.informarFalha(vigiaId, campo('id'), campo('motivo'));
+      return { ok: true };
+    // O uso não passa pelo histórico: fica só na memória.
+    case 'uso-buscar':
+      return { consultar: uso.buscar(vigiaId) };
+    case 'uso-entregar':
+      uso.entregar(vigiaId, c.programas);
       return { ok: true };
     default:
       throw new ErroUAH('nao_encontrado', MSG.naoEncontrado, 404);
