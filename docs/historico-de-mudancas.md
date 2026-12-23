@@ -24,6 +24,16 @@ Modelo:
 
 ---
 
+## 2026-12-23: tela "Conectar uma pasta" e atalho do vigia (F-24, primeira parte, Etapa 2 de 2), versão 0.13.0
+- **Pedido:** "faça a Etapa 2 (tela Conectar uma pasta e atalho para ligar o vigia)".
+- **Antes:** o hub e o vigia sabiam conectar, mas não havia tela, e o vigia só era ligado por dois cliques.
+- **Depois:** aba "Conectar uma pasta" no painel. Com o vigia desligado, o botão "Ligar o vigia" usa o endereço `uah-vigia:`,
+  registrado na conta do usuário por `npm run uah -- atalho-vigia`.
+- **Onde:** `src/painel/app.js` (`pastas`), `src/painel/pastas.js`, `src/atalho-do-vigia.ts`, `src/cli.ts`, `src/http/painel.ts`,
+  `test/conexoes.test.ts`, `README.md`.
+- **Atenção:** o atalho guarda o caminho do Node e da pasta do hub; se um deles mudar, instale de novo. O que chega no endereço
+  é ignorado. Atalho não instalado e tela ainda não conferidos de verdade.
+
 ## 2026-12-23: conectar uma pasta pelo painel (F-24, primeira parte, Etapa 1 de 2), ainda sem tela
 - **Pedido:** "preciso de uma maneira mais simples de fazer essa conexão"; depois do escopo, "aprovo prossiga".
 - **Antes:** criar o projeto, dar os acessos no painel e rodar `ligar-pasta` no terminal.

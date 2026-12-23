@@ -11,6 +11,10 @@ import { atenderConexoes, conectarPasta, listarParaOPainel } from '../src/conexa
 import { criarAgente } from '../src/dominio/agentes.ts';
 import { PRAZO_DA_CONEXAO_MS, SILENCIO_DO_VIGIA_MS } from '../src/dominio/conexoes.ts';
 import { acessoDe, arquivarProjeto, obterProjeto } from '../src/dominio/projetos.ts';
+import { ARGUMENTOS_DE_LIGAR, registroDoAtalho, remocaoDoAtalho } from '../src/atalho-do-vigia.ts';
+import { agentesDaConexao, AVISOS_DA_CONEXAO as TEXTOS_DOS_AVISOS, MOTIVOS_DA_CONEXAO, sugerirProjeto } from '../src/painel/pastas.js';
+import { RE_SLUG } from '../src/dominio/filtro.ts';
+import { AVISOS_DA_CONEXAO, FALHAS_DA_CONEXAO } from '../src/dominio/conexoes.ts';
 
 const TODAS = { ler: true, enviar_mensagem: true, pedir_tarefa: true, executar_tarefa: true };
 const UAH = { type: 'http', url: 'http://127.0.0.1:3070/mcp', headers: { Authorization: 'Bearer ${UAH_TOKEN_CLAUDE}' } };
@@ -221,3 +225,28 @@ test('entradas recusadas antes da assinatura, e sem sessão nada aparece', () =>
   }
   assert.equal((await new Dono(amb).get('pastas')).status, 401);
 }));
+
+// ---------- tela e atalho ----------
+
+test('tela: textos para todo motivo e aviso, identificador sugerido e IAs já marcadas', () => comHub(async ({ amb }) => {
+  for (const m of [...FALHAS_DA_CONEXAO, 'vigia_desligado', 'recusada_pelo_hub']) assert.ok(Object.hasOwn(MOTIVOS_DA_CONEXAO, m), m);
+  for (const a of AVISOS_DA_CONEXAO) assert.ok(Object.hasOwn(TEXTOS_DOS_AVISOS, a), a);
+  for (const nome of ['Financeiro', 'Meu Projeto (v2)', 'ação_nova', `${'a'.repeat(47)} b`]) assert.match(sugerirProjeto(nome), RE_SLUG, nome);
+  assert.equal(sugerirProjeto('Meu Projeto (ação)'), 'meu-projeto-acao');
+  const g = (id: string, tipo_cliente: string, arquivado_em: string | null = null) => ({ id, tipo_cliente, arquivado_em });
+  assert.deepEqual(
+    agentesDaConexao([g('chatgpt-desktop', 'chatgpt'), g('cc', 'claude-code'), g('outro', 'codex'), g('v', 'vigia-sala'), g('s', 'sistema'), g('velho', 'chatgpt', 'ontem')])
+      .map((x: { id: string; marcado: boolean }) => [x.id, x.marcado]),
+    [['chatgpt-desktop', true], ['cc', true], ['outro', false]]);
+  assert.equal((await http(amb.porta, 'GET', '/painel/pastas.js', {})).status, 200);
+}));
+
+test('atalho do vigia: só na conta do usuário, comando fixo e nada do endereço no comando', () => {
+  const passos = registroDoAtalho('C:\\no de\\node.exe', 'C:\\uah');
+  assert.ok(passos.every((p) => p[1]!.startsWith('HKCU\\Software\\Classes\\uah-vigia')));
+  const comando = passos[2]![4]!;
+  assert.match(comando, /^"C:\\no de\\node\.exe" "C:\\uah[\\/]src[\\/]atalho-do-vigia\.ts" ligar$/);
+  assert.ok(!comando.includes('%'), 'o que chega no endereço não é repassado');
+  assert.deepEqual(ARGUMENTOS_DE_LIGAR.filter((x) => /[%&|<>^]/.test(x)), []);
+  assert.deepEqual(remocaoDoAtalho(), [['delete', 'HKCU\\Software\\Classes\\uah-vigia', '/f']]);
+});

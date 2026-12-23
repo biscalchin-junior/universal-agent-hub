@@ -3,6 +3,7 @@
 import { derivarChaves, criarChaveDaSessao, ehDesafioDeLogin, assinar, assinarAcao, novoSal, TAMANHO_MINIMO_SENHA } from '/painel/senha-que-assina.js';
 import { criarUmaPorVez } from '/painel/uma-por-vez.js';
 import { avisoDoLogin, avisosDeCota, linhasDoUso, rodapeDoUso } from '/painel/uso.js';
+import { AVISOS_DA_CONEXAO, MOTIVOS_DA_CONEXAO, SITUACOES_DA_PASTA, agentesDaConexao, sugerirProjeto } from '/painel/pastas.js';
 
 const $ = (id) => document.getElementById(id);
 const conteudo = $('conteudo');
@@ -233,7 +234,7 @@ function telaLogin(motivo = '') {
 // ---------- navegação ----------
 
 const ABAS = [
-  ['inicio', 'Início'], ['aprovacoes', 'Aprovações'], ['projetos', 'Projetos e acessos'], ['agentes', 'Agentes'],
+  ['inicio', 'Início'], ['aprovacoes', 'Aprovações'], ['projetos', 'Projetos e acessos'], ['pastas', 'Conectar uma pasta'], ['agentes', 'Agentes'],
   ['conversas', 'Mensagens e tarefas'], ['sala', 'Sala'], ['historico', 'Histórico'], ['copias', 'Cópias'], ['conta', 'Conta'],
 ];
 let abaAtual = 'inicio';
@@ -252,7 +253,7 @@ async function mostrar(aba) {
   for (const b of $('navegacao').querySelectorAll('button[data-aba]')) b.classList.toggle('ativo', b.dataset.aba === aba);
   try {
     conteudo.replaceChildren(el('p', {}, 'Carregando…'));
-    const telas = { inicio, aprovacoes, projetos, agentes, conversas, sala, historico, copias, conta };
+    const telas = { inicio, aprovacoes, projetos, pastas, agentes, conversas, sala, historico, copias, conta };
     const tela = await telas[aba]();
     if (sessao) conteudo.replaceChildren(tela);
   } catch (e) {
@@ -410,6 +411,110 @@ async function projetos() {
       el('table', {}, el('tr', {}, el('th', {}, 'Projeto'), el('th', {}, 'Agente'), el('th', {}, 'Capacidades'), el('th', {}, 'Ativo')),
         p.acessos.map((x) => el('tr', {}, el('td', {}, x.projeto_id), el('td', {}, x.agente_id),
           el('td', {}, caps.slice(0, 4).filter((c) => x[c]).map((c) => nomesCaps[c]).join(', ') || '—'), el('td', {}, x.ativo ? 'sim' : 'não'))))));
+}
+
+/** Conectar uma pasta (F-24). A lista vem do vigia e a tela se atualiza sozinha, sem apagar o que está sendo preenchido. */
+async function pastas() {
+  const [p, a] = await Promise.all([api('GET', 'projetos'), api('GET', 'agentes')]);
+  const ias = agentesDaConexao(a.agentes);
+  const vigia = el('div');
+  const andamento = el('div');
+  const lista = el('div');
+  const formulario = el('div');
+  const falhaDeLeitura = el('p', { class: 'erro' });
+  const raiz = el('div', {}, el('section', {}, el('h1', {}, 'Conectar uma pasta'),
+    el('p', { class: 'mudo' }, 'Escolha a pasta de um projeto seu. O vigia grava nela os dois arquivos de ligação, e só depois o projeto é criado e as IAs ganham acesso. A leitura do projeto pela sala continua desligada.'),
+    vigia, andamento, falhaDeLeitura), formulario, lista);
+  const vistos = new Map(); // última versão desenhada de cada bloco
+  let ultimo = null;
+  let relogio = null;
+
+  const redesenhar = (alvo, dados, montar) => {
+    const marca = JSON.stringify(dados);
+    if (vistos.get(alvo) === marca) return;
+    vistos.set(alvo, marca);
+    alvo.replaceChildren(...[montar()].flat().filter(Boolean));
+  };
+
+  function escolher(pasta) {
+    const existente = p.projetos.find((x) => x.id === pasta.projeto);
+    const id = el('input', { type: 'text', maxlength: 48, value: pasta.projeto ?? sugerirProjeto(pasta.nome), readonly: !!pasta.projeto });
+    const nome = el('input', { type: 'text', maxlength: 120, value: existente?.nome ?? pasta.nome });
+    const jaExiste = el('p', { class: 'aviso' });
+    const conferirId = () => {
+      const x = p.projetos.find((y) => y.id === id.value);
+      jaExiste.textContent = !x ? '' : x.arquivado_em ? 'Este projeto está arquivado: use outro identificador.'
+        : 'Este projeto já existe no hub: as permissões marcadas abaixo passam a valer para ele.';
+    };
+    id.addEventListener('input', conferirId);
+    conferirId();
+    const caps = [['ler', 'ler'], ['enviar_mensagem', 'enviar mensagem'], ['pedir_tarefa', 'pedir tarefa'], ['executar_tarefa', 'executar tarefa']];
+    const linhas = ias.map((g) => ({ g, marcas: caps.map(([c, rotulo]) => [c, rotulo, el('input', { type: 'checkbox', checked: g.marcado })]) }));
+    formulario.replaceChildren(el('section', {},
+      el('h2', {}, `Conectar a pasta "${pasta.nome}"`),
+      el('p', {}, pasta.ramo ? `Ramo do git: ${pasta.ramo}` : 'Pasta sem git.'),
+      el('label', {}, 'Identificador do projeto (minúsculas, números e hífen)', id),
+      jaExiste,
+      el('label', {}, 'Nome do projeto', nome),
+      el('p', {}, el('strong', {}, 'O que cada IA pode fazer neste projeto. '), 'Cada tarefa continua pedindo a sua aprovação.'),
+      linhas.length
+        ? linhas.map((l) => el('div', {}, el('strong', {}, `${l.g.id}: `), l.marcas.map(([, rotulo, m]) => el('label', { class: 'caixa' }, m, rotulo))))
+        : el('p', { class: 'aviso' }, 'Nenhuma IA cadastrada: cadastre antes na aba Agentes.'),
+      el('div', { class: 'botoes' },
+        el('button', { class: 'principal', onclick: () => {
+          const acessos = linhas.map((l) => ({ agente: l.g.id, ...Object.fromEntries(l.marcas.map(([c, , m]) => [c, m.checked])) }))
+            .filter((x) => caps.some(([c]) => x[c]));
+          if (!acessos.length) { alert('Marque pelo menos uma permissão para uma IA.'); return; }
+          executar('conectar_pasta', { pasta: pasta.nome, projeto: id.value, nome: nome.value, acessos }, 'Conectar a pasta',
+            async () => { formulario.replaceChildren(); await ler(); });
+        } }, 'Conectar'),
+        el('button', { onclick: () => formulario.replaceChildren() }, 'Cancelar'))));
+    formulario.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function desenhar(d) {
+    redesenhar(vigia, d.vigia_ligado, () => (d.vigia_ligado ? el('p', { class: 'ok' }, 'Vigia ligado.') : [
+      el('p', { class: 'aviso' }, 'O vigia não está ligado. É ele que vê as suas pastas e grava os arquivos.'),
+      el('div', { class: 'botoes' }, el('a', { class: 'botao principal', href: 'uah-vigia:ligar' }, 'Ligar o vigia')),
+      el('p', { class: 'mudo' }, 'O navegador pergunta se pode abrir o programa: aceite. Se nada acontecer, o atalho ainda não foi instalado (na pasta do hub: npm run uah -- atalho-vigia); enquanto isso, abra o vigiar-uah.cmd com dois cliques. Se a janela do vigia já estava aberta, feche e abra de novo. Ele precisa do token do vigia guardado (veja a aba Sala).'),
+    ]));
+    const c = d.conexao;
+    redesenhar(andamento, c, () => {
+      if (!c) return null;
+      if (c.situacao === 'andando') return el('p', {}, `Conectando "${c.pasta}"…`);
+      if (c.situacao === 'falhou') return el('p', { class: 'erro' }, `A pasta "${c.pasta}" não foi conectada. ${MOTIVOS_DA_CONEXAO[c.motivo] ?? c.motivo}`);
+      return [el('p', { class: 'ok' }, `Pasta "${c.pasta}" conectada ao projeto ${c.projeto}. Abra o Claude Code nela (se já estava aberto, feche e abra) e aceite o servidor "uah".`),
+        c.avisos.map((x) => el('p', { class: x.endsWith('_no_git') ? 'aviso' : 'mudo' }, AVISOS_DA_CONEXAO[x] ?? x))];
+    });
+    redesenhar(lista, [d.pastas, d.cortado, d.vigia_ligado], () => el('section', {}, el('h2', {}, 'As suas pastas'),
+      !d.pastas
+        ? el('p', { class: 'mudo' }, d.vigia_ligado ? 'Buscando as pastas…' : 'A lista aparece quando o vigia ligar.')
+        : el('table', {}, el('tr', {}, ['Pasta', 'Ramo', 'Projeto', 'Situação', ''].map((t) => el('th', {}, t))),
+          d.pastas.map((x) => el('tr', {}, el('td', {}, x.nome), el('td', {}, x.ramo ?? '—'), el('td', {}, x.projeto ?? '—'),
+            el('td', {}, SITUACOES_DA_PASTA[x.situacao] ?? x.situacao),
+            el('td', {}, ['livre', 'incompleta'].includes(x.situacao) && d.vigia_ligado
+              ? el('button', { onclick: () => escolher(x) }, 'Escolher') : null)))),
+      d.cortado ? el('p', { class: 'aviso' }, 'Há pastas demais: a lista mostra só as primeiras.') : null));
+  }
+
+  async function ler() {
+    clearTimeout(relogio);
+    try {
+      const d = await api('GET', 'pastas');
+      // Conexão que terminou muda a lista de projetos.
+      if (ultimo?.conexao?.situacao === 'andando' && d.conexao?.situacao === 'conectada') p.projetos = (await api('GET', 'projetos')).projetos;
+      ultimo = d;
+      desenhar(d);
+      falhaDeLeitura.textContent = '';
+    } catch (e) {
+      falhaDeLeitura.textContent = `Não consegui atualizar: ${e.message}`;
+    }
+    // Para sozinho ao sair da tela ou da sessão (na primeira leitura a tela ainda não entrou na página).
+    if (sessao) relogio = setTimeout(() => { if (raiz.isConnected && sessao) ler(); }, 2000);
+  }
+
+  await ler();
+  return raiz;
 }
 
 function mostrarSegredo(titulo, valor, aviso) {

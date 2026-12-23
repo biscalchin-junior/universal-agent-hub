@@ -15,6 +15,7 @@ import { fazerCopia, infoChaves } from './copias/copias.ts';
 import { restaurar } from './copias/restauracao.ts';
 import { obterProjeto } from './dominio/projetos.ts';
 import { ligarPasta } from './dominio/pastas.ts';
+import { gravarNoRegistro, registroDoAtalho, remocaoDoAtalho } from './atalho-do-vigia.ts';
 import { VERSAO_HUB } from './versao.ts';
 
 function argumento(nome: string): string | undefined {
@@ -139,6 +140,13 @@ async function principal(): Promise<void> {
       }
       return;
     }
+    case 'atalho-vigia': {
+      // F-24: registra o endereço uah-vigia: na SUA conta do Windows, para o botão "Ligar o vigia" do painel.
+      const remover = bandeira('remover');
+      gravarNoRegistro(remover ? remocaoDoAtalho() : registroDoAtalho());
+      console.log(remover ? 'Atalho removido.' : 'Atalho instalado: o botão "Ligar o vigia" do painel agora abre o vigia. Para desfazer: npm run uah -- atalho-vigia --remover');
+      return;
+    }
     case 'guardar-token-vigia': {
       // O token é colado aqui, escondido, e vai direto para a variável de ambiente do SEU usuário do Windows, a conta em
       // que o vigia roda. Nunca passa por chat, argumento de comando, arquivo ou log.
@@ -156,6 +164,7 @@ async function principal(): Promise<void> {
     default:
       console.log(`Uso: npm run uah -- <comando> [--config caminho.json]
   guardar-token-vigia     guarda o token do vigia da sala de discussão (colado escondido)
+  atalho-vigia [--remover]  instala o atalho do botão "Ligar o vigia" do painel (só Windows)
   iniciar                 sobe o hub (127.0.0.1)
   codigo-acesso           gera o código de uso único para definir/redefinir a senha do painel
   verificar               confere integridade do banco e a corrente do histórico

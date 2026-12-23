@@ -190,6 +190,11 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
   cria `uah-projeto.json` e `.mcp.json` na subpasta `<nome>` de `pastaProjetos`, com a porta da configuração. Nunca
   sobrescreve: arquivo que já existe fica igual, e o comando avisa se o `uah-projeto.json` aponta para outro projeto.
   Confere no banco se o projeto existe. Sem acesso ao banco (modo produção fora da conta do serviço), só avisa.
+- **Aba "Conectar uma pasta" do painel (F-24):** faz o mesmo sem terminal. Precisa do vigia ligado, com
+  `UAH_TOKEN_VIGIA_SALA` guardado.
+- **`npm run uah -- atalho-vigia [--remover]`** (só Windows): registra o endereço `uah-vigia:` em
+  `HKCU\Software\Classes`, para o botão "Ligar o vigia". Chama `src/atalho-do-vigia.ts`, que ignora o que vier no endereço
+  e só abre o `vigiar-uah.cmd`.
 - **Vigia: `vigiar-uah.cmd --config <arquivo> [--so-tarefas]`** ou **`npm run vigia -- --config <arquivo>`**, na
   conta do usuário, num terminal que enxergue a variável `UAH_TOKEN_CLAUDE` (ou a de `--variavel`). A cada minuto:
   1. lê o `uah-projeto.json` das subpastas de `pastaProjetos`;

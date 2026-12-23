@@ -55,3 +55,5 @@ parte · risco **R3**
   - ação assinada `conectar_pasta`: `{ pasta, projeto, nome, acessos: [{ agente, ler, enviar_mensagem, pedir_tarefa,
     executar_tarefa }] }`. Os acessos já marcados são a regra 2;
   - o hub e o vigia precisam ser religados para a novidade valer.
+- **23/12/2026: Etapa 2 escrita** (aba "Conectar uma pasta", `npm run uah -- atalho-vigia`, manual e versão 0.13.0). Falta o teste
+  real do usuário. O atalho não foi instalado.

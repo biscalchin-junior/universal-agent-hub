@@ -34,6 +34,8 @@ button.perigo { color: var(--perigo); border-color: var(--perigo); }
 .segredo { font: 15px ui-monospace, Consolas, monospace; background: #fff4d6; border: 2px dashed var(--aviso); padding: 10px; border-radius: 6px; word-break: break-all; user-select: all; }
 .mudo { color: #5b6573; font-size: 13px; }
 textarea { max-width: 100%; resize: vertical; }
+a.botao { display: inline-block; padding: 7px 12px; border-radius: 6px; text-decoration: none; }
+a.botao.principal { background: var(--azul); color: #fff; }
 .cartao.fala { border-left: 4px solid var(--borda); }
 .cartao.fala.openai { border-left-color: var(--ok); }
 .cartao.fala.claude { border-left-color: var(--aviso); }
