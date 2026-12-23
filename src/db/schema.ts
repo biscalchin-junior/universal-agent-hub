@@ -79,6 +79,33 @@ CREATE TRIGGER salas_propostas_sem_delete BEFORE DELETE ON salas_propostas
 BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
 `),
   },
+  {
+    // F-36, Etapa 2: o que o dono responde pelo painel. Uma resposta por retorno, entregue uma vez a um só gancho em espera.
+    descricao: 'respostas do dono pelo painel',
+    aplicar: (db) => db.exec(`
+ALTER TABLE retornos ADD COLUMN janela TEXT;
+CREATE INDEX retornos_janela ON retornos (janela, id);
+CREATE TRIGGER retornos_janela_fixa BEFORE UPDATE ON retornos
+WHEN NEW.janela IS NOT OLD.janela
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TABLE respostas_do_dono (
+  retorno_id INTEGER PRIMARY KEY REFERENCES retornos(id),
+  texto TEXT NOT NULL,
+  criado_em TEXT NOT NULL,
+  entregue_em TEXT,
+  entregue_a TEXT,
+  CHECK ((entregue_em IS NULL) = (entregue_a IS NULL))
+) STRICT;
+CREATE TRIGGER respostas_do_dono_nasce_pendente BEFORE INSERT ON respostas_do_dono
+WHEN NEW.entregue_em IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'resposta_nasce_pendente'); END;
+CREATE TRIGGER respostas_do_dono_so_entrega BEFORE UPDATE ON respostas_do_dono
+WHEN OLD.entregue_em IS NOT NULL OR NEW.retorno_id <> OLD.retorno_id OR NEW.texto <> OLD.texto OR NEW.criado_em <> OLD.criado_em
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+CREATE TRIGGER respostas_do_dono_sem_delete BEFORE DELETE ON respostas_do_dono
+BEGIN SELECT RAISE(ABORT, 'imutavel'); END;
+`),
+  },
 ];
 
 export const ESQUEMA_V1 = `

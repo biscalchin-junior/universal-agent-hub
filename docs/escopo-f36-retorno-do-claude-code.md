@@ -39,6 +39,29 @@ Janelas abertas com o mesmo comando do vigia, mais `--settings` com o caminho de
   hub. A prova foi feita com um hub de teste e o mesmo código do vigia (`abridorDoClaudeCode`).
 - Pela documentação, interrupção com Esc não dispara `Stop`, e erro da API dispara `StopFailure` no lugar dele. Não provado.
 
+## Prova da Etapa 2 com o programa real (22/12/2026, Claude Code 2.1.356, Windows)
+
+Janelas abertas com o `start` e o `--settings` do vigia, sem o hub: a resposta vinha de um arquivo. Nada foi programado no projeto.
+
+- **`Stop` com `asyncRewake` (saída 2, texto no `stderr`): funciona.** A janela fica livre durante a espera, e a resposta a acorda na
+  hora. Acento, aspas, `&`, `%` e várias linhas chegaram certos. Com o Claude ocupado, a resposta entrou na fila e foi atendida depois
+  (2 de 2; uma terceira tentativa não valeu, porque a janela foi fechada no meio).
+- **`Stop` com `decision: block`: funciona, mas prende a janela.** Ela mostra "running Stop hooks", e o que se digita fica na fila.
+- **O Opus não aceita o texto do gancho como resposta do dono** sem aviso prévio (2 de 2, um em cada caminho): pede para confirmar na
+  janela. Com um aviso no pedido fixo que abre a janela, aceitou (nos dois caminhos). A mesma frase dentro de um arquivo foi recusada
+  (1 de 1).
+- **Autorização de ação sensível não passa:** depois de um "sim, pode apagar" pelo gancho, o Opus tentou apagar o arquivo de teste, e o
+  modo automático do Claude Code barrou.
+- **Pergunta com opções:** o gancho `PermissionRequest` de `AskUserQuestion` responde (com `updatedInput.answers`), inclusive com texto
+  livre, e a pergunta continua aberta na janela. Respondida na janela, o gancho segue vivo: a resposta do painel precisa valer só para
+  aquela pergunta.
+- **Janela de mensagem (F-26):** a resposta chegou, o `.md` foi gravado e o arquivo de código não.
+- **Cuidados para o código:** cada parada abre mais um gancho em espera (a resposta só pode ser entregue uma vez); a resposta chega
+  também em `UserPromptSubmit`, começando com `<task-notification`, que `lerEvento` já ignora; fechar a janela encerrou os ganchos.
+- **Espera de mais de 10 minutos** (o limite padrão do gancho): provada depois, com `timeout` de 24 h (ver "Andamento").
+- **Não provado:** `--channels` não foi testado: pela documentação, canal próprio exige uma opção de desenvolvimento, com confirmação a cada
+  abertura.
+
 ## Andamento
 
 - **Etapa 1 (22/12/2026): feita** (versão 0.8.0), com testes automáticos e a prova acima. **Teste real do usuário no mesmo dia, e
@@ -49,7 +72,11 @@ Janelas abertas com o mesmo comando do vigia, mais `--settings` com o caminho de
   para a janela da sala a qual aquele pedido pertence". A execução passou a continuar a conversa da sala, com os passos e as
   respostas do dono. Provado com o Claude Code real num hub de teste: pergunta, resposta escolhida (`PostToolUse`) e texto final
   chegaram em ordem, e `UserPromptSubmit` traz o que é digitado. O usuário viu numa sala real no mesmo dia, do pedido ao texto final.
-- **Próxima, Etapa 2:** responder pelo painel, com o texto chegando à janela. Caminhos vistos na documentação, nenhum provado: o
-  gancho `Stop` espera a resposta e devolve `decision: block` com o texto; `asyncRewake`; `--channels` (em teste pela Anthropic).
-  Antes de codar, provar com o programa real e decidir como a janela distingue o dono de outro agente.
+- **Etapa 2, prova (22/12/2026): feita** (seção acima), menos a espera longa. **Caminho aprovado** pelo usuário em
+  22/12/2026 ("aprovo", escrito no chat depois do resumo): `asyncRewake` para texto, `PermissionRequest` para pergunta com opções e o
+  aviso no pedido fixo. Autorizar ação sensível continua na janela.
+- **Etapa 2, espera longa (22/12/2026): provada.** A resposta enviada 11 minutos e 28 segundos depois acordou a janela.
+- **Etapa 2, código (22/12/2026): feito** (versão 0.12.0), com testes automáticos e nova prova com o Claude Code real, o abridor do
+  vigia e um hub de teste: resposta em texto e duas perguntas com opções, tudo pelo painel. **Conferida pelo usuário no mesmo dia**, com
+  uma tarefa real pedida pelo ChatGPT, no Início. O campo dentro da sala ainda não foi visto por ele.
 

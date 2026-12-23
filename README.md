@@ -289,8 +289,12 @@ Três peças, todas desligadas até você configurar:
 
 **O que ele disse aparece no painel:** nas janelas que o vigia abre, cada pergunta e cada texto final do Claude Code vão também
 para o hub, e o que você escreve ou responde ali também: não cole senhas nem dados pessoais. Veja no **"Início"**, na sala de onde a tarefa saiu e em **"Mensagens e tarefas"**. O painel avisa também se ele
-espera uma permissão, parou por erro ou teve a janela fechada antes de terminar. A resposta, por enquanto, é dada na janela dele.
-Só você lê isso: não vai para o ChatGPT nem para outra IA pelo hub.
+espera uma permissão, parou por erro ou teve a janela fechada antes de terminar. Só você lê isso: não vai para o ChatGPT nem para outra IA pelo hub.
+
+**Responder sem sair do painel:** quando ele pergunta ou para, aparece o campo **"Responder ao Claude Code"**, no "Início" e na
+sala. Escreva, clique em **"Responder"**, e em alguns segundos ele continua na janela, que precisa estar aberta. Na pergunta com
+opções, escreva o nome da opção ou outro texto. Se preferir, responda na janela mesmo. Autorizar commit, envio ao GitHub, instalação
+ou exclusão continua sendo **na janela dele**.
 
 O vigia roda na sua conta e usa o token do Claude Code só para ler as tarefas e mensagens e avisar que a janela fechou. O hub
 continua sem rodar programa nenhum.
@@ -434,6 +438,14 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
 
+### 0.12.0 (22/12/2026)
+
+- **Responda ao Claude Code pelo painel:** quando ele pergunta ou para, o "Início" e a sala mostram um campo para responder, e ele
+  continua na janela já aberta. Se a janela fechou antes, o painel diz que a resposta não chegou. Autorizar commit, envio ao GitHub,
+  instalação ou exclusão continua sendo na janela dele.
+- **Ao atualizar:** feche e abra de novo o hub e **o vigia**, e recarregue o painel (F5). O banco é atualizado sozinho. Janelas do
+  Claude Code abertas antes disso continuam sendo respondidas só nelas.
+
 ### 0.11.0 (22/12/2026)
 
 - **Quanto da cota já foi gasto:** no alto do painel, à direita, aparece a cota usada do Claude e do ChatGPT, quando ela renova e a
@@ -567,24 +579,22 @@ O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer a
 Próximos trabalhos, na ordem prevista. A ordem pode mudar, e nada aqui é promessa de data. A lista completa e sempre
 atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, como F-21, é o da fila).
 
-1. **Responder ao Claude Code pelo painel** (F-36, segunda parte): hoje você já vê no painel o que ele perguntou; falta poder
-   responder ali mesmo, sem ir à janela dele.
-2. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
+1. **Aceite automático de tarefas, opcional** (F-21): poder deixar algumas tarefas entre as IAs andarem sem o seu
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.
-3. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
-4. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
-5. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
-6. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
-7. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
-8. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
-9. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+2. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
+3. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
+4. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
+5. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
+6. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
+7. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
+8. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
    no painel, sem rodar comando.
-10. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-11. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-12. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
-13. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
-14. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
+9. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+10. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+11. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
+12. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
+13. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.

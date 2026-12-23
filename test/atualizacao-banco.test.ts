@@ -142,6 +142,32 @@ test('passo real da versão 3 para a 4: as salas continuam iguais, e a proposta 
   }
 });
 
+test('passo real da versão 4 para a 5: os retornos continuam iguais, e a resposta do dono só muda com a entrega', () => {
+  const a = preparar();
+  try {
+    let b = a.abrir(MIGRACOES.slice(0, 3));
+    encher(b, 2);
+    b.db.exec("INSERT INTO projetos VALUES ('p', 'P', 'x', NULL); INSERT INTO agentes VALUES ('c', 'C', 'claude-code', 'x', NULL)");
+    b.db.exec("INSERT INTO retornos (projeto_id, agente_id, tipo, conteudo, criado_em) VALUES ('p', 'c', 'perguntou', 'azul?', 'x')");
+    const antes = b.todos<Record<string, unknown>>('SELECT * FROM retornos');
+    b.fechar();
+
+    b = a.abrir(MIGRACOES.slice(0, 4));
+    assert.deepEqual(b.todos<Record<string, unknown>>('SELECT * FROM retornos').map((r) => ({ ...r })), antes.map((r) => ({ ...r, janela: null })));
+    assert.throws(() => b.db.exec("UPDATE retornos SET janela = 'x'"), /imutavel/);
+    b.db.exec("UPDATE retornos SET visto_em = 'y'");
+    assert.throws(() => b.db.exec("INSERT INTO respostas_do_dono VALUES (1, 'azul', 'x', 'y', 'g')"), /resposta_nasce_pendente/);
+    assert.throws(() => b.db.exec("INSERT INTO respostas_do_dono VALUES (9, 'azul', 'x', NULL, NULL)"), /FOREIGN KEY/);
+    b.db.exec("INSERT INTO respostas_do_dono VALUES (1, 'azul', 'x', NULL, NULL)");
+    assert.throws(() => b.db.exec("UPDATE respostas_do_dono SET entregue_em = 'y'"), /CHECK/);
+    b.db.exec("UPDATE respostas_do_dono SET entregue_em = 'y', entregue_a = 'g'");
+    assert.throws(() => b.db.exec("UPDATE respostas_do_dono SET entregue_a = 'h'"), /imutavel/);
+    b.fechar();
+  } finally {
+    apagarPasta(a.pasta);
+  }
+});
+
 test('falha em qualquer passo desfaz tudo, o retrato abre, e a próxima tentativa funciona', () => {
   const a = preparar();
   const quebra: Migracao = { descricao: 'quebra', aplicar: () => { throw new Error('falha injetada'); } };

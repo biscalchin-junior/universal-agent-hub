@@ -130,6 +130,7 @@ export async function dadosEsperados(acao, e, naTela) {
       };
     case 'marcar_alerta_visto': return { alerta: e.alerta };
     case 'marcar_retorno_visto': return { retorno: e.retorno };
+    case 'responder_retorno': return { retorno: e.retorno, texto: e.texto.trim() };
     case 'trocar_senha': return { chave_publica: e.chave_publica, sal: e.sal, iteracoes: e.iteracoes };
     case 'gerar_chave_copias':
     case 'copia_agora':

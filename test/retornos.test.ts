@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { apagarPasta, criarAmbiente, montarCenario, ClienteMcp, Dono, http } from './ajuda.ts';
-import { enviarRetorno, lerEvento, VARIAVEIS_DO_RETORNO } from '../src/gancho-retorno.ts';
+import { enviarRetorno, lerEvento, PREFIXO_DA_RESPOSTA, saidaDaPergunta, VARIAVEIS_DO_RETORNO } from '../src/gancho-retorno.ts';
+import { execucaoDaTarefa, respostaDaTarefa } from '../src/dominio/retornos.ts';
 import { ganchosDaJanela, novoEstado, rodada, type AbrirJanela } from '../src/vigia.ts';
 import { definirAcesso } from '../src/dominio/projetos.ts';
 import { verificarCorrente } from '../src/dominio/auditoria.ts';
@@ -37,12 +38,14 @@ async function preparar() {
 }
 
 /** Roda o gancho como o Claude Code roda: processo à parte, com o aviso na entrada. */
-function rodarGancho(entrada: string, env: Record<string, string>): Promise<{ codigo: number | null; saida: string }> {
+function rodarGancho(entrada: string, env: Record<string, string>, ...papel: string[]): Promise<{ codigo: number | null; saida: string; erro: string }> {
   return new Promise((resolver) => {
-    const p = spawn(process.execPath, [GANCHO], { env: { ...process.env, ...env }, windowsHide: true });
+    const p = spawn(process.execPath, [GANCHO, ...papel], { env: { ...process.env, ...env }, windowsHide: true });
     let saida = '';
+    let erro = '';
     p.stdout.setEncoding('utf8').on('data', (t: string) => { saida += t; });
-    p.on('close', (codigo) => resolver({ codigo, saida }));
+    p.stderr.setEncoding('utf8').on('data', (t: string) => { erro += t; });
+    p.on('close', (codigo) => resolver({ codigo, saida, erro }));
     p.stdin.end(entrada);
   });
 }
@@ -63,7 +66,10 @@ test('o gancho lê cada aviso do Claude Code e ignora o que não interessa', () 
   assert.equal(lerEvento({ hook_event_name: 'Notification', notification_type: 'idle_prompt', message: 'x' }), null);
   const grande = lerEvento({ hook_event_name: 'Stop', last_assistant_message: 'ç'.repeat(50_000) })!.texto;
   assert.ok(Buffer.byteLength(grande) <= 64 * 1024 && grande.includes('[texto cortado') && !grande.includes('\uFFFD'));
-  assert.deepEqual(Object.keys((ganchosDaJanela() as any).hooks), ['Stop', 'StopFailure', 'PreToolUse', 'PostToolUse', 'UserPromptSubmit', 'Notification']);
+  const { hooks } = ganchosDaJanela() as any;
+  assert.deepEqual(Object.keys(hooks), ['Stop', 'StopFailure', 'PreToolUse', 'PostToolUse', 'PermissionRequest', 'UserPromptSubmit', 'Notification']);
+  assert.deepEqual(hooks.PermissionRequest.map((g: any) => g.matcher), ['AskUserQuestion'], 'permissão de verdade nunca é dada pelo painel');
+  assert.equal(hooks.Stop[1].hooks[0].asyncRewake, true, 'a espera não prende a janela');
 });
 
 test('o que o dono responde na janela também vai, menos o pedido com que o vigia a abriu', () => {
@@ -87,7 +93,7 @@ test('de ponta a ponta: o programa do gancho entrega, o dono vê no Início e no
       [VARIAVEIS_DO_RETORNO.projeto]: 'proj-a', [VARIAVEIS_DO_RETORNO.tarefas]: id,
     };
     const parar = (texto: string) => rodarGancho(JSON.stringify({ hook_event_name: 'Stop', last_assistant_message: texto }), env);
-    assert.deepEqual(await parar('Olhei tudo.\n\nPosso trocar a trava? É <b>seguro</b>.'), { codigo: 0, saida: '' });
+    assert.deepEqual(await parar('Olhei tudo.\n\nPosso trocar a trava? É <b>seguro</b>.'), { codigo: 0, saida: '', erro: '' });
     const [r] = await x.inicio();
     assert.deepEqual([r.tipo, r.tarefa_id, r.titulo, r.agente_id, r.projeto_id, r.sala_id], ['perguntou', id, 'Cache', 'claude', 'proj-a', null]);
     assert.equal(r.conteudo, 'Olhei tudo.\n\nPosso trocar a trava? É <b>seguro</b>.');
@@ -120,7 +126,7 @@ test('sem o hub, ou com entrada estranha, a janela segue: sai com 0 e avisa só 
     assert.equal(r!.codigo, 0);
     assert.match(JSON.parse(r!.saida).systemMessage, /só está nesta janela/);
   }
-  assert.deepEqual(torto, { codigo: 0, saida: '' });
+  assert.deepEqual(torto, { codigo: 0, saida: '', erro: '' });
 });
 
 test('quem pode mandar, e o quê: identidade pelo token, isolamento entre projetos, credencial barrada', async () => {
@@ -203,4 +209,116 @@ test('trabalho em segundo plano não avisa; janela fechada avisa só se a tarefa
     assert.ok(await mandar('permissao'));
     assert.deepEqual((await x.inicio()).map((r) => r.tipo), ['permissao', 'perguntou', 'fechou']);
   } finally { await x.fim(); apagarPasta(raiz); }
+});
+
+// ---------- Etapa 2: o dono responde pelo painel ----------
+
+const evt = (hook_event_name: string, extra: Record<string, unknown>) => JSON.stringify({ hook_event_name, session_id: 'sessao-1', ...extra });
+
+test('resposta pelo painel: o gancho em espera a leva à janela, uma vez, na parada e na pergunta com opções', async () => {
+  const x = await preparar();
+  try {
+    const id = await x.tarefa('Cache');
+    const env = {
+      [VARIAVEIS_DO_RETORNO.base]: x.base, [VARIAVEIS_DO_RETORNO.variavel]: 'TOKEN_FICTICIO_DO_TESTE', TOKEN_FICTICIO_DO_TESTE: x.cen.tokens.claude!,
+      [VARIAVEIS_DO_RETORNO.projeto]: 'proj-a', [VARIAVEIS_DO_RETORNO.tarefas]: id,
+    };
+    const esperando = async () => {
+      for (let i = 0; i < 100; i++) {
+        const [r] = await x.inicio();
+        if (r?.resposta === 'esperando') return r;
+        await new Promise((f) => setTimeout(f, 100));
+      }
+      throw new Error('o gancho não ficou esperando');
+    };
+
+    const parada = evt('Stop', { last_assistant_message: 'Sigo com a trava?', background_tasks: [] });
+    const espera1 = rodarGancho(parada, env, 'esperar');
+    assert.deepEqual(await rodarGancho(parada, env), { codigo: 0, saida: '', erro: '' });
+    const r1 = await esperando();
+    assert.deepEqual(respostaDaTarefa(x.amb.hub.ctx, id), { retorno: r1.id, situacao: 'esperando' });
+    const texto = 'Sim: "siga" & use 100% da trava.\nSó isso, São João.';
+    assert.equal((await x.dono.acao('responder_retorno', { retorno: r1.id, texto: `  ${texto}\n` })).status, 200);
+    assert.notEqual((await x.dono.acao('responder_retorno', { retorno: r1.id, texto: 'outra' })).status, 200, 'uma resposta por retorno');
+    assert.deepEqual(await espera1, { codigo: 2, saida: '', erro: PREFIXO_DA_RESPOSTA + texto });
+    assert.deepEqual(await x.inicio(), [], 'entregue: sai do Início');
+    x.amb.relogio.t += 1000;
+
+    const tool_input = { questions: [{ question: 'Azul ou verde?', header: 'Cor', options: [{ label: 'Azul' }, { label: 'Verde' }] }] };
+    const pergunta = { tool_name: 'AskUserQuestion', tool_input };
+    await rodarGancho(evt('PreToolUse', pergunta), env);
+    const espera2 = rodarGancho(evt('PermissionRequest', pergunta), env, 'esperar');
+    const r2 = await esperando();
+    // O aviso de permissão que acompanha a pergunta não derruba a espera.
+    x.amb.relogio.t += 60_000;
+    await rodarGancho(evt('Notification', { notification_type: 'permission_prompt', message: 'Claude needs your permission' }), env);
+    for (let i = 0; i < 100 && respostaDaTarefa(x.amb.hub.ctx, id)?.situacao !== 'esperando'; i++) await new Promise((f) => setTimeout(f, 100));
+    assert.equal((await x.dono.acao('responder_retorno', { retorno: r2.id, texto: 'Roxo' })).status, 200);
+    const saida = JSON.parse((await espera2).saida).hookSpecificOutput;
+    assert.deepEqual(saida, { hookEventName: 'PermissionRequest', decision: { behavior: 'allow', updatedInput: { ...tool_input, answers: { 'Azul ou verde?': 'Roxo' } } } });
+    await rodarGancho(evt('PostToolUse', { ...pergunta, tool_response: { answers: { 'Azul ou verde?': 'Roxo' } } }), env);
+
+    const ditos = execucaoDaTarefa(x.amb.hub.ctx, id).filter((p) => p.tipo !== 'aprovada').map((p) => [p.tipo, p.conteudo]);
+    assert.deepEqual(ditos.filter(([t]) => t !== 'permissao'), [
+      ['perguntou', 'Sigo com a trava?'], ['respondeu_painel', texto], ['perguntou', 'Azul ou verde?\n- Azul\n- Verde'], ['respondeu_painel', 'Roxo'],
+    ], 'a resposta aparece uma vez só, sem repetir como dada na janela');
+    assert.equal(verificarCorrente(x.amb.hub.ctx.banco).ok, true);
+  } finally { await x.fim(); }
+});
+
+test('quem recebe a resposta: só o agente e o gancho certos; conversa que seguiu, janela sumida e credencial são recusadas', async () => {
+  const x = await preparar();
+  try {
+    const id = await x.tarefa();
+    const { claude, chatgpt } = x.cen.tokens as Record<string, string>;
+    const [J1, J2, E1, E2] = ['a', 'b', 'c', 'd'].map((l) => l.repeat(32)) as [string, string, string, string];
+    const falar = async (texto: string, janela = J1, origem = 'resposta') =>
+      (await x.postar(claude!, { projeto: 'proj-a', tarefas: [id], origem, texto, janela })).json.retorno as number;
+    const esperar = (retorno: number, espera = E1, token = claude!, projeto = 'proj-a') => http(x.amb.porta, 'POST', '/retorno/esperar',
+      { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, JSON.stringify({ projeto, retorno, espera }));
+    const responder = (retorno: number, texto = 'sim') => x.dono.acao('responder_retorno', { retorno, texto });
+
+    const r1 = await falar('Posso?');
+    assert.equal((await responder(r1)).status, 409, 'ninguém esperando: não guarda resposta que não chega');
+    assert.deepEqual((await esperar(r1)).json, { estado: 'espera' });
+    assert.equal((await esperar(r1, E1, 'uah_falso')).status, 401);
+    assert.equal((await esperar(r1, E1, chatgpt!)).status, 404, 'outro agente do mesmo projeto');
+    assert.equal((await esperar(r1, E1, x.cen.tokens['so-b']!)).status, 404);
+    assert.equal((await esperar(r1, 'x')).status, 400);
+    assert.equal((await esperar(999)).status, 404);
+    for (const ruim of ['', '   ', 'a'.repeat(4001), `use ${CHAVE_FICTICIA}`, 'a\u0007b']) assert.notEqual((await responder(r1, ruim)).status, 200, ruim.slice(0, 10));
+    await falar('de outra janela', J2);
+    assert.equal((await responder(r1, 'MARCA-DA-RESPOSTA')).status, 200, 'a outra janela não atrapalha');
+    assert.equal((await x.inicio()).find((r) => r.id === r1).resposta, 'enviando');
+    for (const token of [claude!, chatgpt!]) {
+      const h = await new ClienteMcp(x.amb.porta, token, 'modern').chamar('uah_ver_historico', { projeto: 'proj-a' });
+      assert.ok(h.ok && !h.texto.includes('MARCA-DA-RESPOSTA'), 'a resposta não vai para as ferramentas');
+    }
+    assert.deepEqual((await esperar(r1)).json, { estado: 'resposta', texto: 'MARCA-DA-RESPOSTA' });
+    assert.deepEqual((await esperar(r1)).json, { estado: 'resposta', texto: 'MARCA-DA-RESPOSTA' }, 'o mesmo gancho pode repetir');
+    assert.deepEqual((await esperar(r1, E2)).json, { estado: 'encerrada' }, 'outro gancho não leva');
+    assert.throws(() => x.amb.hub.ctx.banco.executar("UPDATE respostas_do_dono SET texto = 'outro'"), /imutavel/);
+    assert.throws(() => x.amb.hub.ctx.banco.executar('DELETE FROM respostas_do_dono'), /imutavel/);
+
+    // O dono respondeu na própria janela: a espera antiga acaba e o painel não oferece mais.
+    const r2 = await falar('E agora?');
+    await esperar(r2);
+    await falar('pode', J1, 'dono');
+    assert.deepEqual((await esperar(r2)).json, { estado: 'encerrada' });
+    assert.equal((await responder(r2)).status, 409);
+
+    // A janela sumiu depois da resposta: o painel diz que ela não chegou.
+    const r3 = await falar('Última?');
+    await esperar(r3);
+    assert.equal((await responder(r3)).status, 200);
+    x.amb.relogio.t += 20_000;
+    assert.deepEqual(respostaDaTarefa(x.amb.hub.ctx, id), { retorno: r3, situacao: 'perdida' });
+    assert.equal(execucaoDaTarefa(x.amb.hub.ctx, id).filter((p) => p.tipo === 'respondeu_painel').length, 1, 'só a que foi entregue entra na conversa');
+  } finally { await x.fim(); }
+});
+
+test('várias perguntas de uma vez: o mesmo texto vai em todas, dizendo que é um só', () => {
+  const s = saidaDaPergunta({ questions: [{ question: 'A?' }, { question: 'B?' }] }, 'sim e não') as any;
+  const unica = 'Resposta única do dono para todas as perguntas: sim e não';
+  assert.deepEqual(s.hookSpecificOutput.decision.updatedInput.answers, { 'A?': unica, 'B?': unica });
 });

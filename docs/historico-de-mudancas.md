@@ -24,6 +24,18 @@ Modelo:
 
 ---
 
+## 2026-12-22: responder ao Claude Code pelo painel (F-36, Etapa 2 de 2), versão 0.12.0
+- **Pedido:** "faça a prova da Etapa 2 (responder ao Claude Code pela própria sala) e me mostre o resultado antes de programar";
+  depois da prova, "aprovo".
+- **Antes:** o painel mostrava a pergunta, e a resposta só podia ser dada na janela do Claude Code.
+- **Depois:** campo "Responder ao Claude Code" no Início e na sala, enquanto a janela espera. A resposta é assinada como as outras
+  ações, chega à janela já aberta e entra na conversa da sala como "Você respondeu pelo painel". Se não chegar, o painel diz.
+- **Onde:** `esperar` em `src/gancho-retorno.ts`; `ganchosDaJanela` e `AVISO_DA_RESPOSTA` em `src/vigia.ts`; `esperarResposta`,
+  `conferirResposta` e `situacaoDaResposta` em `src/dominio/retornos.ts`; rota `/retorno/esperar`; ação `responder_retorno`; tabela
+  `respostas_do_dono` e coluna `janela` em `retornos` (banco na versão 5); `respostaAoClaude` em `src/painel/app.js`.
+- **Atenção:** sem o aviso no pedido fixo, o Opus não aceita o texto como resposta do dono. Permissão de verdade não é dada pelo
+  painel, de propósito. Com várias perguntas de uma vez, o mesmo texto vai em todas. A tabela `retornos` agora é referenciada por outra.
+
 ## 2026-12-22: uso das assinaturas no topo do painel (F-32, Etapa 3 de 3), versão 0.11.0
 - **Pedido:** o mesmo da Etapa 2, abaixo.
 - **Antes:** o vigia já sabia consultar a cota, mas nenhuma tela mostrava.

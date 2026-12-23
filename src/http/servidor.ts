@@ -10,7 +10,7 @@ import type { FilaDeFalas } from '../dominio/fila-de-falas.ts';
 import type { UsoDasAssinaturas } from '../dominio/uso.ts';
 import { autenticar, FalhaDeAutenticacao } from '../dominio/agentes.ts';
 import { ErroUAH, MSG } from '../dominio/erros.ts';
-import { registrarRetorno } from '../dominio/retornos.ts';
+import { esperarResposta, registrarRetorno } from '../dominio/retornos.ts';
 import type { Contexto } from '../dominio/contexto.ts';
 import type { Conducao } from '../dominio/acoes.ts';
 
@@ -78,7 +78,7 @@ export class ServidorHttp {
     const caminho = url.pathname;
     if (caminho === '/mcp') return this.atenderMcp(req, res, url, marcarAgente);
     if (caminho.startsWith('/vigia/') && this.fila) return this.rotasDoVigia(req, res, url, this.fila, marcarAgente);
-    if (caminho === '/retorno') return this.rotaDoRetorno(req, res, url, marcarAgente);
+    if (caminho === '/retorno' || caminho === '/retorno/esperar') return this.rotaDoRetorno(req, res, url, marcarAgente);
     if (caminho === '/painel' || caminho.startsWith('/painel/')) return this.painel.atender(req, res, caminho, url.searchParams);
     if (caminho === '/' && req.method === 'GET') {
       res.writeHead(302, { Location: '/painel/', ...CABECALHOS_SEGURANCA });
@@ -132,10 +132,15 @@ export class ServidorHttp {
     return this.atenderPost(req, res, vigiaId, 'vigia_pedido', (corpo) => atenderVigia(this.ctx, fila, this.uso, vigiaId, rota, corpo));
   }
 
-  /** Retorno da janela do Claude Code (F-36): mesma credencial do /mcp, mas só escreve, e nenhum agente lê de volta. */
+  /**
+   * Retorno da janela do Claude Code (F-36): mesma credencial do /mcp. /retorno só escreve, e nenhum agente lê de volta;
+   * /retorno/esperar entrega a resposta do dono a quem mandou aquele retorno.
+   */
   private async rotaDoRetorno(req: IncomingMessage, res: ServerResponse, url: URL, marcarAgente: (id: string) => void): Promise<void> {
     const agenteId = this.identificar(req, res, url, 'mcp', marcarAgente);
     if (!agenteId) return;
+    // Fora do teto de chamadas: a espera pergunta de 3 em 3 segundos. O teto de pedidos HTTP continua valendo.
+    if (url.pathname === '/retorno/esperar') return this.atenderPost(req, res, agenteId, 'retorno_esperar', (corpo) => ({ ...esperarResposta(this.ctx, agenteId, corpo) }));
     return this.atenderPost(req, res, agenteId, 'retorno', (corpo) => {
       if (!this.ctx.limitador.permitir(`chamadas:${agenteId}`, this.ctx.config.limites.chamadasPorMinuto, 60_000, this.ctx.agora())) {
         throw new ErroUAH('limite_chamadas', MSG.limite, 429);

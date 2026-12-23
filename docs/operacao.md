@@ -236,6 +236,10 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
   - Hub desligado: o gancho tenta por alguns segundos e avisa na janela que o texto ficou só nela.
   - Janela fechada com a tarefa pela metade gera um aviso, se o vigia ainda estiver ligado. Interromper com Esc não gera.
   - "Perguntou" ou "parou" é um palpite do hub pelo texto: leia o conteúdo.
+  - **Resposta pelo painel (Etapa 2):** a cada parada, e a cada pergunta com opções, um segundo gancho (`gancho-retorno.ts esperar`)
+    fica até 24 horas perguntando a `POST /retorno/esperar`, de 3 em 3 segundos. O campo só aparece enquanto ele pergunta. A resposta
+    é assinada no painel, vai a um só gancho e a janela continua. O pedido fixo do vigia avisa ao Claude Code que esse texto é seu.
+  - Resposta que não chegou (janela fechada, ou você respondeu nela antes) aparece como "não chegou". Limite: 4.000 caracteres.
 - **Efeito no Histórico:** cada conferência do vigia chama `uah_listar_tarefas` e `uah_ler_caixa`, que registram
   `tarefas_listadas` e `caixa_lida`. Com o vigia ligado, isso dá até duas linhas por projeto ligado por minuto.
 

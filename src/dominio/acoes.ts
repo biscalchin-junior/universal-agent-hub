@@ -7,7 +7,7 @@ import { conferirDesafio, criarDesafioDeAcao, trocarSenha, chaveAtual } from './
 import { criarProjeto, arquivarProjeto, definirAcesso, obterProjeto } from './projetos.ts';
 import { criarAgente, trocarToken, revogarToken, revogarTodosDoAgente, arquivarAgente } from './agentes.ts';
 import { dadosDaDecisao, gravarDecisao } from './tarefas.ts';
-import { haRetornoNaoVisto, marcarRetornoVisto } from './retornos.ts';
+import { conferirResposta, gravarResposta, haRetornoNaoVisto, marcarRetornoVisto } from './retornos.ts';
 import { verificarCorrente, ponta as pontaAtual } from './auditoria.ts';
 import { fazerCopia, ensaioDeRestauracao, gerarChaveDeCifra } from '../copias/copias.ts';
 import { RE_SLUG } from './filtro.ts';
@@ -127,6 +127,8 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
       if (!haRetornoNaoVisto(ctx, id)) throw new ErroUAH('entrada', 'Este aviso já foi visto ou não existe.');
       return { retorno: id };
     }
+    case 'responder_retorno':
+      return conferirResposta(ctx, Number(e.retorno), texto(e.texto, 'texto', 20_000));
     case 'trocar_senha':
       return { chave_publica: texto(e.chave_publica, 'chave_publica', 64), sal: texto(e.sal, 'sal', 64), iteracoes: Number(e.iteracoes) };
     case 'gerar_chave_copias':
@@ -282,6 +284,8 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       });
     case 'marcar_retorno_visto':
       return ctx.banco.transacao(() => { marcarRetornoVisto(ctx, d.retorno); registro({ retorno: d.retorno }); return { ok: true }; });
+    case 'responder_retorno':
+      return ctx.banco.transacao(() => { const projeto = gravarResposta(ctx, d.retorno, d.texto); registro({ retorno: d.retorno }, projeto); return { ok: true }; });
     case 'trocar_senha':
       return ctx.banco.transacao(() => {
         const versao = trocarSenha(ctx, d.chave_publica, d.sal, d.iteracoes);

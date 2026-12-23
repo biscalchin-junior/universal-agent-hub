@@ -8,26 +8,21 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **F-36 (retorno do Claude Code ao hub), 22/12/2026:** Etapa 1 pronta (0.8.0 e 0.9.0) e conferida pelo usuário com uma tarefa e
-  com uma sala reais, do pedido ao texto final.
-  - **Falta:** a Etapa 2 de `docs/escopo-f36-retorno-do-claude-code.md` (responder pelo painel). Primeiro, provar com o programa
-    real como o texto chega à janela; só depois, codar.
-  - **Não mexer:** os ganchos de `ganchosDaJanela` em `src/vigia.ts` sem repetir a prova com o programa real.
-  - **Verificar:** `npm run verificar`; Início do painel depois de uma tarefa. **Modelo:** mais capaz (Etapa 2).
 - **Onde parou (22/12/2026):** versão 0.3.0 enviada ao GitHub, com F-23 (pastas e vigia), F-25 (vigia para mensagens),
   F-26 (modo escriba), F-27 (vigia liga com o hub) e F-28 (sala de discussão, pelas assinaturas). A F-28 foi concluída
   depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
   Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
   conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). As versões
-  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário. A 0.11.0 (F-32) está só no computador, **ainda não enviada**.
+  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário. A 0.11.0 (F-32) e a 0.12.0 (F-36, Etapa 2) estão só no computador, **ainda não enviadas**.
 - **O que falta:**
+  - F-36: o usuário ver, numa sala real, o campo "Responder ao Claude Code" dentro da sala (no Início ele já conferiu).
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e
     depois "altere o `src/vigia.ts`" (deve ser recusado); provar também que o escriba não cria nem atualiza tarefa.
   - F-12: usuário confere o aviso amarelo (trocar o agente não apaga as caixinhas sem aviso).
   - Convidar o colega no GitHub quando o usuário souber o login dele (F-15).
   - Resolver os "Bloqueios para dados reais" abaixo.
-- **Não mexer:** argumentos e trava contra gasto (`claudeTravado`) de `src/uso-assinaturas.ts`, argumentos de `src/vigia-sala.ts` e `ARGUMENTOS_ESCRIBA` em `src/vigia.ts` sem repetir a prova com os
+- **Não mexer:** argumentos e trava contra gasto (`claudeTravado`) de `src/uso-assinaturas.ts`, argumentos de `src/vigia-sala.ts` e `ARGUMENTOS_ESCRIBA`, `ganchosDaJanela` e `AVISO_DA_RESPOSTA` em `src/vigia.ts` sem repetir a prova com os
   programas reais. Não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço do
   Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar.
 - **Como verificar:** `npm run verificar`; depois `npm start` e `http://127.0.0.1:3070/painel/` (aba Sala).
@@ -57,6 +52,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-22 | F-36 (resposta do Claude Code no hub), duas etapas, versões 0.8.0, 0.9.0 e 0.12.0, conferida pelo usuário com tarefa real | `git log --grep "F-36"` |
 | 2026-12-22 | F-32 (uso das assinaturas no canto do painel), três etapas, versão 0.11.0, com os números conferidos pelo usuário | `git log --grep "F-32"` |
 | 2026-12-22 | F-38 (sala proposta pelo ChatGPT, com aceite do dono), versão 0.10.0, conferida com o ChatGPT real | `git log --grep "F-38"` |
 | 2026-12-22 | F-37 (conversa livre na sala, com uma aprovação no fim), três etapas, versões 0.6.0 a 0.7.1 | `git log --grep "F-37"` |

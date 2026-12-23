@@ -20,7 +20,7 @@ import { listarAgentes, AVISO_VENCIMENTO_MS, TIPO_VIGIA_DA_SALA } from '../domin
 import { mensagensDoProjeto } from '../dominio/mensagens.ts';
 import { motivoDoBloqueio, obterTarefa, tarefasDoProjeto } from '../dominio/tarefas.ts';
 import { propostaDeTarefa } from '../dominio/decisao.ts';
-import { execucaoDaTarefa,retornosDoProjeto, retornosNaoVistos } from '../dominio/retornos.ts';
+import { execucaoDaTarefa, respostaDaTarefa, retornosDoProjeto, retornosNaoVistos } from '../dominio/retornos.ts';
 import { verificarCorrente } from '../dominio/auditoria.ts';
 import { situacaoDasCopias } from '../copias/copias.ts';
 import { LimitadorDeTaxa } from '../dominio/limites.ts';
@@ -177,6 +177,7 @@ export class Painel {
           tarefa_estado: tarefa?.estado ?? null,
           tarefa_bloqueio: tarefa ? motivoDoBloqueio(ctx, tarefa) : null,
           execucao: tarefa ? execucaoDaTarefa(ctx, tarefa.id) : [],
+          responder: tarefa ? respostaDaTarefa(ctx, tarefa.id) : null,
         });
       }
       case 'inicio': {
