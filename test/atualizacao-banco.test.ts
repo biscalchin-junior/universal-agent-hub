@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -381,7 +381,17 @@ test('restauração: cópia antiga é conferida, atualizada e volta a funcionar;
 
     const r = restaurar({ ...pedido, migracoes: passos });
     assert.ok(r.quarentena);
-    const velho = new Banco({ caminho: join(r.quarentena!, 'uah.db'), modo: 'desenvolvimento', somenteLeitura: true });
+    const guardado = join(r.quarentena!, 'uah.db');
+    assert.equal(statSync(guardado).mode & 0o200, 0, 'o banco da quarentena fica só para leitura (F-18)');
+    assert.throws(() => new Banco({ caminho: guardado, modo: 'desenvolvimento' }), /quarentena/, 'não abre para escrita');
+    // A inspeção é feita numa cópia.
+    const inspecao = join(dados, 'inspecao.db');
+    for (const suf of ['', '-wal']) {
+      if (!existsSync(guardado + suf)) continue;
+      copyFileSync(guardado + suf, inspecao + suf);
+      chmodSync(inspecao + suf, 0o666);
+    }
+    const velho = new Banco({ caminho: inspecao, modo: 'desenvolvimento', somenteLeitura: true });
     assert.equal(versao(velho), '1', 'o banco da quarentena não foi atualizado');
     velho.fechar();
     assert.deepEqual(readdirSync(join(dados, 'restauracao')), [], 'sem temporários');

@@ -251,15 +251,20 @@ Três peças, todas desligadas até você configurar:
    ```json
    {
      "modo": "desenvolvimento",
-     "pastaProjetos": "C:\\Users\\nome-seu-usuario-do-pc\\Documents\\Projetos",
      "agentesQueVeemPastas": ["chatgpt-desktop"]
    }
    ```
    Use `\\` no caminho. Daqui em diante, ligue o hub com `iniciar-uah.cmd --config C:\uah\uah.json`.
 2. **No ChatGPT:** *"Use o servidor uah e liste as minhas pastas de projeto."* Ele recebe só os nomes, nunca o
    conteúdo. Pasta já ligada a um projeto dele vem marcada.
-3. **Ligar uma pasta nova pelo painel:** abra a aba **"Conectar uma pasta"**, clique em **"Escolher"** na pasta, confira o
-   identificador, o nome e o que cada IA pode fazer (ChatGPT e Claude Code vêm com tudo marcado) e clique em **"Conectar"**.
+3. **Ligar uma pasta nova pelo painel:** abra a aba **"Conectar uma pasta"** e use um dos dois botões, que abrem a janela
+   de escolher pasta do Windows:
+   - **"Escolher a pasta dos meus projetos"**: a pasta que reúne os seus projetos. Depois, clique em **"Conectar"** em uma delas.
+   - **"Conectar uma pasta específica"**: um projeto só, mesmo fora daquela pasta.
+
+   Confira o identificador, o nome e o que cada IA pode fazer (ChatGPT e Claude Code vêm com tudo marcado) e clique em
+   **"Conectar"**. Se uma pasta conectada for movida, ela aparece como "não encontrada", com o botão **"Localizar"**. Quem já
+   usa `pastaProjetos` na configuração continua funcionando igual.
    O vigia precisa estar ligado, com o token da sala guardado ("Sala de discussão", abaixo). Se ele não estiver, o botão
    **"Ligar o vigia"** o abre, depois de instalar o atalho uma vez, na pasta do hub:
    ```powershell
@@ -272,7 +277,8 @@ Três peças, todas desligadas até você configurar:
    ```powershell
    npm run uah -- ligar-pasta --config C:\uah\uah.json --pasta nome-da-pasta --projeto meu-app
    ```
-   Ele cria o `.mcp.json` e o `uah-projeto.json` na pasta e nunca sobrescreve um que já exista.
+   Ele cria o `.mcp.json` e o `uah-projeto.json` na pasta e nunca sobrescreve um que já exista. Só o comando do terminal
+   precisa de `"pastaProjetos"` no arquivo de configuração; os botões do painel não precisam.
 4. **Vigia:** quando você liga o hub com `iniciar-uah.cmd` (dois cliques, ou `--config C:\uah\uah.json`), o vigia
    **liga junto**, numa segunda janela chamada "UAH - Vigia". Sem `--config`, o atalho usa a variável `UAH_CONFIG` ou,
    se ela não existir, o arquivo `C:\uah\uah.json`. Para isso a variável `UAH_TOKEN_CLAUDE` precisa existir **de forma permanente**
@@ -408,7 +414,7 @@ quando cada cota renova e a hora da leitura. Quem consulta é o vigia, com a sal
 | Claude Code não vê o `uah` ou recebe "Não autorizado" | Terminal aberto antes de criar a variável | Abra um terminal novo e rode `claude` de novo |
 | "Não é possível "concluir" uma tarefa no estado "aceita"" | Falta "iniciar" | A mensagem diz as ações possíveis; a ordem é aceitar → iniciar → concluir |
 | Painel recusa o endereço | Abriu `localhost` | Use `http://127.0.0.1:3070/painel/` |
-| `npm start` termina com erro `EADDRINUSE` ou diz que o hub já está rodando | Outro programa na 3070, ou o hub já ligado em outro terminal | Feche o outro hub, ou mude a porta (abaixo) |
+| Ao ligar: "A porta 3070 de 127.0.0.1 já está em uso", ou o hub já está rodando | Outro programa na 3070, ou o hub já ligado em outro terminal | Feche o outro hub, ou mude a porta (abaixo) |
 | "O painel foi aberto em outra aba" | Você entrou no painel numa segunda aba | Use a aba nova, ou entre de novo nesta |
 | Esqueceu a senha do painel | — | Na tela de entrar, **"Esqueci a senha"**, e use um código de recuperação |
 
@@ -456,6 +462,15 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.16.0 (23/12/2026)
+
+- **Escolher a pasta pela janela do Windows:** os dois botões já estão na aba "Conectar uma pasta". Não é mais preciso escrever
+  `pastaProjetos` na configuração.
+- **Banco antigo protegido:** depois de restaurar uma cópia, o banco que foi para a `quarentena` fica só para leitura.
+- **Porta ocupada:** o hub diz qual porta está em uso, em vez de um erro técnico.
+- **Correção:** se a janela do Claude Code falhar ao abrir, o vigia tenta de novo.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5).
 
 ### 0.15.0 (23/12/2026)
 
@@ -628,22 +643,22 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
    clique. Ainda em estudo, porque a aprovação humana é a principal proteção contra uma IA mandar outra fazer algo
    perigoso.
 2. **Cópias fora do computador** (F-10): mandar as cópias cifradas para a nuvem ou um disco externo.
-3. **Proteção depois de restaurar uma cópia** (F-18): o banco antigo passa a ficar só para leitura.
-4. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
-5. **Porta e memória do hub** (F-09): impedir que outro programa ocupe a porta do hub ou leia segredos da memória.
-6. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
-7. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
-8. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
+3. **Conferência dos testes de segurança** (F-19): completar os testes que o modelo de segurança exige.
+4. **Memória do hub** (F-09): impedir que segredos saiam numa cópia da memória do programa.
+5. **Formato definitivo do arquivo do projeto** (F-05): o `uah-projeto.json` de hoje é provisório.
+6. **Codex e Antigravity** (F-06): passo a passo para conectar outras IAs além do ChatGPT e do Claude Code.
+7. **Cadastrar pasta pelo ChatGPT** (F-24): escolher no ChatGPT uma pasta ainda não ligada e só aprovar o cadastro
    no painel, sem rodar comando.
-9. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
-10. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
-11. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
-12. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
-13. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
-14. **A sala falar a sua língua** (F-43): parte técnica recolhida e, a cada parada, o que acharam, o que recomendam e o que
+8. **Escolher os modelos** (F-30): decidir, na hora de usar, quais modelos do ChatGPT e do Claude vão conversar.
+9. **Gemini na sala** (F-34): uma terceira IA na discussão, usando a sua conta Google. Ainda em estudo.
+10. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
+11. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
+12. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
+13. **A sala falar a sua língua** (F-43): parte técnica recolhida e, a cada parada, o que acharam, o que recomendam e o que
     você decide.
-15. **Gasto da cota por sala** (F-44): ver quanto da cota cada conversa consumiu, não só o total.
-16. **Janela que não abre** (F-46): o vigia tentar de novo quando o Claude Code falha ao abrir.
+14. **Gasto da cota por sala** (F-44): ver quanto da cota cada conversa consumiu, não só o total.
+15. **Só responder** (F-47): quando você só fez uma pergunta, a sala terminar na resposta, sem virar trabalho a executar.
+16. **Aviso de trava mais preciso** (F-48): avisar só quando a solução manda alterar o arquivo, não quando apenas o cita.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.

@@ -71,6 +71,8 @@ export type ModoJanela = 'completo' | 'escriba';
 
 export const INTERVALO_MS = 60_000;
 export const JANELAS_POR_HORA = 3;
+/** Janela que termina com erro antes disto não chegou a abrir (F-46). */
+const FALHA_AO_ABRIR_MS = 5_000;
 
 export interface EstadoVigia {
   /** Projeto → janela aberta agora (uma por projeto). */
@@ -173,7 +175,8 @@ export async function mensagensNaoLidas(base: string, token: string, projeto: st
 // ---------- abrir a janela ----------
 
 export interface Janela {
-  aoFechar: (fn: () => void) => void;
+  /** `falhou`: a janela não abriu ou terminou com erro (F-46). */
+  aoFechar: (fn: (falhou?: boolean) => void) => void;
 }
 export type AbrirJanela = (pasta: string, projeto: string, pedido: string, modo: ModoJanela, tarefas: string[]) => Janela;
 
@@ -214,7 +217,7 @@ export const abridorDoClaudeCode = (retorno: { base: string; variavel: string; a
       [VARIAVEIS_DO_RETORNO.projeto]: projeto, [VARIAVEIS_DO_RETORNO.tarefas]: tarefas.join(','),
     },
   });
-  return { aoFechar: (fn) => { filho.on('exit', fn); filho.on('error', fn); } };
+  return { aoFechar: (fn) => { filho.on('exit', (codigo) => fn(codigo !== 0)); filho.on('error', () => fn(true)); } };
 };
 
 // ---------- uma rodada ----------
@@ -259,7 +262,15 @@ export async function rodada(op: OpcoesRodada): Promise<string[]> {
       .filter(Boolean).join(' e ');
     const modo: ModoJanela = c.tarefas.length ? 'completo' : 'escriba';
     op.log(`Abrindo o Claude Code${modo === 'escriba' ? ' (modo escriba: só conversa e registro em .md)' : ''} em ${c.pasta} (${oque} no projeto ${c.projeto}).`);
-    op.abrir(c.pasta, c.projeto, pedidoPara(c.tarefas.length > 0, c.mensagens.length > 0), modo, c.tarefas).aoFechar(() => {
+    const abertaEm = op.agora();
+    op.abrir(c.pasta, c.projeto, pedidoPara(c.tarefas.length > 0, c.mensagens.length > 0), modo, c.tarefas).aoFechar((falhou) => {
+      // Janela que nem chegou a abrir (F-46): o que ela ia atender volta a valer. O limite por hora impede repetir sem fim.
+      if (falhou && op.agora() - abertaEm < FALHA_AO_ABRIR_MS) {
+        op.estado.abertas.delete(c.projeto);
+        for (const id of [...c.tarefas, ...c.mensagens]) op.estado.itensVistos.delete(id);
+        op.log(`A janela do projeto ${c.projeto} não abriu. Tento de novo na próxima conferência.`);
+        return;
+      }
       // O hub só avisa o dono se ficou tarefa pela metade.
       if (op.estado.abertas.delete(c.projeto) && c.tarefas.length) void enviarRetorno(op.base, op.token, c.projeto, c.tarefas, { origem: 'fechou', texto: '' });
     });
@@ -291,7 +302,7 @@ async function principal(): Promise<void> {
   const hora = () => new Date().toLocaleTimeString('pt-BR');
   const log = (t: string) => console.log(`[${hora()}] ${t}`);
   console.log(`Vigia do UAH: confere a cada minuto as tarefas aprovadas${mensagens ? ' e as mensagens novas' : ''} para o Claude Code.`);
-  console.log(`  Pasta dos projetos: ${pastas().raiz ?? 'ainda não definida (ponha "pastaProjetos" no arquivo de configuração)'}`);
+  console.log(`  Pasta dos projetos: ${pastas().raiz ?? 'ainda não escolhida (escolha no painel, em "Conectar uma pasta")'}`);
   console.log(`  Hub: ${base}  |  Token: variável ${variavel}  |  Até ${JANELAS_POR_HORA} janelas por hora`);
   if (!mensagens) console.log('  Mensagens não abrem janela (--so-tarefas).');
   console.log('  Quando a janela do Claude Code terminar, feche-a: enquanto ela estiver aberta, o vigia não abre outra no mesmo projeto.');

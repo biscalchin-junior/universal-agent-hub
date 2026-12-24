@@ -130,3 +130,12 @@ continuam `aberto`, porque dependem das respostas abaixo. Nada foi implementado 
 - **F-09:** em `docs/seguranca-v1.md`, o despejo de memória aparece na consolidação (P-1 e P-5), não no texto da DS7.
 - **F-21:** o limite de 30 tarefas por hora é o valor padrão de `tarefasPorHora` em `src/config.ts`, ajustável na configuração.
 - A versão atual é a 0.12.0; o levantamento da sala citava a 0.11.0.
+
+**23/12/2026, implementação e ensaio no Windows (dados fictícios, modo desenvolvimento, uma só conta do Windows):**
+
+- **F-18:** depois de uma restauração, `uah.db`, `-wal` e `-shm` na `quarentena` ficaram somente leitura e recusaram
+  escrita (Node e PowerShell); o hub religou. Item feito.
+- **F-09, porta:** porta ocupada ao ligar mostra o aviso e sai com falha. Com o hub ligado, outro programa **não**
+  consegue `127.0.0.1` (nem pedindo para reaproveitar o endereço), mas consegue `0.0.0.0` ou `::` na mesma porta; em 20
+  de 20 conexões a `127.0.0.1` quem respondeu foi o hub. Continua em aberto o caso de ocuparem a porta com o hub parado.
+- **F-09, memória:** procedimento ainda não validado nem documentado.

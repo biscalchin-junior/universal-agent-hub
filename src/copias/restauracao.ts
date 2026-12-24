@@ -1,7 +1,7 @@
 // Restauração (DS7): iniciada pelo dono na linha de comando (exige acesso aos dados do serviço),
 // com a chave de papel. O banco atual vai para a quarentena e NUNCA é apagado. O hub sobe em
 // somente leitura até o dono entrar no painel e confirmar (DS6 ressalva 1).
-import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync,mkdirSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { Banco, BancoDeOutroModo, BancoMaisNovo } from '../db/banco.ts';
 import type { Migracao } from '../db/schema.ts';
@@ -22,6 +22,8 @@ export interface PedidoRestauracao {
   agora?: number;
   /** Testes: passos de atualização do banco de mentira (F-20). */
   migracoes?: readonly Migracao[];
+  /** Testes: troca a marcação "somente leitura" dos arquivos da quarentena (F-18). */
+  proteger?: (arquivo: string) => void;
 }
 
 export interface ResultadoRestauracao {
@@ -102,13 +104,23 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
 
     // 5. Quarentena primeiro (nada é apagado), depois a troca.
     let quarentena: string | null = null;
+    // F-18: o banco antigo fica só para leitura. Falhar nisso não desfaz a restauração: vira alerta no painel.
+    const desprotegidos: string[] = [];
+    const proteger = p.proteger ?? ((arquivo: string) => chmodSync(arquivo, 0o444));
     if (existsSync(caminhoBanco)) {
       quarentena = join(pastaDados, 'quarentena', isoDe(agora).replace(/[:.]/g, '-'));
       mkdirSync(quarentena, { recursive: true });
       for (const suf of ['', '-wal', '-shm']) {
-        if (existsSync(caminhoBanco + suf)) renameSync(caminhoBanco + suf, join(quarentena, 'uah.db' + suf));
+        if (!existsSync(caminhoBanco + suf)) continue;
+        const guardado = join(quarentena, 'uah.db' + suf);
+        renameSync(caminhoBanco + suf, guardado);
+        try { proteger(guardado); } catch { desprotegidos.push(guardado); }
       }
     }
+    const alertaDeProtecao = desprotegidos.length
+      ? `O banco antigo não pôde ser marcado como somente leitura: ${desprotegidos.join(', ')}. Marque nas propriedades do arquivo.`
+      : null;
+    if (alertaDeProtecao) avisos.push(alertaDeProtecao);
     // O retrato em claro do ensaio semanal passa a ser o da cópia restaurada (o anterior era da linha que saiu).
     mkdirSync(retratos, { recursive: true });
     renameSync(original, join(retratos, 'ultimo-retrato.db'));
@@ -144,7 +156,9 @@ export function restaurar(p: PedidoRestauracao): ResultadoRestauracao {
         numero: cabecalho.numero, arquivo: p.arquivo.split(/[\\/]/).pop(), ponta: pontaRest, quarentena,
         ponta_quarentena: pontaAtual, computador_novo: p.computadorNovo, avisos,
       };
-      novo.definirMeta('restauracao_pendente', JSON.stringify(pendente));
+      // A restauração roda com o hub parado: o alerta fica gravado para o painel mostrar depois.
+      if (alertaDeProtecao) novo.executar('INSERT INTO alertas (tipo, texto, criado_em) VALUES (?, ?, ?)', 'quarentena_sem_protecao', alertaDeProtecao, isoDe(agora));
+      novo.definirMeta('restauracao_pendente',JSON.stringify(pendente));
       novo.definirMeta('somente_leitura', 'restauração aplicada: aguardando a confirmação do dono no painel');
       novo.executar('UPDATE sessoes SET encerrada_em = ? WHERE encerrada_em IS NULL', isoDe(agora));
       registrar(novo, agora, { atorTipo: 'hub', acao: 'restauracao_aplicada', resultado: 'ok', seguranca: true,

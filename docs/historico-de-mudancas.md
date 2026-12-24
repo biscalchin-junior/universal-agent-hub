@@ -11,6 +11,18 @@ Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nun
 > - `I-n`, `L-n`, `P-n`: inconsistência, lacuna e ponto para aprovação da seção "Consolidação da F-04" de
 >   `docs/seguranca-v1.md`.
 
+## 23/12/2026: pendências aprovadas e defeito (versão 0.16.0)
+
+- **Pedido:** "termine tudo as pendências de uma vez" (feito só o que já tinha escopo aprovado ou era defeito claro).
+- **F-24 (Cadastro de pasta), Etapa 2:** a tela ganhou "Escolher a pasta dos meus projetos", "Conectar uma pasta específica" e
+  "Localizar", com os avisos. Antes, só o arquivo de configuração definia a pasta.
+- **F-18 (banco antigo só para leitura):** antes, o banco na `quarentena` podia ser alterado; agora fica só para leitura, o hub
+  não o abre para escrita e, se a marcação falhar, o painel avisa.
+- **F-09 (porta do hub):** porta ocupada mostra aviso claro. Antes saía o erro técnico e o histórico registrava `hub_iniciado`
+  de um início que não aconteceu (entradas antigas assim podem existir). Falta a parte da memória.
+- **F-46 (janela que não abre):** antes o item ficava como visto; agora o vigia tenta de novo (limite de 3 por hora mantido).
+- **Onde:** `src/painel/`, `src/copias/restauracao.ts`, `src/db/banco.ts`, `src/hub.ts`, `src/vigia.ts`.
+
 Modelo:
 
 ```markdown

@@ -104,13 +104,22 @@ export class Hub {
     if (!v.ok) entrarSomenteLeitura(ctx, `corrente do histórico quebrada no evento ${v.quebraEm} (${v.motivo})`);
     else conferirCopiaAnterior(ctx);
     garantirChaveDeAssinatura(ctx);
-    evento(ctx, { atorTipo: 'hub', acao: 'hub_iniciado', resultado: 'ok', detalhe: { versao: VERSAO_HUB, modo: op.config.modo, eventos: v.total, corrente_ok: v.ok } });
     registrarLimites(ctx);
     // F-28: sala que estava discutindo quando o hub caiu volta como pausada (quem retoma é o dono).
     recuperarSalas(ctx);
     const sala = montarSala(ctx, op);
     const servidor = new ServidorHttp(ctx, log, sala);
-    const porta = await servidor.escutar();
+    let porta: number;
+    try {
+      porta = await servidor.escutar();
+    } catch (e) {
+      // F-09: porta ocupada encerra com aviso claro. O hub nunca troca de porta sozinho.
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw e;
+      banco.fechar();
+      throw new Error(`A porta ${op.config.porta} de 127.0.0.1 já está em uso. Se o hub já está ligado, use o que está aberto; se não, outro programa ocupou a porta: feche-o e ligue o hub de novo.`);
+    }
+    // Só depois de escutar: o histórico não registra um início que não aconteceu.
+    evento(ctx, { atorTipo: 'hub', acao: 'hub_iniciado', resultado: 'ok', detalhe: { versao: VERSAO_HUB, modo: op.config.modo, eventos: v.total, corrente_ok: v.ok } });
     if (!op.semTrava) writeFileSync(trava, String(process.pid));
     const hub = new Hub(ctx, servidor, trava, !!op.semTrava, sala);
     if (!op.semAgendador) {

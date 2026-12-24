@@ -3,7 +3,7 @@
 import { derivarChaves, criarChaveDaSessao, ehDesafioDeLogin, assinar, assinarAcao, novoSal, TAMANHO_MINIMO_SENHA } from '/painel/senha-que-assina.js';
 import { criarUmaPorVez } from '/painel/uma-por-vez.js';
 import { avisoDoLogin, avisosDeCota, linhasDoUso, rodapeDoUso } from '/painel/uso.js';
-import { AVISOS_DA_CONEXAO, MOTIVOS_DA_CONEXAO, SITUACOES_DA_PASTA, agentesDaConexao, sugerirProjeto } from '/painel/pastas.js';
+import { AVISOS_DA_CONEXAO, MOTIVOS_DA_CONEXAO, MOTIVOS_DA_ESCOLHA, SITUACOES_DA_PASTA,agentesDaConexao, sugerirProjeto } from '/painel/pastas.js';
 
 const $ = (id) => document.getElementById(id);
 const conteudo = $('conteudo');
@@ -419,12 +419,16 @@ async function pastas() {
   const ias = agentesDaConexao(a.agentes);
   const vigia = el('div');
   const andamento = el('div');
+  const janela = el('div');
   const lista = el('div');
   const formulario = el('div');
   const falhaDeLeitura = el('p', { class: 'erro' });
   const raiz = el('div', {}, el('section', {}, el('h1', {}, 'Conectar uma pasta'),
     el('p', { class: 'mudo' }, 'Escolha a pasta de um projeto seu. O vigia grava nela os dois arquivos de ligação, e só depois o projeto é criado e as IAs ganham acesso. A leitura do projeto pela sala continua desligada.'),
-    vigia, andamento, falhaDeLeitura), formulario, lista);
+    vigia, janela, andamento, falhaDeLeitura), formulario, lista);
+  /** Última escolha pela janela já tratada: a confirmação abre uma vez só. */
+  let tratada;
+  const abrirJanela = (modo, pasta, titulo) => executar('escolher_pasta', { modo, ...(pasta ? { pasta } : {}) }, titulo, () => ler());
   const vistos = new Map(); // última versão desenhada de cada bloco
   let ultimo = null;
   let relogio = null;
@@ -486,14 +490,39 @@ async function pastas() {
       return [el('p', { class: 'ok' }, `Pasta "${c.pasta}" conectada ao projeto ${c.projeto}. Abra o Claude Code nela (se já estava aberto, feche e abra) e aceite o servidor "uah".`),
         c.avisos.map((x) => el('p', { class: x.endsWith('_no_git') ? 'aviso' : 'mudo' }, AVISOS_DA_CONEXAO[x] ?? x))];
     });
+    const e = d.escolha;
+    redesenhar(janela, [d.vigia_ligado, d.sem_principal, d.principal_sumida, e], () => {
+      if (!d.vigia_ligado) return null;
+      const aberta = e?.situacao === 'andando';
+      return [
+        d.principal_sumida ? el('p', { class: 'erro' }, 'A pasta dos seus projetos não foi encontrada: foi movida ou renomeada? Escolha de novo.') : null,
+        d.sem_principal ? el('p', { class: 'aviso' }, 'Comece escolhendo a pasta onde ficam os seus projetos.') : null,
+        el('div', { class: 'botoes' },
+          el('button', { class: d.sem_principal || d.principal_sumida ? 'principal' : '', disabled: aberta, onclick: () => abrirJanela('principal', null, 'Escolher a pasta dos projetos') }, 'Escolher a pasta dos meus projetos'),
+          el('button', { disabled: aberta, onclick: () => abrirJanela('uma', null, 'Escolher uma pasta') }, 'Conectar uma pasta específica')),
+        aberta ? el('p', { class: 'aviso' }, 'Há uma janela do Windows aberta para você escolher a pasta. Se não aparecer, procure na barra de tarefas.') : null,
+        e?.situacao === 'falhou' ? el('p', { class: 'erro' }, MOTIVOS_DA_ESCOLHA[e.motivo] ?? e.motivo) : null,
+        e?.parece_projeto ? el('p', { class: 'aviso' }, `"${e.pasta}" parece ser um projeto, e não a pasta de todos. Se era só ele, confirme abaixo, sem perder a pasta anterior.`) : null,
+      ];
+    });
+    // Escolha de um projeto específico: a confirmação abre sozinha assim que a pasta aparece na lista.
+    if (tratada === undefined) tratada = e && e.situacao !== 'andando' ? e.id : null;
+    if (e?.situacao === 'feita' && e.id !== tratada && e.pasta) {
+      const escolhida = d.pastas?.find((x) => x.nome === e.pasta);
+      if (escolhida) {
+        tratada = e.id;
+        if (['livre', 'incompleta'].includes(escolhida.situacao)) escolher(escolhida);
+      }
+    }
     redesenhar(lista, [d.pastas, d.cortado, d.vigia_ligado], () => el('section', {}, el('h2', {}, 'As suas pastas'),
       !d.pastas
         ? el('p', { class: 'mudo' }, d.vigia_ligado ? 'Buscando as pastas…' : 'A lista aparece quando o vigia ligar.')
         : el('table', {}, el('tr', {}, ['Pasta', 'Ramo', 'Projeto', 'Situação', ''].map((t) => el('th', {}, t))),
           d.pastas.map((x) => el('tr', {}, el('td', {}, x.nome), el('td', {}, x.ramo ?? '—'), el('td', {}, x.projeto ?? '—'),
-            el('td', {}, SITUACOES_DA_PASTA[x.situacao] ?? x.situacao),
-            el('td', {}, ['livre', 'incompleta'].includes(x.situacao) && d.vigia_ligado
-              ? el('button', { onclick: () => escolher(x) }, 'Escolher') : null)))),
+            el('td', {}, `${SITUACOES_DA_PASTA[x.situacao] ?? x.situacao}${x.fora ? ' · fora da pasta dos projetos' : ''}${x.homonima ? ' · há outra pasta com este nome, que ficou de fora' : ''}`),
+            el('td', {}, !d.vigia_ligado ? null
+              : x.situacao === 'nao_encontrada' ? el('button', { onclick: () => abrirJanela('localizar', x.nome, 'Localizar a pasta') }, 'Localizar')
+                : ['livre', 'incompleta'].includes(x.situacao) ? el('button', { onclick: () => escolher(x) }, 'Conectar') : null)))),
       d.cortado ? el('p', { class: 'aviso' }, 'Há pastas demais: a lista mostra só as primeiras.') : null));
   }
 

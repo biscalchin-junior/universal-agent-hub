@@ -143,11 +143,14 @@ test('S3: restauração com contagens iguais, quarentena, somente leitura até a
     assert.equal(posterior.json.ok, true, posterior.texto);
     await amb.fechar(false);
 
-    const r = restaurar({ config: amb.config, arquivo: join(amb.entrega, c1.json.arquivo), papel, computadorNovo: false, agora: amb.relogio.t });
+    const r = restaurar({ config: amb.config, arquivo: join(amb.entrega, c1.json.arquivo), papel, computadorNovo: false, agora: amb.relogio.t,
+      proteger: () => { throw new Error('falha injetada'); } });
     assert.ok(r.quarentena && existsSync(join(r.quarentena, 'uah.db')), 'banco anterior guardado na quarentena');
+    assert.ok(r.avisos.some((a) => /somente leitura/.test(a)), 'F-18: não marcou, a restauração segue e avisa');
     assert.ok(r.avisos.some((a) => /movidas/.test(a)), 'cópia posterior foi para a subpasta de quarentena');
     amb = await criarAmbiente({}, amb.pasta, amb.relogio);
 
+    assert.ok(amb.hub.ctx.banco.um("SELECT 1 FROM alertas WHERE tipo = 'quarentena_sem_protecao' AND visto_em IS NULL"), 'F-18: alerta no painel');
     assert.equal(contar(amb, 'mensagens'), esperado.mensagens);
     assert.equal(contar(amb, 'tarefas'), esperado.tarefas);
     assert.equal(contar(amb, 'aprovacoes'), esperado.aprovacoes);

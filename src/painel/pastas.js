@@ -22,6 +22,19 @@ export const MOTIVOS_DA_CONEXAO = {
   recusada_pelo_hub: 'O hub recusou: uma IA ou o projeto foi arquivado no meio do caminho. Os arquivos ficaram na pasta, sem acesso nenhum.',
 };
 
+/** Por que a escolha pela janela do Windows não valeu. */
+export const MOTIVOS_DA_ESCOLHA = {
+  pasta_ausente: 'A pasta não foi encontrada.',
+  pasta_de_rede: 'Pasta de rede não pode ser usada.',
+  raiz_do_disco: 'A raiz do disco não pode ser um projeto.',
+  pasta_do_usuario: 'A sua pasta de usuário do Windows não pode ser um projeto.',
+  nome_repetido: 'Já há outra pasta com este mesmo nome. Renomeie uma delas e escolha de novo.',
+  nao_e_esta_pasta: 'Esta não é a pasta que sumiu: o uah-projeto.json dela não é o do projeto.',
+  janela_ja_aberta: 'Já há uma janela de pasta aberta. Termine nela primeiro.',
+  janela_nao_abriu: 'A janela do Windows não abriu. A pasta dos projetos também pode ser definida em "pastaProjetos", na configuração.',
+  vigia_desligado: 'O vigia parou de responder. Confira a janela dele e tente de novo.',
+};
+
 export const AVISOS_DA_CONEXAO = {
   copia_do_mcp: 'A pasta já tinha um .mcp.json: guardei uma cópia (.mcp.json.antes-do-uah) e acrescentei só o uah.',
   mcp_no_git: 'ATENÇÃO: o .mcp.json desta pasta já está no git. O próximo commit leva a mudança junto.',

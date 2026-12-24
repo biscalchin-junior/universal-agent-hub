@@ -138,6 +138,19 @@ test('DS1 complemento 2: modo produção só na conta do serviço; banco de um m
     const caminho = join(pasta, 'dev.db');
     new Banco({ caminho, modo: 'desenvolvimento' }).fechar();
     assert.throws(() => new Banco({ caminho, modo: 'producao' }), BancoDeOutroModo);
+
+    // F-09: porta ocupada vira aviso claro, sem registrar um início que não houve.
+    const config: Config = { ...prod, modo: 'desenvolvimento', pastaDados: join(pasta, 'dados') };
+    const ocupante = await Hub.iniciar({ config: { ...config, pastaDados: join(pasta, 'ocupante') }, semAgendador: true, semTrava: true });
+    try {
+      await assert.rejects(Hub.iniciar({ config: { ...config, porta: ocupante.porta }, semAgendador: true, semTrava: true }),
+        new RegExp(`A porta ${ocupante.porta} de 127\\.0\\.0\\.1 já está em uso`));
+    } finally {
+      await ocupante.hub.parar(false);
+    }
+    const semInicio = new Banco({ caminho: join(config.pastaDados, 'uah.db'), modo: 'desenvolvimento', somenteLeitura: true });
+    assert.equal(semInicio.um<{ n: number }>("SELECT COUNT(*) AS n FROM eventos WHERE acao = 'hub_iniciado'")!.n, 0);
+    semInicio.fechar();
   } finally {
     apagarPasta(pasta);
   }

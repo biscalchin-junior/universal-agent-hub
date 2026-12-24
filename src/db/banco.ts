@@ -1,7 +1,7 @@
 // Camada única de acesso ao SQLite (D4, DS2). Só consultas parametrizadas; extensões desligadas.
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { ESQUEMA_V1, MIGRACOES, type Migracao } from './schema.ts';
 import { registrar, verificarCorrente } from '../dominio/auditoria.ts';
@@ -49,6 +49,10 @@ export class Banco {
   constructor(opcoes: OpcoesBanco) {
     this.caminho = opcoes.caminho;
     this.migracoes = opcoes.migracoes ?? MIGRACOES;
+    // F-18: banco da quarentena nunca é aberto para escrita. Para inspecionar, trabalhe numa cópia.
+    if (opcoes.caminho !== ':memory:' && !opcoes.somenteLeitura && basename(dirname(dirname(resolve(opcoes.caminho)))).toLowerCase() === 'quarentena') {
+      throw new Error('Este banco está na quarentena e não é aberto para escrita. Para inspecionar, trabalhe numa cópia do arquivo.');
+    }
     if (opcoes.caminho !== ':memory:' && !opcoes.somenteLeitura) {
       mkdirSync(dirname(opcoes.caminho), { recursive: true });
       // Banco que já existe é conferido antes em conexão só de leitura: recusar não muda uah.db nem uah.db-wal.

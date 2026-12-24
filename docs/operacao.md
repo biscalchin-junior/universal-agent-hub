@@ -47,7 +47,8 @@ variável `UAH_CONFIG`):
 - `pastaProjetos` e `agentesQueVeemPastas` (F-23, opcionais e desligados por padrão): a pasta-mãe dos seus projetos e
   os agentes que podem ver os **nomes** das subpastas dela pela ferramenta `uah_listar_pastas`, por exemplo
   `"pastaProjetos": "C:\\Users\\<usuário>\\Documents\\Projetos", "agentesQueVeemPastas": ["chatgpt-desktop"]`. O
-  comando `ligar-pasta` usa essa pasta. O vigia também, até o dono escolher outra pela janela do Windows (F-24): a
+  comando `ligar-pasta` precisa dela; o painel não, porque o dono escolhe a pasta pela janela do Windows (F-24). O vigia
+  usa a `pastaProjetos` só até haver essa escolha: a
   escolha e as pastas conectadas ficam em `.local/vigia-pastas.json`, que só o vigia lê e grava. Com o vigia desligado,
   a ferramenta lista a `pastaProjetos` e avisa. Em modo produção, a conta `uah-servico` precisa conseguir ler essa
   pasta; senão a ferramenta responde que não tem acesso.
@@ -181,7 +182,7 @@ São 13 ferramentas: `uah_quem_sou_eu`, `uah_listar_projetos`, `uah_agentes_do_p
 6.1). Nenhuma delas aprova, administra ou mexe em credenciais: isso é só no painel.
 
 A 14ª, `uah_listar_pastas` (F-23), só aparece para os agentes de `agentesQueVeemPastas` (seção 2). Ela devolve só
-os **nomes** das subpastas diretas de `pastaProjetos`: sem arquivos, sem pastas ocultas (com `.`) ou de sistema
+os **nomes** das subpastas diretas da pasta principal (a escolhida no painel ou, sem escolha, `pastaProjetos`): sem arquivos, sem pastas ocultas (com `.`) ou de sistema
 (com `$`), sem atalhos e junções, até 200. `projeto_do_hub` só vem preenchido quando a pasta tem um
 `uah-projeto.json` válido **e** o agente tem acesso a esse projeto; pasta de projeto alheio sai como pasta comum. O
 caminho completo nunca sai do hub, e o Histórico de segurança registra a quantidade, não os nomes.
@@ -193,7 +194,8 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
   sobrescreve: arquivo que já existe fica igual, e o comando avisa se o `uah-projeto.json` aponta para outro projeto.
   Confere no banco se o projeto existe. Sem acesso ao banco (modo produção fora da conta do serviço), só avisa.
 - **Aba "Conectar uma pasta" do painel (F-24):** faz o mesmo sem terminal. Precisa do vigia ligado, com
-  `UAH_TOKEN_VIGIA_SALA` guardado.
+  `UAH_TOKEN_VIGIA_SALA` guardado. Os botões "Escolher a pasta dos meus projetos" e "Conectar uma pasta específica" abrem a
+  janela do Windows (ação assinada `escolher_pasta`); o caminho fica só no vigia, e o hub recebe nomes.
 - **`npm run uah -- atalho-vigia [--remover]`** (só Windows): registra o endereço `uah-vigia:` em
   `HKCU\Software\Classes`, para o botão "Ligar o vigia". Chama `src/atalho-do-vigia.ts`, que ignora o que vier no endereço
   e só abre o `vigiar-uah.cmd`.
@@ -263,7 +265,7 @@ para a conversa livre, `docs/escopo-f37-conversa-livre.md`.
 1. Desligue o uso para treinamento nas configurações de privacidade das duas contas (ChatGPT e Claude).
 2. Tenha os dois programas com login feito: o Codex com a conta do ChatGPT (a extensão do VS Code já o traz) e o Claude
    Code com a assinatura. Login por chave de API é recusado, porque seria cobrado.
-3. Tenha o vigia funcionando (seção 6, "Vigia"): ele precisa do `--config` com `pastaProjetos` e da `UAH_TOKEN_CLAUDE`.
+3. Tenha o vigia funcionando (seção 6, "Vigia"): ele precisa da `UAH_TOKEN_CLAUDE` e de uma pasta de projetos (escolhida no painel ou em `pastaProjetos`).
 4. No painel, aba **Sala** → **Criar o token do vigia** → copie o token. Ele cadastra o agente `vigia-sala`, que só busca e
    entrega falas: não lê projetos, não usa o `/mcp` e não aprova nada.
 5. Num terminal, na pasta do hub: `npm run uah -- guardar-token-vigia`. Cole o token (nada aparece) e tecle Enter. Ele vai
@@ -349,7 +351,9 @@ ele já alterou nos arquivos não é desfeito.
    horárias, 30 diárias e 12 mensais. Toda semana o hub faz um ensaio de restauração e avisa no Início se faltar
    cópia por 24 horas.
 4. **Restaurar:** pare o hub e rode `npm run uah -- restaurar --arquivo <cópia .uahbk>`. Depois digite a chave de
-   papel (ela não aparece na tela). O banco atual vai para `quarentena/` e nada é apagado. Inicie o hub. Ele sobe
+   papel (ela não aparece na tela). O banco atual vai para `quarentena/` e nada é apagado. Os arquivos ficam só para leitura (protege contra alteração por
+   acidente, não contra quem queira alterar) e o hub não os abre para escrita: para olhar o banco antigo, trabalhe numa cópia.
+   Se não der para marcar, a restauração continua e o painel mostra um alerta com os arquivos. Inicie o hub. Ele sobe
    em somente leitura até você entrar no painel e confirmar a restauração. Se for um computador novo,
    use `--computador-novo`: ao confirmar, todos os tokens são revogados e é preciso gerar novos. Se o banco atual
    não abrir, informe também `--impressao-digital` (anotada junto da chave de papel).

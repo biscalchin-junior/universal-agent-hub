@@ -164,10 +164,10 @@ test('vigia de ponta a ponta: só abre depois da aprovação, na pasta certa, um
     writeFileSync(join(pastaVigia, 'meu-app', 'uah-projeto.json'), JSON.stringify({ projeto: 'proj-a' }));
     writeFileSync(join(pastaVigia, 'outro', 'uah-projeto.json'), JSON.stringify({ projeto: 'proj-b' })); // claude sem acesso
 
-    const abertas: { pasta: string; projeto: string; pedido: string; modo: ModoJanela; fechar: () => void }[] = [];
+    const abertas: { pasta: string; projeto: string; pedido: string; modo: ModoJanela; fechar: (falhou?: boolean) => void }[] = [];
     const abrir: AbrirJanela = (pasta, projeto, pedido, modo) => {
-      let aoFechar = () => {};
-      abertas.push({ pasta, projeto, pedido, modo, fechar: () => aoFechar() });
+      let aoFechar = (_falhou?: boolean) => {};
+      abertas.push({ pasta, projeto, pedido, modo, fechar: (falhou?: boolean) => aoFechar(falhou) });
       return { aoFechar: (fn) => { aoFechar = fn; } };
     };
     const estado = novoEstado();
@@ -242,6 +242,14 @@ test('vigia de ponta a ponta: só abre depois da aprovação, na pasta certa, um
     await assert.rejects(rodada({ ...op, estado: novoEstado(), base: 'http://127.0.0.1:1' }), (e) => e instanceof ErroDoHub && e.tipo === 'fora_do_ar');
     await assert.rejects(rodada({ ...op, estado: novoEstado(), token: 'token-errado' }), (e) => e instanceof ErroDoHub && e.tipo === 'token');
     assert.equal(abertas.length, 5, 'erro do hub não abre janela');
+
+    // F-46: janela que falha ao abrir não conta como atendida.
+    const comFalha = { ...op, estado: novoEstado() };
+    assert.deepEqual(await rodada(comFalha), ['proj-a']);
+    abertas.at(-1)!.fechar(true);
+    assert.deepEqual(await rodada(comFalha), ['proj-a'], 'o vigia tenta de novo');
+    abertas.at(-1)!.fechar();
+    assert.ok(!(await rodada(comFalha)).length || abertas.at(-1)!.modo === 'escriba', 'janela que abriu não é repetida');
   } finally {
     apagarPasta(pastaVigia);
   }

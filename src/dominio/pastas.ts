@@ -117,7 +117,7 @@ export function listarPastas(ctx: Contexto, agenteId: string, vigia: NomesDoVigi
   if (!podeVerPastas(ctx, agenteId)) {
     throw new ErroUAH('sem_permissao_pastas', 'Listar pastas está desligado para este agente. Quem liga é o dono, no arquivo de configuração do hub.', 403);
   }
-  if (vigia?.semPrincipal) throw new ErroUAH('sem_pasta', 'O dono ainda não escolheu a pasta dos projetos. Hoje ela se define em "pastaProjetos", na configuração.', 409);
+  if (vigia?.semPrincipal) throw new ErroUAH('sem_pasta', 'O dono ainda não escolheu a pasta dos projetos. Ele escolhe no painel, em "Conectar uma pasta".', 409);
   if (vigia?.principalSumida) throw new ErroUAH('pasta_inacessivel', 'A pasta dos projetos não existe mais (foi movida ou renomeada?). Avise o dono.', 409);
   const lista = vigia ?? daConfiguracao(ctx.config.pastaProjetos);
   const pastas = lista.pastas.map((p) => {

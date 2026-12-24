@@ -19,9 +19,10 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
 - **O que falta:**
   - F-45 (ChatGPT confere os arquivos na sala): feito, versão 0.15.0, em commit local e não enviado. Ao abrir a próxima sala,
     conferir que a mesma pesquisa não é pedida duas vezes.
-  - F-24, escolher pastas pela janela do Windows: Etapa 1 feita em 23/12/2026, no commit da versão 0.15.0. Falta a Etapa 2 (botões,
-    avisos, manual e versão), modelo intermediário; detalhes em `docs/escopo-f24-escolher-pasta.md`, "Andamento". O usuário
-    ainda não viu a janela abrir: `node src/janela-de-pasta.ts`.
+  - F-24, escolher pastas pela janela do Windows (0.16.0, sem commit): o usuário conferiu em 23/12/2026 "Conectar uma pasta
+    específica", sem `pastaProjetos` na configuração. Falta conferir "Escolher a pasta dos meus projetos", "Localizar" e o cancelar.
+  - F-09 (porta do hub): aviso e ensaio da porta feitos; falta o procedimento contra cópia da memória, só documentado depois
+    de validado no Windows.
   - F-42 (como a sala para e conclui), versão 0.14.0, em commit local: o usuário religar o hub e ver numa sala real a
     pausa por pergunta e a pausa por falta de acordo.
   - Teste instável visto em 23/12/2026: "dois processos ao mesmo tempo: só um atualiza" (`test/atualizacao-banco.test.ts`)
@@ -70,6 +71,7 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
+| 2026-12-23 | F-18 (banco antigo só para leitura) e F-46 (vigia tenta de novo), versão 0.16.0, ensaio no Windows com dados fictícios | ainda sem commit |
 | 2026-12-22 | F-36 (resposta do Claude Code no hub), duas etapas, versões 0.8.0, 0.9.0 e 0.12.0, conferida pelo usuário com tarefa real | `git log --grep "F-36"` |
 | 2026-12-22 | F-32 (uso das assinaturas no canto do painel), três etapas, versão 0.11.0, com os números conferidos pelo usuário | `git log --grep "F-32"` |
 | 2026-12-22 | F-38 (sala proposta pelo ChatGPT, com aceite do dono), versão 0.10.0, conferida com o ChatGPT real | `git log --grep "F-38"` |
