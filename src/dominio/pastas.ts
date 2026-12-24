@@ -90,23 +90,36 @@ export function ligarPasta(op: { raiz: string; nome: string; projeto: string; po
 }
 
 export function podeVerPastas(ctx: Contexto, agenteId: string): boolean {
-  return !!ctx.config.pastaProjetos && (ctx.config.agentesQueVeemPastas ?? []).includes(agenteId);
+  return (ctx.config.agentesQueVeemPastas ?? []).includes(agenteId);
+}
+
+/** O que o vigia disse da pasta principal (conexoes.ts). null = desligado, ou ainda sem lista. */
+export type NomesDoVigia = { pastas: { nome: string; projeto: string | null }[]; cortado: boolean; semPrincipal: boolean; principalSumida?: boolean } | null;
+
+const semVigia = () => new ErroUAH('vigia_desligado', 'O vigia está desligado, e é ele que sabe qual pasta o dono escolheu. Avise o dono para abrir o vigiar-uah.cmd.', 409);
+
+/** Sem o vigia, só a pasta do arquivo de configuração, que o próprio hub consegue listar. */
+function daConfiguracao(pasta: string | null | undefined) {
+  if (!pasta) throw semVigia();
+  try {
+    const { pastas, cortado } = subpastas(pasta);
+    return { pastas, cortado };
+  } catch {
+    throw new ErroUAH('pasta_inacessivel', 'A pasta de projetos configurada não existe ou o hub não tem acesso a ela. Avise o dono.', 409);
+  }
 }
 
 /**
  * Ferramenta uah_listar_pastas. O projeto só aparece quando o agente tem acesso a ele: pasta de projeto alheio sai
  * igual a uma pasta comum (isolamento entre projetos). O caminho completo nunca sai do hub.
  */
-export function listarPastas(ctx: Contexto, agenteId: string) {
+export function listarPastas(ctx: Contexto, agenteId: string, vigia: NomesDoVigia = null) {
   if (!podeVerPastas(ctx, agenteId)) {
     throw new ErroUAH('sem_permissao_pastas', 'Listar pastas está desligado para este agente. Quem liga é o dono, no arquivo de configuração do hub.', 403);
   }
-  let lista: ReturnType<typeof subpastas>;
-  try {
-    lista = subpastas(ctx.config.pastaProjetos!);
-  } catch {
-    throw new ErroUAH('pasta_inacessivel', 'A pasta de projetos configurada não existe ou o hub não tem acesso a ela. Avise o dono.', 409);
-  }
+  if (vigia?.semPrincipal) throw new ErroUAH('sem_pasta', 'O dono ainda não escolheu a pasta dos projetos. Hoje ela se define em "pastaProjetos", na configuração.', 409);
+  if (vigia?.principalSumida) throw new ErroUAH('pasta_inacessivel', 'A pasta dos projetos não existe mais (foi movida ou renomeada?). Avise o dono.', 409);
+  const lista = vigia ?? daConfiguracao(ctx.config.pastaProjetos);
   const pastas = lista.pastas.map((p) => {
     const projeto = p.projeto && acessoDe(ctx, agenteId, p.projeto) ? p.projeto : null;
     return { nome: p.nome, projeto_do_hub: projeto };
@@ -118,7 +131,8 @@ export function listarPastas(ctx: Contexto, agenteId: string) {
   return {
     pastas,
     cortado: lista.cortado,
-    observacao: 'Só os nomes das pastas. "projeto_do_hub" aparece quando a pasta já está ligada a um projeto seu. ' +
-      'Para ligar uma pasta nova, o dono cria o projeto no painel e roda "npm run uah -- ligar-pasta".',
+    observacao: (vigia ? '' : 'ATENÇÃO: o vigia está desligado; a lista é da pasta do arquivo de configuração e pode não ser a última que o dono escolheu. ') +
+      'Só os nomes das pastas. "projeto_do_hub" aparece quando a pasta já está ligada a um projeto seu. ' +
+      'Para ligar uma pasta nova, o dono usa "Conectar uma pasta" no painel.',
   };
 }

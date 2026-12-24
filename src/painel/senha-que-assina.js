@@ -98,7 +98,8 @@ export async function dadosEsperados(acao, e, naTela) {
     // naTela = a proposta que o dono leu: a sala nasce com esse texto.
     case 'proposta_aceitar': return { proposta: e.proposta, projeto: naTela.projeto_id, titulo: naTela.titulo, problema: naTela.resumo };
     case 'proposta_recusar': return { proposta: e.proposta, motivo: e.motivo.trim() };
-    case 'sala_leitura': return { projeto: e.projeto, ligar: e.ligar === true };
+    case 'sala_arquivos':
+    case 'sala_leitura': return{ projeto: e.projeto, ligar: e.ligar === true };
     case 'sala_pausar':
     case 'sala_encerrar':
     case 'sala_recusar': return { sala: e.sala };
@@ -136,6 +137,7 @@ export async function dadosEsperados(acao, e, naTela) {
           pedir_tarefa: a.pedir_tarefa === true, executar_tarefa: a.executar_tarefa === true,
         })),
       };
+    case 'escolher_pasta': return { modo: e.modo, pasta: e.modo === 'localizar' ? e.pasta : null };
     case 'marcar_alerta_visto': return { alerta: e.alerta };
     case 'marcar_retorno_visto': return { retorno: e.retorno };
     case 'responder_retorno': return { retorno: e.retorno, texto: e.texto.trim() };

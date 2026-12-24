@@ -14,9 +14,9 @@ import { RE_SLUG } from './filtro.ts';
 import type { Coordenador } from './coordenador.ts';
 import type { FilaDeFalas } from './fila-de-falas.ts';
 import type { UsoDasAssinaturas } from './uso.ts';
-import type { ConexoesDePastas, DadosDaConexao } from './conexoes.ts';
+import type { ConexoesDePastas, DadosDaConexao, ModoDeEscolha } from './conexoes.ts';
 import {
-  conferirNovaSala, conferirOrientacao, continuarSala, criarSala, definirLeitura, encerrarSalasDoProjeto, obterSala, pausarSala,
+  conferirNovaSala, conferirOrientacao, continuarSala, criarSala, definirArquivos, definirLeitura,encerrarSalasDoProjeto, obterSala, pausarSala,
   recuperarSalas, registrarIntervencao,
 } from './salas.ts';
 import { aceitarProposta, conferirMotivo, propostaPendente, recusarProposta, recusarPropostasDoProjeto } from './propostas.ts';
@@ -78,6 +78,7 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
     }
     case 'proposta_recusar':
       return { proposta: propostaPendente(ctx, texto(e.proposta, 'proposta', 48)).id, motivo: conferirMotivo(texto(e.motivo, 'motivo', 1000)) };
+    case 'sala_arquivos':
     case 'sala_leitura': {
       const p = obterProjeto(ctx, slug(e.projeto, 'projeto'));
       if (!p || p.arquivado_em) throw new ErroUAH('nao_encontrado', MSG.projeto, 404);
@@ -122,6 +123,8 @@ function dadosDaAcao(ctx: Contexto, acao: string, e: Entrada, sala: Conducao): u
       };
     case 'conectar_pasta':
       return sala.conexoes.conferir(e);
+    case 'escolher_pasta':
+      return sala.conexoes.conferirEscolha(e);
     case 'marcar_alerta_visto': {
       const id = Number(e.alerta);
       if (!Number.isInteger(id) || !ctx.banco.um('SELECT 1 FROM alertas WHERE id = ? AND visto_em IS NULL', id)) throw new ErroUAH('entrada', 'Alerta inválido.');
@@ -217,6 +220,12 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
         registro({ ligar: d.ligar === true }, d.projeto);
         return { ok: true };
       });
+    case 'sala_arquivos':
+      return ctx.banco.transacao(() => {
+        definirArquivos(ctx, d.projeto, d.ligar === true);
+        registro({ ligar: d.ligar === true }, d.projeto);
+        return { ok: true };
+      });
     case 'sala_continuar': {
       const id = naSala(() => continuarSala(ctx, d.sala, d.orientacao).id);
       sala.coordenador.conduzir(id);
@@ -286,6 +295,12 @@ export async function executarAcao(ctx: Contexto, sessaoHash: string, desafioId:
       return ctx.banco.transacao(() => {
         registro({ pasta: d.pasta, projeto: d.projeto, acessos: d.acessos });
         return { conexao: sala.conexoes.pedir(d as DadosDaConexao) };
+      });
+    // A janela quem abre é o vigia; o dono escolhe nela, e o caminho não chega ao hub.
+    case 'escolher_pasta':
+      return ctx.banco.transacao(() => {
+        registro({ modo: d.modo });
+        return { escolha: sala.conexoes.pedirEscolha(d as { modo: ModoDeEscolha; pasta: string | null }) };
       });
     case 'marcar_alerta_visto':
       return ctx.banco.transacao(() => {

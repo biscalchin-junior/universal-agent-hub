@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-42`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-45`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -23,6 +23,25 @@ Modelo:
 ```
 
 ---
+
+## 2026-12-23: o ChatGPT também confere os arquivos na sala (F-45)
+- **Pedido:** "o codex deveria poder ter acesso aos arquivos tbm para ele poder ler e conflitar as informações com claudecode".
+- **Antes:** só o Claude Code lia o projeto; o ChatGPT dependia do que ele contava.
+- **Depois:** com permissão própria por projeto, o ChatGPT pede para listar, procurar e ler, e o vigia devolve o trecho
+  original. Na primeira rodada, cada um forma a posição sem ver a do outro. Sem limite de consultas, por decisão do usuário.
+- **Onde:** `src/arquivos-da-sala.ts`, `src/dominio/` (sala), `src/vigia-sala.ts`, `src/hub.ts`, aba "Sala"; ação
+  `sala_arquivos`; escopo em `docs/escopo-f45-codex-le-o-projeto.md`.
+- **Atenção:** o conteúdo vai sem modelo filtrando dado pessoal. Vigia antigo recusa o pedido novo: religar.
+
+## 2026-12-23: escolher as pastas por uma janela do Windows (F-24), Etapa 1, sem tela ainda
+- **Pedido:** não precisar escrever o caminho das pastas num arquivo (`docs/escopo-f24-escolher-pasta.md`, aprovado).
+- **Antes:** só o `pastaProjetos` do arquivo de configuração; sem ele o vigia nem ligava, e não dava para conectar pasta de fora.
+- **Depois:** ação assinada `escolher_pasta` faz o vigia abrir a janela do Windows (pasta dos projetos, uma específica ou
+  localizar a que mudou de lugar). O vigia lembra a escolhida e as conectadas; o hub só recebe nomes. O vigia liga sem
+  configuração. A lista do ChatGPT vem do vigia; com ele desligado, vale o `pastaProjetos`, com aviso.
+- **Onde:** `src/janela-de-pasta.ts`, `src/pastas-lembradas.ts`, `src/conexao-de-pastas.ts`, `src/dominio/conexoes.ts`,
+  `src/dominio/pastas.ts`, `src/vigia.ts`, rota `/vigia/pastas-escolhida`, `iniciar-uah.cmd`.
+- **Atenção:** os caminhos ficam em `.local/vigia-pastas.json`. Religar o hub e o vigia. Os botões são a Etapa 2.
 
 ## 2026-12-23: a sala para quando precisa do dono e não reescreve sem fim (F-42), versão 0.14.0
 - **Pedido:** "está dando certo mas vamos ajustar mais", depois de uma sala com 31 falas.

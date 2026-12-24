@@ -89,7 +89,9 @@ export function registrarRetorno(ctx: Contexto, agenteId: string, corpo: unknown
       `SELECT d.texto FROM respostas_do_dono d WHERE d.entregue_em IS NOT NULL
        AND d.retorno_id = (SELECT MAX(id) FROM retornos WHERE janela = ? AND projeto_id = ? AND agente_id = ? AND tipo <> 'permissao')`,
       janela, projeto, agenteId);
-    if (ultima && texto.includes(ultima.texto)) return { ok: true, gravado: false };
+    // Só o eco exato (ou o de várias perguntas): o que você digitou na janela e apenas contém a resposta é mensagem nova.
+    const eco = ultima?.texto.trim();
+    if (eco && (texto.trim() === eco || texto.trim().endsWith(`→ Resposta única do dono para todas as perguntas: ${eco}`))) return { ok: true, gravado: false };
   }
   const barrado = padraoDeSegredo(texto) !== null;
   const conteudo = barrado ? BARRADO : texto.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').trim().toWellFormed();

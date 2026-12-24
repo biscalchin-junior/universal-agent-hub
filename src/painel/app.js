@@ -661,7 +661,15 @@ function cartaoDaFala(f) {
       el('span', { class: 'mudo' }, ` · nº ${f.ordem} · só vale se o outro confirmar e você aprovar`),
       el('div', { class: 'texto-agente' }, f.conteudo));
   }
-  // Aviso de um modelo é a pesquisa no projeto: a pergunta de um dos dois ou a resposta do Claude Code.
+  // Arquivos que o ChatGPT pediu e o computador abriu (F-45). A entrega fica recolhida: é texto longo dos arquivos.
+  if (f.tipo === 'aviso' && f.autor !== 'sistema' && f.riscos.includes('arquivos')) {
+    return el('div', { class: `cartao fala ${f.autor}` },
+      el('strong', {}, f.proposta ? 'ChatGPT pede para abrir arquivos' : 'Arquivos entregues ao ChatGPT'),
+      el('span', { class: 'mudo' }, ` · nº ${f.ordem}${f.modelo ? ` · ${f.modelo}` : ''}`),
+      ...(f.proposta ? [el('div', { class: 'texto-agente' }, f.conteudo), el('div', { class: 'texto-agente' }, f.proposta)]
+        : [el('details', {}, el('summary', {}, 'Ver o que foi aberto'), el('div', { class: 'texto-agente' }, f.conteudo))]));
+  }
+  // Os demais avisos de um modelo são a pesquisa no projeto: a pergunta de um dos dois ou a resposta do Claude Code.
   if (f.tipo === 'aviso' && f.autor !== 'sistema') {
     return el('div', { class: `cartao fala ${f.autor}` },
       el('strong', {}, f.proposta ? `${AUTORES_DA_SALA[f.autor]} pergunta ao projeto` : 'Claude Code responde, lendo o projeto'),
@@ -747,7 +755,24 @@ async function sala() {
         : `Leitura do projeto desligada: os modelos só sabem o que você escrever. Ligue uma vez para o Claude Code poder ler a pasta de "${id}" e responder às perguntas deles.`),
       ligada ? null : el('p', { class: 'mudo' }, 'Arquivos de senha, chaves e bancos ficam bloqueados. Dados de clientes no meio de um arquivo comum podem escapar: não ligue em projeto que tenha isso.'),
       el('button', { type: 'button', onclick: trocar }, ligada ? 'Desligar a leitura' : 'Ligar a leitura deste projeto'),
+      ...linhasDosArquivos(id),
     ].filter(Boolean));
+  };
+  // Permissão separada (F-45): o ChatGPT recebe os arquivos originais, sem um modelo filtrando no meio.
+  const comArquivos = new Set(d.arquivos);
+  const linhasDosArquivos = (id) => {
+    const ligado = comArquivos.has(id);
+    const trocar = () => executar('sala_arquivos', { projeto: id, ligar: !ligado }, ligado ? 'Fechar os arquivos ao ChatGPT' : 'Liberar os arquivos ao ChatGPT', () => {
+      if (ligado) comArquivos.delete(id); else comArquivos.add(id);
+      desenharLeitura();
+    });
+    return [
+      el('p', { class: ligado ? 'ok' : 'mudo' }, ligado
+        ? `Arquivos para o ChatGPT LIBERADOS: ele abre os arquivos de "${id}" e confere o que o Claude diz. Trechos originais vão para a OpenAI e a Anthropic.`
+        : 'O ChatGPT ainda não abre arquivos: ele só conhece o projeto pelo que o Claude conta.'),
+      ligado ? null : el('p', { class: 'mudo' }, 'Arquivos de senha, chaves e bancos ficam bloqueados. Os demais vão como estão: não libere em projeto com dados de clientes.'),
+      el('button', { type: 'button', onclick: trocar }, ligado ? 'Fechar os arquivos ao ChatGPT' : 'Liberar os arquivos ao ChatGPT'),
+    ];
   };
   projeto.addEventListener('change', desenharLeitura);
   if (ativos.length) desenharLeitura();
@@ -921,7 +946,7 @@ async function telaDaSala(id) {
         respondendo = pergunta;
       }
       aoVivo.replaceChildren(...(d.parcial ? [el('div', { class: `cartao fala ${d.parcial.autor}` },
-        el('strong', {}, d.parcial.pesquisa ? 'O Claude Code está lendo o projeto para responder…' : `${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
+        el('strong', {}, d.parcial.arquivos ? 'Abrindo os arquivos que o ChatGPT pediu…' : d.parcial.pesquisa ? 'O Claude Code está lendo o projeto para responder…' :`${AUTORES_DA_SALA[d.parcial.autor]} está preparando a fala…`),
         el('p', { class: 'mudo' }, 'Ela aparece inteira quando ficar pronta. Pode levar até 10 minutos.'))] : []));
       falhaDeLeitura.textContent = '';
       // Depois de aprovada, a execução é consultada sem pressa. O texto final chega um pouco depois de a tarefa concluir.

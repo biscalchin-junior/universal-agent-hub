@@ -44,7 +44,10 @@ export function atenderVigia(ctx: Contexto, fila: FilaDeFalas, { uso, conexoes }
     case 'pastas-buscar':
       return conexoes.buscar(vigiaId);
     case 'pastas-entregar':
-      conexoes.entregarLista(c.pastas, c.cortado);
+      conexoes.entregarLista(c.pastas, c.cortado, c);
+      return { ok: true };
+    case 'pastas-escolhida':
+      conexoes.escolhida(vigiaId, campo('id'), c);
       return { ok: true };
     case 'pastas-resultado':
       conexoes.resultado(vigiaId, campo('id'), c);

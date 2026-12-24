@@ -50,14 +50,17 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário. O hub não
   chama modelo nenhum: a sala de discussão (F-28) deixa cada fala numa fila (`src/dominio/fila-de-falas.ts`) e o vigia,
   com credencial própria (tipo `vigia-sala`, só em `/vigia/*`), leva-a ao Codex e ao Claude Code, sem ferramentas e só pelas
-  assinaturas (`src/vigia-sala.ts`). Exceção única (F-33): com a leitura do projeto ligada pelo dono, o Claude Code pesquisa a
-  pasta só com `Read`, `Glob` e `Grep`, arquivos de senha bloqueados e prova com arquivos-isca. A API paga saiu do código em 22/12/2026: não há chave de provedor em lugar nenhum.
+  assinaturas (`src/vigia-sala.ts`). Duas permissões por projeto, ligadas pelo dono e desligadas por padrão, levam conteúdo
+  da pasta à sala, com arquivos de senha bloqueados: (F-33) o Claude Code pesquisa só com `Read`, `Glob` e `Grep`, com prova
+  por arquivos-isca; (F-45) o ChatGPT pede para listar, procurar e ler, e o próprio vigia abre
+  (`src/arquivos-da-sala.ts`), sem dar ferramenta ao Codex e sem modelo filtrando o trecho. A API paga saiu do código em 22/12/2026: não há chave de provedor em lugar nenhum.
 - **Código:** `src/` (hub, `cli.ts`, `vigia.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/`
   (207 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
   usuário, abre o Claude Code na pasta do projeto quando há tarefa aprovada ou mensagem não lida e leva as falas da
   sala ao Codex e ao Claude Code; também consulta a cota das duas assinaturas (`src/uso-assinaturas.ts`, F-32),
   só com o painel aberto, e cria os arquivos de ligação da pasta que o dono escolhe no painel
-  (`src/conexao-de-pastas.ts`, F-24, ainda sem tela). O hub continua sem executar nada. Nas janelas que ele abre, um gancho
+  (`src/conexao-de-pastas.ts`, F-24); também abre a janela do Windows em que o dono escolhe as pastas
+  (`src/janela-de-pasta.ts`, ainda sem botão na tela) e guarda os caminhos só nele. O hub continua sem executar nada. Nas janelas que ele abre, um gancho
   (`src/gancho-retorno.ts`, F-36) leva ao hub o que o Claude Code perguntou ou respondeu; só o dono lê, no painel. Ele pode responder ali, e o gancho leva a
   resposta à janela; autorização de ação sensível continua sendo dada na janela.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`

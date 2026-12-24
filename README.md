@@ -338,6 +338,11 @@ parte anterior). Na aba "Sala", escolha o projeto e clique em **"Ligar a leitura
   resposta com cara de credencial é barrada. Dado pessoal escrito no meio de um arquivo comum **não tem essa trava**: não
   ligue a leitura em projeto com dados reais de clientes.
 
+**Deixar o ChatGPT conferir os arquivos (permissão separada):** no mesmo lugar, clique em **"Liberar os arquivos ao
+ChatGPT"**. Ele passa a abrir os arquivos do projeto e a contestar o Claude com o trecho na mão; o computador abre, e ele
+continua sem executar nada. Os arquivos vão como estão para a OpenAI e a Anthropic (senhas, chaves e bancos ficam
+bloqueados): não libere em projeto com dados de clientes. Depois de atualizar o hub, religue também o vigia.
+
 **Usar:** na aba "Sala", escolha o projeto, escreva o título e o assunto (pode ser mais de um) e clique em **"Iniciar
 conversa"**. Cada fala aparece quando fica pronta. Você pode escrever quando quiser (**"Enviar"**), pausar ou encerrar. Se
 eles tiverem uma dúvida para você, dizem o que estão supondo e seguem; responda se quiser mudar o rumo.
@@ -451,6 +456,16 @@ Troque `3070` por `3071` no `.mcp.json`, no ChatGPT e no endereço do painel.
 ## Novidades
 
 O que mudou em cada versão, a mais nova primeiro, e o que você precisa fazer ao atualizar.
+
+### 0.15.0 (23/12/2026)
+
+- **O ChatGPT também confere os arquivos na sala:** com uma permissão nova por projeto, ele pede para listar, procurar e
+  ler, e contesta o Claude com o trecho na mão. Desligada por padrão.
+- **Escolha de pasta pela janela do Windows:** só a base ficou pronta; os botões no painel ainda faltam. Até lá, a pasta dos
+  projetos continua vindo do arquivo de configuração.
+- **Correções:** o que você digita na janela do Claude Code não some mais do painel, e pasta dos projetos apagada passa a
+  avisar em vez de mostrar lista vazia.
+- **Ao atualizar:** feche e abra de novo o hub **e o vigia**, e recarregue o painel (F5).
 
 ### 0.14.0 (23/12/2026)
 
@@ -625,6 +640,10 @@ atualizada fica na [fila de trabalho](docs/fila.md) (o código de cada item, com
 11. **Opinião independente na sala** (F-39): cada IA dá a primeira opinião antes de ler a da outra.
 12. **Conferência do trabalho pronto** (F-40): o ChatGPT compara o que o Claude Code fez com o que você aprovou.
 13. **Crítico de fora** (F-41): uma IA que não participou da conversa procura falhas na solução antes de você decidir.
+14. **A sala falar a sua língua** (F-43): parte técnica recolhida e, a cada parada, o que acharam, o que recomendam e o que
+    você decide.
+15. **Gasto da cota por sala** (F-44): ver quanto da cota cada conversa consumiu, não só o total.
+16. **Janela que não abre** (F-46): o vigia tentar de novo quando o Claude Code falha ao abrir.
 
 Para usar com dados sensíveis, além disso, quem instala precisa de alguns passos no Windows (conta própria para o
 hub e perfil do navegador só para o painel). Eles ainda não estão neste manual.

@@ -8,11 +8,11 @@ import { ErroUAH } from './erros.ts';
 import { padraoDeSegredo } from './filtro.ts';
 import { evento, motivoSomenteLeitura, type Contexto } from './contexto.ts';
 import {
-  contarChamada, encerrarSala, falasCompletas, falasDaSala, gravarFala, leituraLigada, LIMITES_SALA, mudarEstado, obterSala,
-  pausarSala, pesquisaDaSala, quemFalaAgora, solucaoDaSala, type Fala, type Sala,
+  arquivosLigados, contarChamada, encerrarSala, falasCompletas, falasDaSala, gravarFala, leituraLigada, LIMITES_SALA, MARCA_ARQUIVOS,
+  mudarEstado, obterSala, pausarSala, pesquisaDaSala, quemFalaAgora, solucaoDaSala, type Fala, type Sala,
 } from './salas.ts';
 import {
-  entradaDaPesquisa, freioDaSolucao, lerFala, montarEntrada, similaridade, SISTEMA_PESQUISA, sistemaDe, type VozDeModelo,
+  aindaNaoFalou, entradaDaPesquisa,freioDaSolucao, lerFala, montarEntrada, similaridade, SISTEMA_PESQUISA, sistemaDe, type VozDeModelo,
 } from './conversa.ts';
 import { limpar, tamanhoMaximoDaSolucao } from './sintese.ts';
 
@@ -76,6 +76,8 @@ export interface OpcoesCoordenador {
   tempoLimiteMs?: number;
   /** O Claude Code lendo a pasta do projeto (F-33). Sem ele, ou com a leitura desligada, ninguém pergunta ao projeto. */
   pesquisador?: Provedor;
+  /** O computador abrindo os arquivos que o ChatGPT pede (F-45). Não é modelo: não conta como pedido. */
+  leitor?: Provedor;
 }
 
 const ESPERAS_MS = [1000, 4000];
@@ -95,8 +97,10 @@ interface Vez {
   provedor: Provedor;
   sistema: string;
   entrada: string;
-  /** Só na pesquisa. */
+  /** Só na pesquisa e na entrega de arquivos. */
   projeto?: string;
+  /** Entrega de arquivos (F-45): nenhum modelo é chamado. */
+  semModelo?: boolean;
   concluir: (r: RespostaProvedor) => void;
 }
 
@@ -105,6 +109,8 @@ export interface Parcial {
   texto: string;
   /** O Claude Code está lendo o projeto, não preparando uma fala. */
   pesquisa?: boolean;
+  /** O computador está abrindo os arquivos que o ChatGPT pediu. */
+  arquivos?: boolean;
 }
 
 export class Coordenador {
@@ -117,6 +123,7 @@ export class Coordenador {
   private desligando = false;
   private readonly controles = new Map<string, Controle>();
   private readonly pesquisador: Provedor | null;
+  private readonly leitor: Provedor | null;
   private readonly parciais = new Map<string, Parcial>();
   /** Perguntas cuja primeira resposta foi barrada pelo filtro de credencial: a segunda barrada encerra a pergunta. */
   private readonly barradas = new Set<string>();
@@ -128,6 +135,7 @@ export class Coordenador {
     this.espera = opcoes.espera ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.tempoLimiteMs = opcoes.tempoLimiteMs ?? 120_000;
     this.pesquisador = opcoes.pesquisador ?? null;
+    this.leitor = opcoes.leitor ?? null;
   }
 
   /** A fala que está se formando agora (só na memória; vira registro quando termina). */
@@ -210,22 +218,42 @@ export class Coordenador {
     const falas = falasDaSala(this.ctx, sala.id);
     const lendo = !!this.pesquisador && leituraLigada(this.ctx, sala.projeto_id);
     const { pendente } = pesquisaDaSala(falas);
-    if (lendo && pendente) {
+    const comArquivos = !!this.leitor && arquivosLigados(this.ctx, sala.projeto_id);
+    if (comArquivos && pendente?.riscos.includes(MARCA_ARQUIVOS)) {
+      return {
+        autor: 'openai', provedor: this.leitor!, sistema: 'arquivos', projeto: sala.projeto_id, semModelo: true,
+        entrada: pendente.proposta!,
+        concluir: (r) => this.concluirArquivos(sala.id, r),
+      };
+    }
+    if (lendo && pendente && !pendente.riscos.includes(MARCA_ARQUIVOS)) {
       return {
         autor: 'claude', provedor: this.pesquisador!, sistema: SISTEMA_PESQUISA, projeto: sala.projeto_id,
-        entrada: entradaDaPesquisa(sala, falas, pendente, this.barradas.has(pendente.id)),
+        entrada: entradaDaPesquisa(sala, falas, pendente, this.barradas.has(pendente.id),
+          comArquivos && aindaNaoFalou(falas, pendente.autor as VozDeModelo)),
         concluir: (r) => this.concluirPesquisa(sala.id, pendente, r),
       };
     }
     const autor = quemFalaAgora(falasCompletas(this.ctx, sala.id));
     const visto = falas.at(-1)?.ordem ?? 0;
+    const arquivos = comArquivos && autor === 'openai';
+    const cego = comArquivos && aindaNaoFalou(falas, autor);
     return {
       autor, provedor: this.provedores[autor],
       sistema: sistemaDe(autor, { lendo, primeira: !falas.some((f) => f.autor === 'openai' || f.autor === 'claude'), restantes: sala.max_chamadas - sala.chamadas,
-        semNovaVersao: freioDaSolucao(falas, autor) }),
-      entrada: montarEntrada(sala, falas, autor),
-      concluir: (r) => this.concluirFala(sala.id, autor, r, visto, lendo),
+        semNovaVersao: freioDaSolucao(falas, autor), arquivos, cego: cego && autor === 'claude' }),
+      entrada: montarEntrada(sala, falas, autor, cego),
+      concluir: (r) => this.concluirFala(sala.id, autor, r, visto, lendo, arquivos, cego),
     };
+  }
+
+  /** O que o computador abriu. A marca impede que pareça resposta de um modelo. */
+  private concluirArquivos(salaId: string, r: RespostaProvedor): void {
+    const sala = obterSala(this.ctx, salaId);
+    const max = LIMITES_SALA.bytesDaResposta;
+    const longa = Buffer.byteLength(r.texto, 'utf8') > max;
+    gravarFala(this.ctx, sala, { autor: 'openai', tipo: 'aviso', riscos: [MARCA_ARQUIVOS],
+      conteudo: longa ? `${recortarBytes(r.texto, max)}… [cortado pelo hub]` : r.texto.trim() });
   }
 
   /** Resposta que parece levar credencial não é gravada nem segue para os modelos: pede outra uma vez, depois desiste. */
@@ -252,7 +280,7 @@ export class Coordenador {
    * Guarda o que o modelo disse e o que ele quis fazer. `visto`: até que fala ele recebeu. Confirmar só vale para a última
    * solução, escrita pelo OUTRO, e se o dono não escreveu nada enquanto a resposta era preparada.
    */
-  private concluirFala(salaId: string, autor: VozDeModelo, r: RespostaProvedor, visto: number, lendo: boolean): void {
+  private concluirFala(salaId: string, autor: VozDeModelo, r: RespostaProvedor, visto: number, lendo: boolean, arquivos: boolean, cego: boolean): void {
     const sala = obterSala(this.ctx, salaId);
     const max = this.ctx.config.limites.bytesConteudo;
     const base = { autor, modelo: r.modelo?.slice(0, 80) ?? null };
@@ -269,6 +297,15 @@ export class Coordenador {
     const f = lerFala(r.texto);
     const avisar = (conteudo: string) => gravarFala(this.ctx, sala, { autor: 'sistema', tipo: 'aviso', conteudo });
     this.ctx.banco.transacao(() => {
+      if (f.arquivos) {
+        if (arquivos) {
+          gravarFala(this.ctx, sala, { ...base, tipo: 'aviso', conteudo: f.texto || '(sem comentário)', proposta: f.arquivos, riscos: [MARCA_ARQUIVOS] });
+        } else {
+          gravarFala(this.ctx, sala, { ...base, tipo: 'fala', conteudo: `${f.texto}\n\n${f.arquivos}`.trim() });
+          avisar('Os arquivos não estão liberados para quem pediu: nada foi aberto.');
+        }
+        return;
+      }
       if (f.pergunta) {
         if (lendo) {
           gravarFala(this.ctx, sala, { ...base, tipo: 'aviso', conteudo: f.texto || '(sem comentário)', proposta: f.pergunta });
@@ -304,11 +341,13 @@ export class Coordenador {
       }
       const solucao = solucaoDaSala(falas);
       const donoFalou = falas.some((x) => x.tipo === 'intervencao' && x.ordem > visto);
-      const vale = f.confirma && !!solucao && solucao.autor !== autor && !donoFalou;
+      // Às cegas ele não viu solução nenhuma: confirmar seria um acordo que não houve.
+      const vale = f.confirma && !cego && !!solucao && solucao.autor !== autor && !donoFalou;
       gravarFala(this.ctx, sala, { ...base, tipo: 'fala', conteudo: f.texto || (f.confirma ? '(confirmou a solução final)' : r.texto.trim()), posicao: vale ? 'concorda' : null });
       if (vale) this.sair(salaId, 'aguardando_decisao', 'solucao_confirmada');
       else if (f.confirma) {
-        avisar(donoFalou ? 'Essa confirmação não valeu: o dono escreveu enquanto ela era preparada. Leiam o que ele disse.'
+        avisar(cego && solucao && solucao.autor !== autor ? 'Essa confirmação não valeu: quem confirmou ainda não tinha visto a solução do outro.'
+          : donoFalou ?'Essa confirmação não valeu: o dono escreveu enquanto ela era preparada. Leiam o que ele disse.'
           : 'Essa confirmação não valeu: não há solução final escrita pelo outro participante.');
       } else if (this.repetiu(falas, autor, f.texto)) this.sair(salaId, 'pausada', 'sem_progresso');
     });
@@ -322,8 +361,8 @@ export class Coordenador {
 
   private async umaFala(salaId: string): Promise<void> {
     const sala = obterSala(this.ctx, salaId);
-    const { autor, provedor, sistema, entrada, projeto, concluir } = this.aVez(sala);
-    const vazia: Parcial = projeto ? { autor, texto: '', pesquisa: true } : { autor, texto: '' };
+    const { autor, provedor, sistema, entrada, projeto, semModelo, concluir } = this.aVez(sala);
+    const vazia: Parcial = semModelo ? { autor, texto: '', arquivos: true } : projeto ? { autor, texto: '', pesquisa: true } : { autor, texto: '' };
     if (padraoDeSegredo(entrada)) {
       evento(this.ctx, { atorTipo: 'hub', projetoId: sala.projeto_id, acao: 'sala_segredo_barrado', resultado: 'recusado', seguranca: true,
         detalhe: { sala: salaId, onde: 'contexto_antes_de_enviar' } });
@@ -334,13 +373,14 @@ export class Coordenador {
     for (let tentativa = 0; tentativa <= this.repeticoes; tentativa++) {
       const atual = obterSala(this.ctx, salaId);
       if (atual.estado !== 'discutindo') return;
-      if (atual.chamadas >= atual.max_chamadas) {
+      // Abrir arquivo não gasta cota; quem pediu gastou, e é esse pedido que o aviso de gasto conta.
+      if (!semModelo && atual.chamadas >= atual.max_chamadas) {
         this.sair(salaId, 'pausada', 'aviso_de_gasto');
         return;
       }
       if (tentativa > 0) await this.espera(ESPERAS_MS[Math.min(tentativa - 1, ESPERAS_MS.length - 1)]!);
       if (this.desligando || !this.discutindo(salaId)) return;
-      contarChamada(this.ctx, salaId);
+      if (!semModelo) contarChamada(this.ctx, salaId);
       const controle: Controle = { ac: new AbortController(), motivo: null };
       this.controles.set(salaId, controle);
       const relogio = setTimeout(() => { controle.motivo = 'tempo'; controle.ac.abort(); }, this.tempoLimiteMs);

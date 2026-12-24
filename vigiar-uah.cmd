@@ -1,7 +1,7 @@
 @echo off
 rem Vigia do Universal Agent Hub (UAH, F-23): abre o Claude Code na pasta do projeto quando houver tarefa aprovada.
 rem Roda na SUA conta do Windows. Precisa do hub ligado (iniciar-uah.cmd) e da variavel UAH_TOKEN_CLAUDE.
-rem Uso: vigiar-uah.cmd --config C:\caminho\uah.json   (o arquivo precisa ter "pastaProjetos")
+rem Uso: vigiar-uah.cmd [--config C:\caminho\uah.json]   (a pasta dos projetos vem do "pastaProjetos")
 rem Sem --config, vale a variavel UAH_CONFIG; sem ela, C:\uah\uah.json, se existir.
 rem Com a variavel UAH_TOKEN_VIGIA_SALA, leva tambem as falas da sala de discussao (F-28).
 rem O iniciar-uah.cmd liga este vigia junto quando recebe --config. Para parar: Ctrl+C nesta janela.

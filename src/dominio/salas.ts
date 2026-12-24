@@ -49,6 +49,24 @@ export function definirLeitura(ctx: Contexto, projetoId: string, ligar: boolean)
   else ctx.banco.apagarMeta(chaveDaLeitura(projetoId));
 }
 
+const chaveDosArquivos = (projetoId: string) => `sala_arquivos:${projetoId}`;
+
+/** O ChatGPT também pode conferir os arquivos deste projeto (F-45)? Permissão própria, desligada por padrão. */
+export function arquivosLigados(ctx: Contexto, projetoId: string): boolean {
+  return ctx.banco.meta(chaveDosArquivos(projetoId)) === '1';
+}
+
+export function definirArquivos(ctx: Contexto, projetoId: string, ligar: boolean): void {
+  exigirEscrita(ctx);
+  const p = obterProjeto(ctx, projetoId);
+  if (!p || p.arquivado_em) throw new ErroUAH('nao_encontrado', MSG.projeto, 404);
+  if (ligar) ctx.banco.definirMeta(chaveDosArquivos(projetoId), '1');
+  else ctx.banco.apagarMeta(chaveDosArquivos(projetoId));
+}
+
+/** Marca (em `riscos`, que aviso não usa) o pedido de arquivos e a entrega deles, para não confundir com a pesquisa. */
+export const MARCA_ARQUIVOS = 'arquivos';
+
 /**
  * A pesquisa no projeto dentro das falas. É gravada como "aviso" de um modelo: a pergunta de um dos dois (`conteudo` = o
  * que ele estava pensando, `proposta` = a pergunta) e a resposta do Claude Code (sem `proposta`). Assim não conta como a vez

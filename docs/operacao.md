@@ -47,8 +47,10 @@ variável `UAH_CONFIG`):
 - `pastaProjetos` e `agentesQueVeemPastas` (F-23, opcionais e desligados por padrão): a pasta-mãe dos seus projetos e
   os agentes que podem ver os **nomes** das subpastas dela pela ferramenta `uah_listar_pastas`, por exemplo
   `"pastaProjetos": "C:\\Users\\<usuário>\\Documents\\Projetos", "agentesQueVeemPastas": ["chatgpt-desktop"]`. O
-  comando `ligar-pasta` e o vigia (seção 6, "Vigia") usam a mesma `pastaProjetos`. Em modo produção, a conta
-  `uah-servico` precisa conseguir ler essa pasta; senão a ferramenta responde que não tem acesso.
+  comando `ligar-pasta` usa essa pasta. O vigia também, até o dono escolher outra pela janela do Windows (F-24): a
+  escolha e as pastas conectadas ficam em `.local/vigia-pastas.json`, que só o vigia lê e grava. Com o vigia desligado,
+  a ferramenta lista a `pastaProjetos` e avisa. Em modo produção, a conta `uah-servico` precisa conseguir ler essa
+  pasta; senão a ferramenta responde que não tem acesso.
 
 | Limite | Padrão | Nome no arquivo |
 |---|---|---|
@@ -197,7 +199,8 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
   e só abre o `vigiar-uah.cmd`.
 - **Vigia: `vigiar-uah.cmd --config <arquivo> [--so-tarefas]`** ou **`npm run vigia -- --config <arquivo>`**, na
   conta do usuário, num terminal que enxergue a variável `UAH_TOKEN_CLAUDE` (ou a de `--variavel`). A cada minuto:
-  1. lê o `uah-projeto.json` das subpastas de `pastaProjetos`;
+  1. lê o `uah-projeto.json` das pastas conectadas que ele lembra e das subpastas da pasta principal (a escolhida na
+     janela ou, sem escolha, `pastaProjetos`; sem nenhuma das duas, o vigia liga e espera);
   2. com o token do Claude Code, em cada projeto, chama:
      - `uah_listar_tarefas` (recebidas, estado `aprovada`);
      - `uah_ler_caixa` (não lidas). Ler a caixa não marca como lida, e o vigia descarta o conteúdo. Fica de fora com
@@ -216,7 +219,7 @@ caminho completo nunca sai do hub, e o Histórico de segurança registra a quant
 
   **Ligar junto com o hub:** `iniciar-uah.cmd --config <arquivo>` abre também a janela "UAH - Vigia", se a variável
   `UAH_TOKEN_CLAUDE` existir na conta (`UAH_SEM_VIGIA=1` desliga). Sem `--config`, o atalho usa `UAH_CONFIG` ou
-  `C:\uah\uah.json`, para o duplo clique funcionar; se o vigia não ligar, a janela do hub diz o motivo. Uma trava de arquivo
+  `C:\uah\uah.json`; sem arquivo nenhum, liga com os valores padrão; se o vigia não ligar, a janela do hub diz o motivo. Uma trava de arquivo
   (`%TEMP%\uah-vigia.lock`, em `vigiar-uah.cmd`) impede dois vigias: o segundo avisa e fecha. A janela do vigia é
   independente do hub: parar o hub não a fecha.
 
@@ -281,6 +284,11 @@ O token vale 90 dias: para renovar, **Agentes → Trocar token** no vigia da sal
   projeto**. O ChatGPT e o Claude passam a perguntar ao projeto quantas vezes precisarem, e o Claude Code responde: ele só
   lê a pasta (ligada antes com `ligar-pasta`). Arquivos de senha, chave, credencial e banco ficam bloqueados, conferidos com arquivos-isca a cada versão
   do Claude Code. Decisões em `docs/escopo-f33-sala-com-contexto.md`.
+- **Arquivos para o ChatGPT (F-45, desligado por padrão):** no mesmo lugar, **Liberar os arquivos ao ChatGPT**. Ele passa a
+  pedir `LISTAR`, `PROCURAR` e `LER`, e o **vigia** abre e devolve o trecho original; o Codex continua sem ferramentas. A lista
+  de arquivos proibidos é a mesma da leitura do Claude Code, atalhos não são seguidos e linha com cara de credencial é
+  retirada. Na primeira rodada, cada um forma a sua posição sem ver a do outro. Não há limite de consultas; o aviso de gasto
+  continua. **Religue o hub e o vigia** depois de atualizar. Decisões em `docs/escopo-f45-codex-le-o-projeto.md`.
 - **O que sai do computador:** o texto da sala (problema, falas, orientações) e, só com a leitura ligada, trechos do
   projeto. Vai para a OpenAI e a Anthropic pelas suas contas pessoais, com as regras de privacidade delas. Não ligue a
   leitura em projeto com dados reais de clientes.

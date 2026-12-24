@@ -9,7 +9,8 @@ import { enviarRetorno, PREFIXO_DA_RESPOSTA, VARIAVEIS_DO_RETORNO } from './ganc
 import { VARIAVEL_TOKEN_SALA, vigiarSala } from './vigia-sala.ts';
 import { vigiarUso } from './uso-assinaturas.ts';
 import { vigiarConexoes } from './conexao-de-pastas.ts';
-import { subpastas, VARIAVEL_TOKEN_PADRAO } from './dominio/pastas.ts';
+import { VARIAVEL_TOKEN_PADRAO } from './dominio/pastas.ts';
+import { lerLembradas, pastasLigadas, type Conectada } from './pastas-lembradas.ts';
 
 /*
  * Pedidos fixos da janela. Sem aspas, %, ^, & e sem acento: vão para o cmd por variável de ambiente, entre aspas, e
@@ -109,18 +110,6 @@ export function decidirAberturas(estado: EstadoVigia, candidatos: Candidato[], a
     escolhidos.push({ ...c, tarefas, mensagens });
   }
   return escolhidos;
-}
-
-/** Projeto → pasta, pelo uah-projeto.json de cada subpasta. Projeto repetido em duas pastas: vale a primeira. */
-export function pastasLigadas(raiz: string): { mapa: Map<string, string>; repetidos: string[] } {
-  const mapa = new Map<string, string>();
-  const repetidos: string[] = [];
-  for (const p of subpastas(raiz, Number.MAX_SAFE_INTEGER).pastas) {
-    if (!p.projeto) continue;
-    if (mapa.has(p.projeto)) repetidos.push(p.nome);
-    else mapa.set(p.projeto, p.caminho);
-  }
-  return { mapa, repetidos };
 }
 
 // ---------- conversa com o hub (MCP, era 2026-07-28, sem sessão) ----------
@@ -233,7 +222,10 @@ export const abridorDoClaudeCode = (retorno: { base: string; variavel: string; a
 export interface OpcoesRodada {
   base: string;
   token: string;
-  raiz: string;
+  /** Pasta principal. null = o dono ainda não escolheu. */
+  raiz: string | null;
+  /** Pastas conectadas que o vigia lembra, mesmo fora da principal (F-24). */
+  conectadas?: readonly Conectada[];
   estado: EstadoVigia;
   agora: () => number;
   abrir: AbrirJanela;
@@ -244,7 +236,7 @@ export interface OpcoesRodada {
 
 /** Uma conferência completa. Devolve os projetos que ganharam janela. Erro do hub não abre nada. */
 export async function rodada(op: OpcoesRodada): Promise<string[]> {
-  const { mapa, repetidos } = pastasLigadas(op.raiz);
+  const { mapa, repetidos } = pastasLigadas({ raiz: op.raiz, conectadas: [...(op.conectadas ?? [])] });
   for (const nome of repetidos) op.log(`Pasta "${nome}" aponta para um projeto que já tem outra pasta: ignorada.`);
   const candidatos: Candidato[] = [];
   for (const [projeto, pasta] of mapa) {
@@ -287,7 +279,9 @@ function argumento(nome: string): string | undefined {
 
 async function principal(): Promise<void> {
   const config = carregarConfig(argumento('config'));
-  if (!config.pastaProjetos) throw new Error('Falta "pastaProjetos" no arquivo de configuração (passe --config caminho.json).');
+  // O que o dono escolheu pela janela vale mais que o "pastaProjetos"; sem nenhum dos dois, o vigia liga assim mesmo (F-24).
+  const arquivoPastas = join(raizDoProjeto(), '.local', 'vigia-pastas.json');
+  const pastas = () => lerLembradas(arquivoPastas, config.pastaProjetos ?? null);
   const variavel = argumento('variavel') ?? VARIAVEL_TOKEN_PADRAO;
   const token = process.env[variavel];
   if (!token) throw new Error(`A variável ${variavel} não existe neste terminal. Abra um terminal novo depois de criá-la.`);
@@ -297,7 +291,7 @@ async function principal(): Promise<void> {
   const hora = () => new Date().toLocaleTimeString('pt-BR');
   const log = (t: string) => console.log(`[${hora()}] ${t}`);
   console.log(`Vigia do UAH: confere a cada minuto as tarefas aprovadas${mensagens ? ' e as mensagens novas' : ''} para o Claude Code.`);
-  console.log(`  Pasta dos projetos: ${config.pastaProjetos}`);
+  console.log(`  Pasta dos projetos: ${pastas().raiz ?? 'ainda não definida (ponha "pastaProjetos" no arquivo de configuração)'}`);
   console.log(`  Hub: ${base}  |  Token: variável ${variavel}  |  Até ${JANELAS_POR_HORA} janelas por hora`);
   if (!mensagens) console.log('  Mensagens não abrem janela (--so-tarefas).');
   console.log('  Quando a janela do Claude Code terminar, feche-a: enquanto ela estiver aberta, o vigia não abre outra no mesmo projeto.');
@@ -309,7 +303,7 @@ async function principal(): Promise<void> {
   let ultimoErro = '';
   const conferir = async () => {
     try {
-      await rodada({ base, token, raiz: config.pastaProjetos!, estado, agora: Date.now, abrir, log, mensagens });
+      await rodada({ base, token, ...pastas(), estado, agora: Date.now, abrir, log, mensagens });
       if (ultimoErro) log('Hub respondendo de novo.');
       ultimoErro = '';
     } catch (e) {
@@ -324,11 +318,11 @@ async function principal(): Promise<void> {
     console.log(`  Sala de discussão: ligada (variável ${VARIAVEL_TOKEN_SALA}).`);
     void vigiarSala({ base, token: tokenSala, modelos: config.modelosVigia ?? MODELOS_VIGIA_PADRAO, log,
       arquivoProvas: join(raizDoProjeto(), '.local', 'vigia-provas.json'),
-      pastaDoProjeto: (projeto) => pastasLigadas(config.pastaProjetos!).mapa.get(projeto) ?? null });
+      pastaDoProjeto: (projeto) => pastasLigadas(pastas()).mapa.get(projeto) ?? null });
     // F-32: laço próprio, com a mesma credencial. Só consulta quando o hub diz que o painel está aberto.
     void vigiarUso({ base, token: tokenSala, modeloLeve: (config.modelosVigia ?? MODELOS_VIGIA_PADRAO).resumo, log });
-    // F-24: conecta a pasta que o dono escolheu no painel.
-    void vigiarConexoes({ base, token: tokenSala, raiz: config.pastaProjetos, porta: config.porta, variavel, log });
+    // F-24: abre a janela de escolha e conecta a pasta que o dono assinou no painel.
+    void vigiarConexoes({ base, token: tokenSala, raiz: config.pastaProjetos ?? null, arquivo: arquivoPastas, porta: config.porta, variavel, log });
   } else {
     console.log(`  Sala de discussão: desligada (falta a variável ${VARIAVEL_TOKEN_SALA}).`);
   }

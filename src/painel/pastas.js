@@ -6,6 +6,7 @@ export const SITUACOES_DA_PASTA = {
   incompleta: 'conexão pela metade: conecte de novo',
   repetida: 'aponta para o projeto de outra pasta: apague o uah-projeto.json da cópia',
   projeto_arquivado: 'o projeto dela está arquivado',
+  nao_encontrada: 'não encontrada: foi movida ou apagada',
 };
 
 export const MOTIVOS_DA_CONEXAO = {
@@ -16,6 +17,7 @@ export const MOTIVOS_DA_CONEXAO = {
   mcp_com_defeito: 'O .mcp.json da pasta está com defeito e não foi mexido. Conserte o arquivo e conecte de novo.',
   uah_diferente: 'O .mcp.json da pasta já tem uma conexão "uah" diferente e não foi mexido. Apague só o trecho "uah" e conecte de novo.',
   falha_ao_gravar: 'Não consegui gravar na pasta. Confira se ela aceita arquivos novos e tente de novo.',
+  pasta_proibida: 'A raiz do disco, a sua pasta de usuário do Windows e pastas de rede não podem ser conectadas.',
   vigia_desligado: 'O vigia não respondeu. Confira a janela dele e conecte de novo.',
   recusada_pelo_hub: 'O hub recusou: uma IA ou o projeto foi arquivado no meio do caminho. Os arquivos ficaram na pasta, sem acesso nenhum.',
 };

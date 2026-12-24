@@ -10,7 +10,7 @@ import { obterAgente } from '../dominio/agentes.ts';
 import { agentesDoProjeto, exigirAcesso, projetosDoAgente } from '../dominio/projetos.ts';
 import { enviarMensagem, lerCaixa, marcarLida } from '../dominio/mensagens.ts';
 import { atualizarTarefa, criarTarefa, listarTarefas, situacaoDaAprovacao } from '../dominio/tarefas.ts';
-import { listarPastas, podeVerPastas } from '../dominio/pastas.ts';
+import { listarPastas, podeVerPastas, type NomesDoVigia } from '../dominio/pastas.ts';
 import { proporSala, RE_ID_PROPOSTA, verSalasPropostas } from '../dominio/propostas.ts';
 import { LIMITES_SALA } from '../dominio/salas.ts';
 import { VERSAO_HUB } from '../versao.ts';
@@ -44,6 +44,8 @@ export interface OpcoesMcp {
   /** Chamado antes de cada ferramenta: limite por agente (DS4 regra 7). Lança ErroUAH se estourou. */
   antesDaFerramenta: (agenteId: string, ferramenta: string) => void;
   aoRecusar: (agenteId: string, ferramenta: string, e: ErroUAH, projetoId?: string) => void;
+  /** Os nomes da pasta principal que o vigia mandou (F-24). */
+  nomesDasPastas: () => NomesDoVigia;
 }
 
 export function criarAdaptadorMcp(op: OpcoesMcp) {
@@ -204,7 +206,7 @@ export function criarAdaptadorMcp(op: OpcoesMcp) {
           '"projeto_do_hub" mostra quando a pasta já está ligada a um projeto seu no hub.',
         inputSchema: z.strictObject({}),
         annotations: { readOnlyHint: true },
-      }, () => executar(FERRAMENTA_PASTAS, undefined, () => listarPastas(ctx, agenteId), false));
+      }, () => executar(FERRAMENTA_PASTAS, undefined, () => listarPastas(ctx, agenteId, op.nomesDasPastas()), false));
     }
 
     return servidor;

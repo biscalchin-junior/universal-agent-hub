@@ -9,6 +9,7 @@ import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import type { FalhaDoVigia, PedidoDeFala, Programa } from './dominio/fila-de-falas.ts';
 import type { ModelosDoVigia } from './config.ts';
+import { atenderArquivos, proibidoPor } from './arquivos-da-sala.ts';
 import { sha256Hex } from './util.ts';
 
 export const VARIAVEL_TOKEN_SALA = 'UAH_TOKEN_VIGIA_SALA';
@@ -401,7 +402,15 @@ async function provarAcessoZero(programa: Programa, p: Executavel, sinal: AbortS
   guardarProva(op.arquivoProvas, programa, marca);
 }
 
+/** O ChatGPT pediu arquivos (F-45): o próprio vigia abre, sem chamar programa nenhum. */
+function abrirArquivos(pedido: PedidoDeFala, op: OpcoesFala): RespostaDaFala {
+  const ligada = op.pastaDoProjeto?.(pedido.projeto ?? '') ?? null;
+  if (!ligada) throw new FalhaDaFala('pasta_nao_ligada', `nenhuma pasta ligada ao projeto ${pedido.projeto}`);
+  return { texto: semCaminhos(atenderArquivos(ligada, pedido.entrada, proibidoPor(ARQUIVOS_PROIBIDOS)), ligada) };
+}
+
 export async function falar(pedido: PedidoDeFala, sinal: AbortSignal, op: OpcoesFala): Promise<RespostaDaFala> {
+  if (pedido.papel === 'arquivos') return abrirArquivos(pedido, op);
   const p = (op.achar ?? acharPrograma)(pedido.programa);
   if (!p) throw new FalhaDaFala('programa_ausente', pedido.programa);
   if (pedido.programa === 'codex') {
@@ -450,7 +459,8 @@ export async function chamarHub(base: string, token: string, rota: string, corpo
 
 function pedidoValido(p: any): p is PedidoDeFala {
   return !!p && [p.id, p.sistema, p.entrada].every((c) => typeof c === 'string' && c) && ['codex', 'claude'].includes(p.programa)
-    && (p.papel === 'fala' ||(p.papel === 'pesquisa' && p.programa === 'claude' && typeof p.projeto === 'string'));
+    && (p.papel === 'fala' || (p.papel === 'pesquisa' && p.programa === 'claude' && typeof p.projeto === 'string')
+      || (p.papel === 'arquivos' && p.programa === 'codex' && typeof p.projeto === 'string'));
 }
 
 export interface OpcoesSala extends OpcoesFala {
@@ -468,7 +478,8 @@ export async function atenderUmaFala(op: OpcoesSala): Promise<boolean> {
   if (!pedido) return false;
   if (!pedidoValido(pedido)) throw new HubRecusou(200, 'O hub mandou um pedido que este vigia não entende.');
   const quem = pedido.programa === 'codex' ? 'ChatGPT (Codex)' : 'Claude';
-  log(pedido.papel === 'pesquisa' ? `Sala: o Claude Code está lendo o projeto ${pedido.projeto} (só leitura).`
+  log(pedido.papel === 'arquivos' ? `Sala: abrindo arquivos do projeto ${pedido.projeto} para o ChatGPT (só leitura).`
+    : pedido.papel === 'pesquisa' ?`Sala: o Claude Code está lendo o projeto ${pedido.projeto} (só leitura).`
     : `Sala: pedindo uma fala ao ${quem}.`);
   const ac = new AbortController();
   const sinal = setInterval(() => {

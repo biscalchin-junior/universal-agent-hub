@@ -12,7 +12,7 @@ import {
   redefinirSenhaComRecuperacao,
 } from '../dominio/dono.ts';
 import { executarAcao, prepararAcao, type Conducao } from '../dominio/acoes.ts';
-import { falasDaSala, leituraLigada, listarSalas, obterSala } from '../dominio/salas.ts';
+import { arquivosLigados, falasDaSala, leituraLigada,listarSalas, obterSala } from '../dominio/salas.ts';
 import { propostasPendentes } from '../dominio/propostas.ts';
 import { padraoDeSegredo } from '../dominio/filtro.ts';
 import { listarProjetos, listarAcessos } from '../dominio/projetos.ts';
@@ -166,6 +166,7 @@ export class Painel {
           salas: listarSalas(ctx, null),
           propostas: propostasPendentes(ctx),
           leitura: listarProjetos(ctx).map((p) => p.id).filter((id) => leituraLigada(ctx, id)),
+          arquivos: listarProjetos(ctx).map((p) => p.id).filter((id) => arquivosLigados(ctx, id)),
         });
       case 'sala': {
         const sala = obterSala(ctx, q.get('id') ?? '');

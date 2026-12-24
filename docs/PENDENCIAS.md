@@ -17,7 +17,12 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   **23/12/2026:** F-24 (Cadastro de pasta pedido pelo agente), primeira parte: tela, atalho do vigia, manual e versão
   0.13.0 escritos, em commit local e **não enviados**. `npm run verificar` verde (209 testes).
 - **O que falta:**
-  - F-42 (como a sala para e conclui), versão 0.14.0, **sem commit**: o usuário religar o hub e ver numa sala real a
+  - F-45 (ChatGPT confere os arquivos na sala): feito, versão 0.15.0, em commit local e não enviado. Ao abrir a próxima sala,
+    conferir que a mesma pesquisa não é pedida duas vezes.
+  - F-24, escolher pastas pela janela do Windows: Etapa 1 feita em 23/12/2026, no commit da versão 0.15.0. Falta a Etapa 2 (botões,
+    avisos, manual e versão), modelo intermediário; detalhes em `docs/escopo-f24-escolher-pasta.md`, "Andamento". O usuário
+    ainda não viu a janela abrir: `node src/janela-de-pasta.ts`.
+  - F-42 (como a sala para e conclui), versão 0.14.0, em commit local: o usuário religar o hub e ver numa sala real a
     pausa por pergunta e a pausa por falta de acordo.
   - Teste instável visto em 23/12/2026: "dois processos ao mesmo tempo: só um atualiza" (`test/atualizacao-banco.test.ts`)
     falhou uma vez na verificação completa e passou nas duas seguintes. Investigar se voltar.

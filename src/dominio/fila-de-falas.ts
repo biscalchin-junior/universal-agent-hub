@@ -7,12 +7,13 @@ import { novoId } from '../util.ts';
 
 export type Programa = 'codex' | 'claude';
 /** `pesquisa` (F-33): o Claude Code lê a pasta do projeto, só leitura, para responder a uma pergunta. */
-export type Papel = 'fala' | 'pesquisa';
+/** `arquivos` (F-45): o vigia abre o que o ChatGPT pediu, sem chamar modelo. */
+export type Papel = 'fala' | 'pesquisa' | 'arquivos';
 
 /** O que o vigia recebe. Não leva modelo, opção nem caminho: nada do hub entra na linha de comando dos programas. */
 export interface PedidoDeFala {
   id: string;
-  /** Só na pesquisa. A pasta quem sabe é o vigia, pelo uah-projeto.json. */
+  /** Só na pesquisa e nos arquivos. A pasta quem sabe é o vigia, pelo uah-projeto.json. */
   projeto?: string;
   programa: Programa;
   papel: Papel;
@@ -76,7 +77,7 @@ export class FilaDeFalas {
       };
       p.sinal.addEventListener('abort', cancelar, { once: true });
       this.itens.set(id, {
-        pedido: { id, programa, papel, sistema: p.sistema, entrada: p.entrada, ...(papel === 'pesquisa' ? { projeto: p.projeto } : {}) },
+        pedido: { id, programa, papel, sistema: p.sistema, entrada: p.entrada, ...(papel !== 'fala' ? { projeto: p.projeto } : {}) },
         comQuem: null, falhar, darSinal,
         resolver: (r) => { sair(); resolver(r); },
       });

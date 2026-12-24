@@ -22,7 +22,7 @@ import { isoDe } from './util.ts';
 
 const HORA = 3600_000;
 
-export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { pesquisa?: Provedor };
+export type ProvedoresDaSala = Record<VozDeModelo, Provedor> & { pesquisa?: Provedor; arquivos?: Provedor };
 
 export interface OpcoesHub {
   config: Config;
@@ -47,11 +47,11 @@ function montarSala(ctx: Contexto, op: OpcoesHub): Conducao {
   const uso = new UsoDasAssinaturas(ctx.agora);
   const conexoes = new ConexoesDePastas(ctx);
   if (op.provedoresDaSala) {
-    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { pesquisador: op.provedoresDaSala.pesquisa }), uso, conexoes };
+    return { coordenador: new Coordenador(ctx, op.provedoresDaSala, { pesquisador: op.provedoresDaSala.pesquisa, leitor: op.provedoresDaSala.arquivos }), uso, conexoes };
   }
   const fila = new FilaDeFalas(op.silencioDoVigiaMs);
   const coordenador = new Coordenador(ctx, { openai: fila.provedor('codex'), claude: fila.provedor('claude') },
-    { pesquisador: fila.provedor('claude', 'pesquisa'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
+    { pesquisador: fila.provedor('claude', 'pesquisa'), leitor: fila.provedor('codex', 'arquivos'), tempoLimiteMs: TEMPO_FALA_ASSINATURA_MS });
   return { coordenador, fila, uso, conexoes };
 }
 

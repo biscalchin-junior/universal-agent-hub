@@ -35,6 +35,7 @@ export class ServidorHttp {
     this.hostEsperado = `127.0.0.1:${ctx.config.porta}`;
     this.mcp = criarAdaptadorMcp({
       ctx,
+      nomesDasPastas: () => sala.conexoes.nomesDaPrincipal(),
       antesDaFerramenta: (agenteId, ferramenta) => {
         if (!ctx.limitador.permitir(`chamadas:${agenteId}`, ctx.config.limites.chamadasPorMinuto, 60_000, ctx.agora())) {
           throw new ErroUAH('limite_chamadas', MSG.limite, 429);

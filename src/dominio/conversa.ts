@@ -1,7 +1,7 @@
 // A conversa livre da sala (F-37): o que cada modelo recebe e como o hub lê o que ele devolve. Só funções puras.
 // Não há formato obrigatório: a fala é texto livre. Quatro linhas especiais existem para quando ele quer AGIR (perguntar ao
 // projeto ou ao dono, escrever a solução final ou confirmar a do outro). Texto fora delas é só conversa e nunca confirma nada.
-import { AVISO_CONTINUOU, LIMITES_SALA, pesquisaDaSala,solucaoDaSala, type Fala, type Sala } from './salas.ts';
+import { AVISO_CONTINUOU, LIMITES_SALA, MARCA_ARQUIVOS, pesquisaDaSala, solucaoDaSala, type Fala, type Sala } from './salas.ts';
 
 export type VozDeModelo = 'openai' | 'claude';
 
@@ -9,6 +9,7 @@ export const LINHA_PERGUNTA = '=== PERGUNTA AO PROJETO ===';
 export const LINHA_SOLUCAO = '=== SOLUÇÃO FINAL ===';
 export const LINHA_CONFIRMA = '=== CONFIRMO A SOLUÇÃO FINAL ===';
 export const LINHA_PERGUNTA_DONO = '=== PERGUNTA AO DONO ===';
+export const LINHA_ARQUIVOS = '=== ABRIR ARQUIVOS ===';
 
 /**
  * O freio da reescrita (F-42): quantas versões já saíram e se quem vai falar só pode confirmar ou dizer o que separa os
@@ -33,6 +34,23 @@ export interface Momento {
   restantes: number;
   /** Não cabe mais versão nova da solução (ver freioDaSolucao). */
   semNovaVersao?: boolean;
+  /** Quem vai falar pode pedir arquivos (F-45, só o ChatGPT). */
+  arquivos?: boolean;
+  /** Primeira posição sem ver o outro (F-45). */
+  cego?: boolean;
+}
+
+/** Ainda não deu a primeira fala: nas salas com os arquivos ligados (F-45), lê só o que é seu e o que é do dono. */
+export function aindaNaoFalou(falas: Fala[], autor: VozDeModelo): boolean {
+  return !falas.some((f) => f.autor === autor && f.tipo === 'fala' && !f.incompleta);
+}
+
+/**
+ * Tira a opinião do outro, inclusive o que ele pensava ao perguntar ou abrir arquivos. O que foi LIDO no projeto é fato e
+ * fica para os dois: escondê-lo fazia a mesma pesquisa ser pedida de novo, gastando cota.
+ */
+function semOOutro(falas: Fala[], autor: VozDeModelo): Fala[] {
+  return falas.filter((f) => f.autor === 'dono' || f.autor === 'sistema' || f.autor === autor || (f.tipo === 'aviso' && !f.proposta));
 }
 
 export function sistemaDe(autor: VozDeModelo, m: Momento): string {
@@ -47,7 +65,11 @@ export function sistemaDe(autor: VozDeModelo, m: Momento): string {
     '',
     m.lendo
       ? `Para saber algo do projeto, não suponha: pergunte. O Claude Code lê a pasta (código, documentos e configurações) e responde aqui mesmo, e depois a vez volta para você. Escreva o que está pensando, depois uma linha só com\n${LINHA_PERGUNTA}\ne, abaixo dela, a pergunta completa. Pode perguntar quantas vezes precisar; junte numa só o que der para pesquisar de uma vez.`
-      : 'Aqui ninguém consegue ler os arquivos do projeto: baseie-se no que foi escrito e deixe claro o que seria preciso conferir.',
+      : m.arquivos ? 'Ninguém responde perguntas sobre o projeto nesta sala: confira você mesmo nos arquivos.'
+        : 'Aqui ninguém consegue ler os arquivos do projeto: baseie-se no que foi escrito e deixe claro o que seria preciso conferir.',
+    ...(m.arquivos ? [`Você também confere os arquivos originais do projeto. Escreva o que está pensando, depois uma linha só com\n${LINHA_ARQUIVOS}\ne, abaixo dela, um comando por linha (até 8 por vez): LISTAR pasta, PROCURAR texto exato (ou PROCURAR[pasta] texto, para olhar só uma pasta), LER caminho 10-80. O computador devolve o trecho e a vez volta para você. Peça quantas vezes precisar. Não confie no que o outro contou sobre o projeto sem conferir.`] : []),
+    ...(m.arquivos || m.cego ? ['Discordância ou afirmação sobre o projeto cita o arquivo e o trecho.'] : []),
+    ...(m.cego ? [`Esta é a sua primeira posição: de propósito, você ainda não vê o que ${outro} disse. Forme a sua opinião; não escreva a solução final nem confirme. O que já foi lido no projeto aparece na conversa: não peça de novo o mesmo.`] : []),
     '',
     `Quando a conversa tiver amadurecido, qualquer um dos dois escreve a solução final: um comentário curto, se quiser, depois uma linha só com\n${LINHA_SOLUCAO}\ne, abaixo dela, o texto completo, até o fim da resposta.`,
     'O dono vai ler e aprovar SÓ esse texto, e o Claude Code vai trabalhar a partir dele, sem ver a conversa: ele precisa se bastar. Comece com a seção "Resumo para decidir" (até 5 linhas: o que será feito e o que o dono precisa saber antes de aprovar), seguida de "O que supusemos" e "O que não verificamos" (se não houver nada, diga). Depois, na forma que servir melhor ao assunto: o que será feito e por quê, o que fica de fora, os riscos e como saber que deu certo. Se o dono trouxe vários assuntos, responda a todos.',
@@ -86,7 +108,11 @@ function trecho(f: Fala, atual: Fala | null, max: number): string | null {
       : `[${quem}, escreveu uma solução final, já substituída]\n${recortar(f.conteudo, Math.min(max, 1500))}`;
   }
   if (f.tipo === 'aviso' && f.autor !== 'sistema') {
-    return f.proposta ? `[${quem}, perguntando ao projeto]\n${recortar(f.conteudo, max)}\nPergunta: ${recortar(f.proposta, max)}`
+    if (f.riscos.includes(MARCA_ARQUIVOS)) {
+      return f.proposta ? `[${quem}, abrindo arquivos]\n${recortar(f.conteudo, max)}\nPedido: ${recortar(f.proposta, max)}`
+        : `[nº ${f.ordem}, arquivos do projeto, entregues pelo computador sem passar por modelo]\n${recortar(f.conteudo, max)}`;
+    }
+    return f.proposta ?`[${quem}, perguntando ao projeto]\n${recortar(f.conteudo, max)}\nPergunta: ${recortar(f.proposta, max)}`
       : `[nº ${f.ordem}, Claude Code, depois de ler o projeto]\n${recortar(f.conteudo, max)}`;
   }
   return `[${quem}]\n${recortar(f.conteudo, max)}`;
@@ -103,7 +129,8 @@ const APERTOS = [
  * O que o modelo recebe: o pedido do dono, a conversa em ordem e a versão atual da solução, sempre inteira. Passou do teto,
  * encurta as falas antigas; em último caso tira as mais velhas, nunca as do dono.
  */
-export function montarEntrada(sala: Sala, falas: Fala[], autor: VozDeModelo): string {
+export function montarEntrada(sala: Sala, todas: Fala[], autor: VozDeModelo, cego = false): string {
+  const falas = cego ? semOOutro(todas, autor) : todas;
   const atual = solucaoDaSala(falas);
   const fim = [
     ...(atual ? [`SOLUÇÃO FINAL ATUAL (nº ${atual.ordem}, escrita por ${atual.autor === autor ? 'você' : NOMES[atual.autor]}):\n${atual.conteudo}`] : []),
@@ -135,10 +162,11 @@ export function montarEntrada(sala: Sala, falas: Fala[], autor: VozDeModelo): st
 }
 
 /** O que o Claude Code recebe para pesquisar: o pedido do dono sem alteração, o que já foi respondido e a pergunta. */
-export function entradaDaPesquisa(sala: Sala, falas: Fala[], pergunta: Fala, refazer: boolean): string {
+export function entradaDaPesquisa(sala: Sala, falas: Fala[], pergunta: Fala, refazer: boolean, cego = false): string {
   const orientacoes = falas.filter((f) => f.tipo === 'intervencao');
-  // Só as últimas: numa conversa longa, a pesquisa toda passaria do teto.
-  const anteriores = pesquisaDaSala(falas).itens.filter((f) => f.ordem < pergunta.ordem).slice(-16);
+  const visiveis = cego ? semOOutro(falas, pergunta.autor as VozDeModelo) : falas;
+  // Só perguntas e respostas (pedido de arquivo não é uma); as últimas, para não passar do teto.
+  const anteriores = pesquisaDaSala(visiveis).itens.filter((f) => f.ordem < pergunta.ordem && !f.riscos.includes(MARCA_ARQUIVOS)).slice(-16);
   return [
     `PEDIDO ORIGINAL DO DONO:\n${sala.problema}`,
     ...(orientacoes.length ? [`O QUE O DONO DISSE DEPOIS (em ordem):\n${orientacoes.map((f) => `- ${recortar(f.conteudo, 1500)}`).join('\n')}`] : []),
@@ -149,9 +177,9 @@ export function entradaDaPesquisa(sala: Sala, falas: Fala[], pergunta: Fala, ref
   ].join('\n\n');
 }
 
-type Marca = 'pergunta' | 'perguntaDono' | 'solucao' | 'confirma';
+type Marca = 'pergunta' | 'arquivos' | 'perguntaDono' | 'solucao' | 'confirma';
 const MARCAS: Record<string, Marca> = {
-  'PERGUNTA AO PROJETO': 'pergunta', 'PERGUNTA AO DONO': 'perguntaDono','SOLUCAO FINAL': 'solucao', 'CONFIRMO A SOLUCAO FINAL': 'confirma', 'CONFIRMO A SOLUCAO': 'confirma',
+  'ABRIR ARQUIVOS': 'arquivos', 'PERGUNTA AO PROJETO': 'pergunta','PERGUNTA AO DONO': 'perguntaDono','SOLUCAO FINAL': 'solucao', 'CONFIRMO A SOLUCAO FINAL': 'confirma', 'CONFIRMO A SOLUCAO': 'confirma',
 };
 
 /** A linha inteira tem de ser a marca (com enfeite de markdown em volta, no máximo). Citada numa frase, não vale. */
@@ -164,6 +192,8 @@ export interface FalaLida {
   /** O que ele disse, sem as linhas especiais. */
   texto: string;
   pergunta: string | null;
+  /** Comandos para abrir arquivos (F-45). */
+  arquivos?: string;
   solucao: string | null;
   perguntaDono: string | null;
   /** Só com a linha de confirmação FECHANDO a resposta: qualquer coisa depois dela a anula. */
@@ -182,10 +212,10 @@ export function lerFala(bruto: string): FalaLida {
     const corpo = juntar(proxima < 0 ? depois : depois.slice(0, proxima));
     if (!corpo) continue;
     const texto = juntar([...linhas.slice(0, i), ...(proxima < 0 ? [] : ['', ...depois.slice(proxima)])]);
-    return { texto, pergunta: marca === 'pergunta' ? corpo : null, solucao: marca === 'solucao' ? corpo : null,
+    return { texto, pergunta: marca === 'pergunta' ? corpo : null, ...(marca === 'arquivos' ? { arquivos: corpo } : {}),solucao: marca === 'solucao' ? corpo : null,
       perguntaDono: marca === 'perguntaDono' ? corpo : null, confirma: false };
   }
-  return { texto: juntar(linhas), pergunta: null, solucao: null, perguntaDono: null, confirma: marcaDaLinha(linhas.at(-1)!) === 'confirma' };
+  return { texto: juntar(linhas), pergunta: null, solucao: null,perguntaDono: null, confirma: marcaDaLinha(linhas.at(-1)!) === 'confirma' };
 }
 
 /** Parecido de 0 a 1 (palavras em comum). Serve só para notar repetição; não prova nada. */

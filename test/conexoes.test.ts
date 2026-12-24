@@ -85,7 +85,7 @@ test('git: mostra o ramo e tira os arquivos do git, também nas pastas de trabal
   git(app, 'worktree', 'add', '-q', '-b', 'assunto/novo', join(raiz, 'app-2'));
   writeFileSync(join(app, '.git', 'info', 'exclude'), '# minha regra\n/meu.txt');
   writeFileSync(join(raiz, 'rede', '.git'), 'gitdir: //servidor-ficticio/x\n');
-  assert.deepEqual(listarParaOPainel(raiz).pastas, [
+  assert.deepEqual(listarParaOPainel(op).pastas, [
     { nome: 'app', ramo: 'main', projeto: null }, { nome: 'app-2', ramo: 'assunto/novo', projeto: null },
     { nome: 'com-mcp', ramo: null, projeto: null }, { nome: 'rede', ramo: null, projeto: null },
   ]);
@@ -206,7 +206,8 @@ test('projeto arquivado entre a assinatura e a resposta: nada é liberado', () =
   await vigia();
   assert.equal((await dono.get('pastas')).json.conexao.motivo, 'recusada_pelo_hub');
   assert.equal(acessoDe(amb.hub.ctx, 'claude', 'proj-b'), null);
-  assert.equal((await dono.get('pastas')).json.pastas[0].situacao, 'livre');
+  // O vigia manda a lista de novo depois do pedido: os arquivos ficaram na pasta, e ela mostra o que há de verdade.
+  assert.equal((await dono.get('pastas')).json.pastas[0].situacao, 'projeto_arquivado');
 }));
 
 test('entradas recusadas antes da assinatura, e sem sessão nada aparece', () => comHub(async ({ amb, dono, vigia, rota }) => {
