@@ -13,8 +13,8 @@ dela. **Resultado provisório** até as provas com o Codex e o Antigravity reais
 
 ## 1. F-08: gancho de senhas
 
-> **Resolvido em 22/12/2026**, com prova nos programas reais: `docs/escopo-f08-gancho-de-senhas.md`. O texto abaixo é o
-> retrato de antes.
+> **Resolvido em 22/12/2026**, com prova nos programas reais: `docs/licoes-aprendidas.md`, "Receitas provadas". O texto abaixo é
+> o retrato de antes.
 
 Método: os dois ganchos (`.agents/hooks/bloquear-segredos.ps1` e `.sh`) receberam pedidos fictícios nos formatos do Codex
 e do Antigravity. Nenhum arquivo citado foi aberto. Os quatro resultados foram iguais em todas as linhas.
@@ -74,9 +74,9 @@ pontos citados.
 
 **Regra sem código, não só sem teste:**
 
-- **Quarentena só para leitura:** é a F-18.
+- **Quarentena só para leitura:** resolvida pela F-18 em 23/12/2026.
 - **Redefinição da senha só com elevação:** `codigo-acesso` (`src/cli.ts`) confere a conta do serviço em produção; não achei
-  conferência de elevação.
+  conferência de elevação. Desde 24/12/2026 é o bloqueio para dados reais nº 5 (`docs/PENDENCIAS.md`).
 
 **Manuais, do dono:** "acesso negado" da conta pessoal, ensaio com a chave de papel e conferência mensal do destino.
 Versões exatas travadas (P-13): conferido no `package.json`.
@@ -125,5 +125,5 @@ Leitura do código:
 - **F-19:** `test/copias.test.ts` e `test/auditoria.test.ts` relidos por inteiro, e `test/operacao.test.ts` da linha 100 em
   diante: as lacunas de cópias e restauração da seção 2 se confirmam. Os outros testes não foram relidos.
 
-A F-20 foi implementada no mesmo dia, com esses pontos resolvidos: `docs/escopo-f20-atualizacao-do-banco.md`. As seções 3 e 4
-descrevem o código de antes dela.
+A F-20 foi implementada no mesmo dia, com esses pontos resolvidos (`test/atualizacao-banco.test.ts`). As seções 3 e 4 descrevem o
+código de antes dela.

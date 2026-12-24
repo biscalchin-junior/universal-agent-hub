@@ -514,12 +514,12 @@ async function pastas() {
         if (['livre', 'incompleta'].includes(escolhida.situacao)) escolher(escolhida);
       }
     }
-    redesenhar(lista, [d.pastas, d.cortado, d.vigia_ligado], () => el('section', {}, el('h2', {}, 'As suas pastas'),
+    redesenhar(lista, [d.pastas, d.cortado, d.vigia_ligado, d.sem_principal], ()=> el('section', {}, el('h2', {}, 'As suas pastas'),
       !d.pastas
         ? el('p', { class: 'mudo' }, d.vigia_ligado ? 'Buscando as pastas…' : 'A lista aparece quando o vigia ligar.')
         : el('table', {}, el('tr', {}, ['Pasta', 'Ramo', 'Projeto', 'Situação', ''].map((t) => el('th', {}, t))),
           d.pastas.map((x) => el('tr', {}, el('td', {}, x.nome), el('td', {}, x.ramo ?? '—'), el('td', {}, x.projeto ?? '—'),
-            el('td', {}, `${SITUACOES_DA_PASTA[x.situacao] ?? x.situacao}${x.fora ? ' · fora da pasta dos projetos' : ''}${x.homonima ? ' · há outra pasta com este nome, que ficou de fora' : ''}`),
+            el('td', {}, `${SITUACOES_DA_PASTA[x.situacao] ?? x.situacao}${x.fora && !d.sem_principal ? ' · fora da pasta dos projetos' : ''}${x.homonima ? ' · há outra pasta com este nome, que ficou de fora' : ''}`),
             el('td', {}, !d.vigia_ligado ? null
               : x.situacao === 'nao_encontrada' ? el('button', { onclick: () => abrirJanela('localizar', x.nome, 'Localizar a pasta') }, 'Localizar')
                 : ['livre', 'incompleta'].includes(x.situacao) ? el('button', { onclick: () => escolher(x) }, 'Conectar') : null)))),
@@ -625,7 +625,7 @@ const MOTIVOS_DA_SALA = {
   dono: 'por você', dono_continuou: 'você mandou continuar',
   solucao_confirmada: 'um escreveu a solução final e o outro confirmou; leia e decida',
   aviso_de_gasto: 'eles já conversaram um bom trecho. Quer que continuem? Cada fala gasta a cota das suas assinaturas',
-  pasta_nao_ligada: 'o vigia não achou a pasta deste projeto; ligue-a com npm run uah -- ligar-pasta (veja o manual) e use "Continuar a conversa"',
+  pasta_nao_ligada: 'o vigia não achou a pasta deste projeto; ligue-a na aba "Conectar uma pasta" e use "Continuar a conversa"',
   tarefa_iniciada: 'o Claude Code começou', tarefa_concluida: 'o Claude Code terminou',
   sem_progresso: 'um dos modelos começou a se repetir; escreva algo para destravar e continue',
   pergunta_ao_dono: 'eles precisam de uma resposta sua: veja a pergunta no fim e use "Continuar a conversa"',

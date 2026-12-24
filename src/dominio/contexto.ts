@@ -47,8 +47,15 @@ export function sairSomenteLeitura(ctx: Contexto): void {
   ctx.banco.apagarMeta('somente_leitura');
 }
 
+// F-50: situações que continuam, conferidas a cada minuto pelo agendador. Marcadas como vistas, só voltam depois de 24 horas.
+// Falha, adulteração e senha ficam de fora de propósito: precisam aparecer toda vez.
+const LEMBRETES = new Set(['sem_copia', 'copia_sem_destino', 'copia_sem_chave', 'token_vencendo']);
+const PAUSA_DO_LEMBRETE_MS = 24 * 3600_000;
+
 export function criarAlerta(ctx: Contexto, tipo: string, texto: string): void {
-  const existente = ctx.banco.um('SELECT id FROM alertas WHERE tipo = ? AND texto = ? AND visto_em IS NULL', tipo, texto);
+  // Sem lembrete, a comparação com NULL nunca é verdadeira: só conta o alerta que ainda não foi visto.
+  const vistoDepoisDe = LEMBRETES.has(tipo) ? isoDe(ctx.agora() - PAUSA_DO_LEMBRETE_MS) : null;
+  const existente = ctx.banco.um('SELECT id FROM alertas WHERE tipo = ? AND texto = ? AND (visto_em IS NULL OR visto_em > ?)', tipo, texto, vistoDepoisDe);
   if (existente) return;
   ctx.banco.executar('INSERT INTO alertas (tipo, texto, criado_em) VALUES (?, ?, ?)', tipo, texto, agoraIso(ctx));
 }

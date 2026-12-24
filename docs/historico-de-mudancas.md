@@ -3,7 +3,7 @@
 Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nunca no fim.
 
 > **Legenda dos códigos**
-> - `F-01` a `F-45`: itens de `docs/fila.md` (título na coluna "Item" de lá).
+> - `F-01` a `F-50`: itens de `docs/fila.md` (título na coluna "Item" de lá).
 > - `D1` a `D6`: decisões da arquitetura (F-03), `docs/arquitetura-v1.md` 9.1; `D5` é o login do dono no painel.
 > - `DS1` a `DS7`: decisões de segurança (F-04), `docs/seguranca-v1.md` (DS1 isolamento dos processos locais, DS3
 >   aprovação só humana, DS5 proteção das credenciais, DS6 auditoria resistente a adulteração, DS7 recuperação e
@@ -11,17 +11,8 @@ Cada alteração pedida, **antes → depois**. Entrada nova vai **no topo**, nun
 > - `I-n`, `L-n`, `P-n`: inconsistência, lacuna e ponto para aprovação da seção "Consolidação da F-04" de
 >   `docs/seguranca-v1.md`.
 
-## 23/12/2026: pendências aprovadas e defeito (versão 0.16.0)
-
-- **Pedido:** "termine tudo as pendências de uma vez" (feito só o que já tinha escopo aprovado ou era defeito claro).
-- **F-24 (Cadastro de pasta), Etapa 2:** a tela ganhou "Escolher a pasta dos meus projetos", "Conectar uma pasta específica" e
-  "Localizar", com os avisos. Antes, só o arquivo de configuração definia a pasta.
-- **F-18 (banco antigo só para leitura):** antes, o banco na `quarentena` podia ser alterado; agora fica só para leitura, o hub
-  não o abre para escrita e, se a marcação falhar, o painel avisa.
-- **F-09 (porta do hub):** porta ocupada mostra aviso claro. Antes saía o erro técnico e o histórico registrava `hub_iniciado`
-  de um início que não aconteceu (entradas antigas assim podem existir). Falta a parte da memória.
-- **F-46 (janela que não abre):** antes o item ficava como visto; agora o vigia tenta de novo (limite de 3 por hora mantido).
-- **Onde:** `src/painel/`, `src/copias/restauracao.ts`, `src/db/banco.ts`, `src/hub.ts`, `src/vigia.ts`.
+> Entradas antigas citam documentos que saíram de `docs/` em 24/12/2026. A lista e como recuperá-los estão em
+> `docs/licoes-aprendidas.md`, "Documentos retirados".
 
 Modelo:
 
@@ -35,6 +26,47 @@ Modelo:
 ```
 
 ---
+
+## 24/12/2026: documentação enxuta e avisos que não insistem (F-49, Etapa 3, e F-50), versão 0.16.1
+
+- **Pedido:** "aceito tudo resolve ai agora manda ver", sobre os itens de `docs/divergencias.md` (relatório apagado depois, a
+  pedido do usuário, sem ter ido para o git).
+- **Antes:** 16 documentos entregues ou superados repetiam o manual; vários textos citavam o que já tinha mudado; os lembretes de
+  cópia desligada e de token vencendo voltavam cerca de um minuto depois de "Marcar como visto".
+- **Depois:** os 16 saíram, e o que só existia neles está em `docs/licoes-aprendidas.md`. Os textos desatualizados foram corrigidos.
+  Os lembretes voltam só 24 horas depois; alerta de falha continua voltando a cada ocorrência.
+- **Segurança:** redefinir a senha sem a permissão do Windows virou o bloqueio para dados reais nº 5; o vigia usar o token do
+  Claude Code virou exceção escrita; a cópia cifrada antes de cada versão entrou na F-10 (Destino das cópias).
+- **Onde:** `src/dominio/contexto.ts`, `src/painel/app.js`, `test/copias.test.ts`, `docs/`, `AGENTS.md`, `README.md`; faixa de portas
+  3070 a 3079 registrada em `~/.claude/portas.md` (fora do projeto).
+
+## 23/12/2026: manual único (F-49, Etapas 1 e 2)
+
+- **Pedido:** enxugar `docs/`, comparar a documentação com o código e escrever um manual da instalação ao uso de tudo.
+- **Antes:** o uso estava dividido entre o `README.md` e `docs/operacao.md`, que se repetiam e tinham trechos desatualizados.
+- **Depois:** `docs/manual.md` é o único manual. O `README.md` ficou com a apresentação, os primeiros passos, as Novidades e o que
+  vem por aí. `docs/divergencias.md` lista o que não bate com o código e o que apagar. **Nada foi apagado ainda.**
+- **Onde:** `docs/manual.md`, `docs/divergencias.md`, `README.md`, `AGENTS.md`, mapa do código; textos de `iniciar-uah.cmd`,
+  `vigiar-uah.cmd` e `src/db/banco.ts` que citavam seções do `README.md`.
+
+## 23/12/2026: aviso "fora da pasta dos projetos" sem pasta escolhida
+
+- **Pedido:** entender e corrigir a situação "conectada · fora da pasta dos projetos".
+- **Antes:** sem a pasta dos projetos escolhida, toda pasta da lista aparecia como "fora da pasta dos projetos".
+- **Depois:** o trecho só aparece quando há uma pasta dos projetos definida.
+- **Onde:** `src/painel/app.js`.
+
+## 23/12/2026: pendências aprovadas e defeito (versão 0.16.0)
+
+- **Pedido:** "termine tudo as pendências de uma vez" (feito só o que já tinha escopo aprovado ou era defeito claro).
+- **F-24 (Cadastro de pasta), Etapa 2:** a tela ganhou "Escolher a pasta dos meus projetos", "Conectar uma pasta específica" e
+  "Localizar", com os avisos. Antes, só o arquivo de configuração definia a pasta.
+- **F-18 (banco antigo só para leitura):** antes, o banco na `quarentena` podia ser alterado; agora fica só para leitura, o hub
+  não o abre para escrita e, se a marcação falhar, o painel avisa.
+- **F-09 (porta do hub):** porta ocupada mostra aviso claro. Antes saía o erro técnico e o histórico registrava `hub_iniciado`
+  de um início que não aconteceu (entradas antigas assim podem existir). Falta a parte da memória.
+- **F-46 (janela que não abre):** antes o item ficava como visto; agora o vigia tenta de novo (limite de 3 por hora mantido).
+- **Onde:** `src/painel/`, `src/copias/restauracao.ts`, `src/db/banco.ts`, `src/hub.ts`, `src/vigia.ts`.
 
 ## 2026-12-23: o ChatGPT também confere os arquivos na sala (F-45)
 - **Pedido:** "o codex deveria poder ter acesso aos arquivos tbm para ele poder ler e conflitar as informações com claudecode".

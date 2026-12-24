@@ -1,6 +1,6 @@
 // Vigia da sala (F-28, Etapa 3 das assinaturas): roda na conta do USUÁRIO, nunca no hub. Busca a próxima fala, pergunta ao
 // Codex (login do ChatGPT) ou ao Claude Code (assinatura) e entrega o texto. Os dois programas rodam SEM ferramenta nenhuma:
-// só recebem e devolvem texto. Única exceção: a pesquisa (F-33), em que o Claude Code lê, e só lê, a pasta de um projeto. A receita foi provada com arquivo-isca (docs/escopo-sala-assinaturas.md) e a prova se repete
+// só recebem e devolvem texto. Única exceção: a pesquisa (F-33), em que o Claude Code lê, e só lê, a pasta de um projeto. A receita foi provada com arquivo-isca (docs/licoes-aprendidas.md, "Receitas provadas") e a prova se repete
 // sozinha quando a versão de um deles, ou os argumentos daqui, mudam. Texto da sala nunca vai na linha de comando.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';

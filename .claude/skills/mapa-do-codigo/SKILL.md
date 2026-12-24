@@ -160,7 +160,7 @@ o agente fictício (`ClienteMcp`) e o dono que assina (`Dono`).
 
 | Preciso de | Vai em |
 |---|---|
-| Instalar, configurar, conectar agentes, resolver "somente leitura" | `docs/operacao.md` |
+| Instalar, configurar, conectar agentes, usar cada tela, resolver "somente leitura" | `docs/manual.md` |
 | O que já funciona, com a confiança de cada item | `docs/ja-implementado.md` |
 | O motivo de uma regra de segurança ou de arquitetura | `docs/seguranca-v1.md`, `docs/arquitetura-v1.md` (grandes: busque o código, não leia inteiros) |
 | O que falta fazer e o que está bloqueado | `docs/fila.md`, `docs/PENDENCIAS.md` |

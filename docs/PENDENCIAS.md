@@ -8,18 +8,13 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **Onde parou (22/12/2026):** versão 0.3.0 enviada ao GitHub, com F-23 (pastas e vigia), F-25 (vigia para mensagens),
-  F-26 (modo escriba), F-27 (vigia liga com o hub) e F-28 (sala de discussão, pelas assinaturas). A F-28 foi concluída
-  depois, com a sala real feita pelo usuário (Etapa 5 de `docs/escopo-sala-assinaturas.md`).
-  Também já estão no GitHub a versão 0.4.0, com F-31 (sala sem limite por dia) e F-33 (sala com contexto do projeto,
-  conferida pelo usuário no painel), e a 0.5.0, com F-20 (atualização automática do banco). As versões
-  0.6.0 a 0.7.1 (F-37), a 0.8.0 e a 0.9.0 (F-36, Etapa 1), a 0.10.0 (F-38) e a F-08 foram enviadas em 22/12/2026, a pedido do usuário. A 0.11.0 (F-32) e a 0.12.0 (F-36, Etapa 2) estão só no computador, **ainda não enviadas**.
-  **23/12/2026:** F-24 (Cadastro de pasta pedido pelo agente), primeira parte: tela, atalho do vigia, manual e versão
-  0.13.0 escritos, em commit local e **não enviados**. `npm run verificar` verde (209 testes).
+- **Onde parou (24/12/2026):** versão **0.16.1** em commit local, com F-49 (Manual único e documentação enxuta) e F-50 (Aviso que
+  volta depois de "Marcar como visto"). No GitHub está até a 0.10.0 e a F-08 (ganchos de senha). As versões 0.11.0 a 0.16.1 estão
+  em commits locais, **não enviados**.
 - **O que falta:**
-  - F-45 (ChatGPT confere os arquivos na sala): feito, versão 0.15.0, em commit local e não enviado. Ao abrir a próxima sala,
-    conferir que a mesma pesquisa não é pedida duas vezes.
-  - F-24, escolher pastas pela janela do Windows (0.16.0, sem commit): o usuário conferiu em 23/12/2026 "Conectar uma pasta
+  - F-45 (ChatGPT confere os arquivos na sala): feito na 0.15.0. Ao abrir a próxima sala, conferir que a mesma pesquisa não é
+    pedida duas vezes.
+  - F-24, escolher pastas pela janela do Windows (0.16.0): o usuário conferiu em 23/12/2026 "Conectar uma pasta
     específica", sem `pastaProjetos` na configuração. Falta conferir "Escolher a pasta dos meus projetos", "Localizar" e o cancelar.
   - F-09 (porta do hub): aviso e ensaio da porta feitos; falta o procedimento contra cópia da memória, só documentado depois
     de validado no Windows.
@@ -27,7 +22,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
     pausa por pergunta e a pausa por falta de acordo.
   - Teste instável visto em 23/12/2026: "dois processos ao mesmo tempo: só um atualiza" (`test/atualizacao-banco.test.ts`)
     falhou uma vez na verificação completa e passou nas duas seguintes. Investigar se voltar.
-  - F-24: o usuário instalar o atalho (`npm run uah -- atalho-vigia`) e testar com a pasta `Financeiro`,
+  - F-24: o usuário instalar o atalho (`npm run uah -- atalho-vigia`) e testar com uma pasta ainda não ligada,
     com o vigia desligado e com uma pasta que já tenha outra conexão. Escopo em `docs/escopo-f24-conectar-pasta.md`.
   - F-36: o usuário ver, numa sala real, o campo "Responder ao Claude Code" dentro da sala (no Início ele já conferiu).
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
@@ -38,7 +33,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   - Resolver os "Bloqueios para dados reais" abaixo.
 - **Não mexer:** argumentos e trava contra gasto (`claudeTravado`) de `src/uso-assinaturas.ts`, argumentos de `src/vigia-sala.ts` e `ARGUMENTOS_ESCRIBA`, `ganchosDaJanela` e `AVISO_DA_RESPOSTA` em `src/vigia.ts` sem repetir a prova com os
   programas reais. Não escolher o destino da cópia por conta própria; não criar a conta `uah-servico` nem serviço do
-  Windows sem autorização específica; não registrar a porta em `~/.claude/portas.md` sem o usuário autorizar.
+  Windows sem autorização específica.
 - **Como verificar:** `npm run verificar`; depois `npm start` e `http://127.0.0.1:3070/painel/` (aba Sala).
 - **Modelo recomendado:** intermediário (testes reais guiados).
 
@@ -47,9 +42,10 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
 | # | O que falta | Decisão/origem | Quem |
 |---|---|---|---|
 | 1 | Criar a conta `uah-servico`, a pasta de dados protegida e o início automático (Agendador de Tarefas), deixar o UAC em "Sempre notificar" e fazer o teste manual de "acesso negado" da conta pessoal | DS1, DS2 | Usuário (exige autorização específica) |
-| 2 | Escolher o destino das cópias fora do notebook e apontar `pastaEntregaCopias` para ele | DS7, F-10 (destino das cópias, na fila) | Usuário |
+| 2 | Escolher o destino das cópias fora do notebook e apontar `pastaEntregaCopias` para ele; fazer o hub gerar a cópia cifrada antes de cada versão nova | DS7, F-10 (destino das cópias, na fila) | Usuário (destino) e código (cópia antes da versão) |
 | 3 | Gerar a chave de papel no painel, guardar as duas vias e fazer um ensaio de restauração com ela | P-1, P-2 | Usuário |
 | 4 | Usar um perfil do navegador só para o painel, sem extensões | DS3 (risco aceito) | Usuário |
+| 5 | Redefinir a senha sem os códigos (`codigo-acesso`) exigir a janela de permissão do Windows. Hoje, um programa na conta do usuário consegue trocar a senha e aprovar tarefas. Fazer **junto com o nº 1**: sozinha, a permissão não protege | DS3, regra 8; registrado em 24/12/2026 (F-49) | Código e usuário |
 
 ## Bloqueios e dúvidas
 
@@ -71,7 +67,8 @@ _(Nenhuma no momento.)_
 
 | Data | Item | Commit |
 |---|---|---|
-| 2026-12-23 | F-18 (banco antigo só para leitura) e F-46 (vigia tenta de novo), versão 0.16.0, ensaio no Windows com dados fictícios | ainda sem commit |
+| 2026-12-24 | F-49 (manual único e documentação enxuta) e F-50 (aviso que não insiste), versão 0.16.1 | `git log --grep "F-49"` |
+| 2026-12-23 | F-18 (banco antigo só para leitura) e F-46 (vigia tenta de novo), versão 0.16.0, ensaio no Windows com dados fictícios | `c545ce6` |
 | 2026-12-22 | F-36 (resposta do Claude Code no hub), duas etapas, versões 0.8.0, 0.9.0 e 0.12.0, conferida pelo usuário com tarefa real | `git log --grep "F-36"` |
 | 2026-12-22 | F-32 (uso das assinaturas no canto do painel), três etapas, versão 0.11.0, com os números conferidos pelo usuário | `git log --grep "F-32"` |
 | 2026-12-22 | F-38 (sala proposta pelo ChatGPT, com aceite do dono), versão 0.10.0, conferida com o ChatGPT real | `git log --grep "F-38"` |
@@ -88,6 +85,6 @@ _(Nenhuma no momento.)_
 | 2026-12-20 | F-15 (manual de uso no `README.md` e repositório público no GitHub) | `bfff3b6` |
 | 2026-12-20 | F-07 (comandos de qualidade e testes): resolvido dentro da F-11 (`npm run verificar`) | `329b3bc` |
 | 2026-12-20 | F-12, F-13, F-14 (aviso no painel, dica de próxima ação, "conferida" só onde vale) | `7ddc2b9` |
-| 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`; testes do S1 em `docs/plano-s1.md` | `bc22fae` (`git log --grep "F-03"`) |
+| 2026-12-17 | F-03 (Arquitetura e escolha de tecnologia): arquitetura da v1 aprovada (D1 a D6), em `docs/arquitetura-v1.md`, com os testes do S1 em 1.4.5 | `bc22fae` (`git log --grep "F-03"`) |
 | 2026-12-16 | F-02 (Escopo da primeira versão do UAH): escopo aprovado por escrito, em `docs/escopo-v1.md` | `git log --grep "F-02"` |
 | 2026-12-16 | F-01 (Triagem do perfil do framework): perfil Completo adotado | `git log --grep "F-01"` |

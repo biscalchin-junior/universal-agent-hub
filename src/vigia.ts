@@ -182,7 +182,7 @@ export type AbrirJanela = (pasta: string, projeto: string, pedido: string, modo:
 
 /**
  * Ganchos só desta janela (F-36), somados aos do usuário e do projeto: levam ao hub o que o Claude Code perguntou ou respondeu.
- * Provado com o programa real em 22/12/2026 (docs/escopo-f36-retorno-do-claude-code.md).
+ * Provado com o programa real em 22/12/2026 (docs/licoes-aprendidas.md, "Receitas provadas").
  */
 export function ganchosDaJanela(): Record<string, unknown> {
   const programa = join(import.meta.dirname, 'gancho-retorno.ts');

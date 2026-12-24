@@ -1,6 +1,6 @@
 // Consulta do uso das assinaturas (F-32): roda no VIGIA, na conta do usuário, separada das falas da sala. Pergunta ao Claude Code
 // ("/usage", comando interno, sem gastar cota) e ao Codex ("app-server") e manda ao hub só porcentagens e datas.
-// Formatos vistos em 22/12/2026: Claude Code 2.1.356 e Codex 0.180.0-alpha.5 (docs/escopo-f32-uso-das-assinaturas.md).
+// Formatos vistos em 22/12/2026: Claude Code 2.1.356 e Codex 0.180.0-alpha.5 (docs/licoes-aprendidas.md, "Receitas provadas").
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

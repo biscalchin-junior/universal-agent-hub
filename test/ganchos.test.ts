@@ -1,6 +1,6 @@
 // F-08: ganchos de senha do Codex e do Antigravity (.agents/hooks/bloquear-segredos.sh e .ps1).
 // Os pedidos são fictícios: o gancho só lê o texto, nenhum arquivo citado existe nem é aberto.
-// Isto prova os scripts. Não prova que cada ferramenta chama o gancho (docs/escopo-f08-gancho-de-senhas.md, item 6).
+// Isto prova os scripts. Não prova que cada ferramenta chama o gancho (docs/licoes-aprendidas.md, "Receitas provadas").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';

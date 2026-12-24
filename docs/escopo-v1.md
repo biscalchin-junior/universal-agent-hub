@@ -82,7 +82,7 @@ login só do dono** (agentes não têm essa credencial).
 - Busca semântica, resumo automático, integrações (Slack, e-mail), aplicativo móvel, cobrança.
 - Apagar de verdade (v1 só arquiva; histórico não se apaga).
 
-> **Exceções aprovadas depois (F-23, 21/12/2026, `docs/escopo-f23-pastas-e-vigia.md`):**
+> **Exceções aprovadas depois (F-23, F-25 e F-26 em 21/12/2026; as demais em 22 e 23/12/2026):**
 > - "acesso do hub ao repositório": o hub pode listar só os **nomes** das subpastas de uma pasta-mãe configurada pelo
 >   dono, para os agentes que ele escolher, e lê apenas o `uah-projeto.json` de cada uma. Conteúdo de arquivos
 >   continua fora.
@@ -91,6 +91,13 @@ login só do dono** (agentes não têm essa credencial).
 >   notificação ativa; o vigia só consulta tarefas e caixa, como qualquer agente. Desde a F-26
 >   (`docs/escopo-f26-modo-escriba.md`), a janela aberta por mensagem é "escriba": só conversa e registro em `.md`,
 >   sem shell, sem internet e sem criar tarefa, com os limites impostos pelo próprio Claude Code.
+> - **Sala de discussão (F-28, conversa livre na F-37):** o ChatGPT e o Claude conversam no painel. Quem fala com os programas é o
+>   vigia, pelas assinaturas. O ChatGPT também pode propor uma sala, que só começa com o aceite do dono (F-38).
+> - **Leitura do projeto na sala (F-33 e F-45):** com permissão do dono por projeto, desligada por padrão, trechos de arquivos
+>   entram na conversa. Quem lê é o Claude Code ou o vigia, nunca o hub. Arquivos de senha ficam bloqueados.
+> - **Retorno do Claude Code (F-36):** o que ele pergunta e responde na janela aberta pelo vigia aparece no painel, e o dono pode
+>   responder ali.
+> - **Conectar uma pasta pelo painel (F-24):** depois da ação assinada pelo dono, o vigia cria os arquivos de ligação na pasta.
 
 ## Requisitos de segurança (detalhe em F-04)
 1. Credencial individual por agente, guardada só como hash, com validade e revogação imediata.

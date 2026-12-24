@@ -2,8 +2,8 @@
 
 Data: 17/12/2026 · Status: **APROVADO em 21/12/2026** pelo usuário ("aprovo o escopo da F-17 e aprovo a F-04"), com o
 destino das cópias pendente (F-10, bloqueia o uso com dados reais). DS1 a DS7 aprovadas uma a uma; P-1 a P-15 aprovadas
-entre 18 e 21/12/2026. **Vale o que está nas nove últimas seções** onde elas mudam o texto anterior; a última, "Aprovação
-formal da F-04", diz como cada ponto final ficou · Risco: R3 · Base: `docs/arquitetura-v1.md` seção 0 (aprovada) e
+entre 18 e 21/12/2026. **Vale o que está nas dez últimas seções** onde elas mudam o texto anterior: "Aprovação formal da
+F-04" diz como cada ponto final ficou, e a última traz os ajustes de 24/12/2026 · Risco: R3 · Base: `docs/arquitetura-v1.md` seção 0 (aprovada) e
 `docs/escopo-v1.md` (aprovado).
 
 > **Legenda dos códigos**
@@ -32,6 +32,9 @@ formal da F-04", diz como cada ponto final ficou · Risco: R3 · Base: `docs/arq
 > - A2 ("senha que assina") e A1 (senha conferida pelo hub): formas de usar a senha avaliadas na revisão da DS3.
 > - F-11 (acesso controlado a arquivos, "pacote B"): proposta citada pelo usuário e registrada em
 >   `docs/auditoria-solucoes-existentes.md`; ainda não está em `docs/fila.md`.
+> - F-49 (Manual único e documentação enxuta): item de `docs/fila.md`. Nele saíram de `docs/` arquivos citados aqui
+>   (`plano-s1.md`, `auditoria-solucoes-existentes.md`, `escopo-f17-senha-so-no-login.md`). Como recuperá-los:
+>   `docs/licoes-aprendidas.md`, "Documentos retirados".
 
 ## Diretriz do usuário (17/12/2026)
 
@@ -485,7 +488,8 @@ Texto da proposta aprovada (inventário, alternativas, regras, testes, ressalvas
   | Credencial | Onde fica | Quem protege |
   |---|---|---|
   | Token do ChatGPT | variável de ambiente do usuário | esta DS5 (validade, troca, filtro) |
-  | Token do Claude Code (e de agentes futuros) | configuração de MCP do cliente, fora do repositório | esta DS5 |
+  | Token do Claude Code | variável de ambiente do usuário (`UAH_TOKEN_CLAUDE`); o `.mcp.json` só cita o nome dela _(corrigido em 24/12/2026)_ | esta DS5 |
+  | Token do vigia da sala | variável de ambiente do usuário (`UAH_TOKEN_VIGIA_SALA`) _(incluído em 24/12/2026)_ | esta DS5 |
   | Hash dos tokens, chave pública e sal da senha do painel (era a chave pública da passkey; DS3 revista) | banco do hub | DS2 (conta do serviço) e DS3 regra 8 |
   | Senha do painel | só na memória do dono, digitada a cada uso; nunca no notebook nem no hub | DS3 revista, regras 9 a 11 |
   | Códigos de recuperação | papel ou cofre do usuário, fora do notebook | D5 condição 3; hub guarda só a impressão digital |
@@ -517,7 +521,7 @@ Texto da proposta aprovada (inventário, alternativas, regras, testes, ressalvas
   7. **Segredos do próprio hub só na conta do serviço** (DS1), nunca no banco em texto puro, em log ou em
      `C:\Program Files\UAH\`; códigos de recuperação guardados com `scrypt` do próprio Node (sem dependência).
   8. **Um token por agente**, nunca compartilhado entre clientes (o ChatGPT e o Codex embutido nele já são um
-     aplicativo só, E4).
+     aplicativo só, E4). _Exceção aceita em 24/12/2026: o vigia usa o token do Claude Code (última seção)._
   9. **Procedimento de vazamento escrito:** revogar no painel com motivo, gerar novo, trocar a variável, reiniciar o
      cliente, conferir no histórico.
 - **Testes obrigatórios:** banco e logs sem nenhum token em texto puro (busca pelo valor gerado no teste → 0); token
@@ -1381,7 +1385,7 @@ de qualquer uso real do hub.
 - **Risco aceito pelo usuário:** com a aba aberta, quem estiver no teclado ou um código rodando na página (extensão,
   falha de script) faz **qualquer** ação, inclusive trocar a senha (o dono recupera com os códigos no papel) e iniciar
   uma restauração (ainda barrada pela chave de papel). Atenuações: tempo de sessão parada (P-8), perfil do navegador
-  só para o painel sem extensões (bloqueio para dados reais nº 5), política de conteúdo da página (`src/http/borda.ts`)
+  só para o painel sem extensões (bloqueio para dados reais nº 4), política de conteúdo da página (`src/http/borda.ts`)
   e as últimas decisões mostradas ao entrar (DS3 regra 12).
 - **Situação no código (21/12/2026):** **implementada na F-17** (`docs/escopo-f17-senha-so-no-login.md`):
   `src/dominio/dono.ts` (`criarDesafioDeLogin`, `chaveQueAssinou`), `src/painel/senha-que-assina.js`
@@ -1463,3 +1467,23 @@ de qualquer uso real do hub.
   uso com dados reais**.
 - **O que esta aprovação não faz:** não libera dados reais (ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`),
   não autoriza criar a conta `uah-servico` nem instalar nada, e não escolhe o destino das cópias.
+
+## Ajustes aceitos em 24/12/2026 (F-49)
+
+> Registro de decisão do usuário, depois de comparar os documentos com o código. Muda só o que está listado; o resto da F-04
+> continua valendo.
+
+- **Decisão do usuário (palavras dele):** "aceito solução registra para fazermos na sequencia", para a DS3; "aceito sugestão
+  aplique na sequencia", para os demais.
+- **DS3, regra 8 (redefinir a senha sem os códigos): a regra fica, e o código ainda não a cumpre.** O comando `codigo-acesso` não
+  pede a janela de permissão do Windows. Hoje, um programa rodando na conta do usuário pode gerar o código, trocar a senha e
+  aprovar tarefas; o painel mostra só o alerta de senha redefinida. Virou o bloqueio para dados reais nº 5, a fazer junto com a
+  conta separada (nº 1): sozinha, a permissão não protege, porque os dados do hub estão na mesma conta.
+- **DS5, regra 8 (um token por agente): exceção para o vigia.** Ele usa o token do Claude Code para conferir tarefas e mensagens e
+  para levar ao painel o que o Claude Code disse. Só a sala tem token próprio. Consequências aceitas: no histórico, o que o
+  vigia consulta aparece como Claude Code, e revogar o token vale para os dois.
+- **DS5, inventário:** corrigido. Os tokens do Claude Code e do vigia da sala ficam em variáveis do Windows.
+- **DS7, regra 12 (cópia cifrada antes de cada versão nova): passa a ser exigência da F-10.** Hoje, ao atualizar, o hub guarda só
+  um retrato do banco, sem cifra, e só quando o formato do banco muda.
+- **P-12 (alertas):** desde a versão 0.16.1, os lembretes de cópia desligada, falta de cópia e token vencendo, depois de marcados
+  como vistos, só voltam 24 horas depois, se a situação continuar. Alertas de falha, adulteração e senha voltam a cada ocorrência.

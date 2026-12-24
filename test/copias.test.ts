@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { criarAmbiente, montarCenario, ClienteMcp, Dono, apagarPasta, type Ambiente } from './ajuda.ts';
+import { criarAlerta } from '../src/dominio/contexto.ts';
 import { MSG } from '../src/dominio/erros.ts';
 import { cifrarCopia, conferirCopia, decifrarCopia, gerarParDeAssinatura, gerarParDeCifra, lerPapel } from '../src/copias/cifra.ts';
 import { aplicarRetencao } from '../src/copias/copias.ts';
@@ -81,6 +82,54 @@ test('sem chave de papel não há cópia e o hub alerta depois de 24 h sem cópi
     assert.ok(b.um("SELECT 1 FROM alertas WHERE tipo = 'copia_sem_chave'"));
     assert.ok(b.um("SELECT 1 FROM alertas WHERE tipo = 'sem_copia'"));
     assert.equal(existsSync(amb.entrega) ? readdirSync(amb.entrega).length : 0, 0);
+  } finally {
+    await amb.fechar();
+    apagarPasta(amb.pasta);
+  }
+});
+
+test('lembrete visto (cópia desligada, token vencendo) só volta depois de 24 h; falha volta sempre (F-50)', async () => {
+  const amb = await criarAmbiente();
+  try {
+    montarCenario(amb);
+    const dono = new Dono(amb);
+    await dono.configurar();
+    const { ctx } = amb.hub;
+    const abertos = (): string[] => [...new Set(ctx.banco.todos<{ tipo: string }>('SELECT tipo FROM alertas WHERE visto_em IS NULL').map((a) => a.tipo))].sort();
+    const verTudo = async (): Promise<void> => {
+      await dono.entrar();
+      for (const a of ctx.banco.todos<{ id: number }>('SELECT id FROM alertas WHERE visto_em IS NULL')) {
+        const r = await dono.acao('marcar_alerta_visto', { alerta: a.id });
+        assert.equal(r.status, 200, r.texto);
+      }
+      assert.deepEqual(abertos(), []);
+    };
+    const LEMBRETES = ['copia_sem_chave', 'sem_copia', 'token_vencendo'];
+    amb.relogio.t += 85 * 24 * 60 * MIN; // o token vale 90 dias; faltam 5
+    await amb.hub.tique();
+    assert.deepEqual(abertos(), LEMBRETES);
+    await amb.hub.tique();
+    assert.equal(contar(amb, "alertas WHERE tipo = 'sem_copia'"), 1, 'sem ver, não repete');
+    await verTudo();
+
+    amb.relogio.t += MIN;
+    await amb.hub.tique();
+    assert.deepEqual(abertos(), [], 'um minuto depois de visto, não volta');
+    amb.relogio.t += 23 * 60 * MIN;
+    await amb.hub.tique();
+    assert.deepEqual(abertos(), [], 'no mesmo dia, não volta');
+    amb.relogio.t += 60 * MIN;
+    await amb.hub.tique();
+    assert.deepEqual(abertos(), LEMBRETES, 'a situação continua: avisa de novo no dia seguinte');
+
+    // Falha não é lembrete: vista, volta na próxima vez que acontecer.
+    await verTudo();
+    criarAlerta(ctx, 'copia_falhou', 'A cópia falhou: motivo fictício');
+    assert.deepEqual(abertos(), ['copia_falhou']);
+    await verTudo();
+    amb.relogio.t += MIN;
+    criarAlerta(ctx, 'copia_falhou', 'A cópia falhou: motivo fictício');
+    assert.deepEqual(abertos(), ['copia_falhou']);
   } finally {
     await amb.fechar();
     apagarPasta(amb.pasta);

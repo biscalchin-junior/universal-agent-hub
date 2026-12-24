@@ -18,6 +18,7 @@ Risco: R3 · Base: `docs/escopo-v1.md` (aprovado)
 > - S1 (servidor de teste descartável), E1 a E9 (testes dele): `docs/plano-s1.md`, seção 4. Em 1.4.5: E1 conexão,
 >   E2 gravação, E3 recado com cara de ordem, E4 token no Desktop, E5 OAuth, E6 revogação, E7 Codex com token,
 >   E8 Claude Code com token, E9 alcance no site e no celular, E10 troca de mensagens ChatGPT ↔ Claude Code.
+>   O `plano-s1.md` saiu de `docs/` em 24/12/2026. Como recuperá-lo: `docs/licoes-aprendidas.md`, "Documentos retirados".
 
 > Fonte das informações externas: páginas oficiais da OpenAI, do Google Antigravity, do MCP e repositórios
 > públicos, lidas em 16/12/2026 (links na seção 11). Preços são **estimativas a confirmar** antes de contratar.

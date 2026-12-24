@@ -31,12 +31,14 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   senha exclusiva do painel que assina no navegador (D5 revista em 17/12/2026 na F-04; era passkey com Windows
   Hello), núcleo próprio sobre o SDK oficial do MCP linha 2. **Modelo de segurança da v1 aprovado** em
   21/12/2026 (`docs/seguranca-v1.md`, item F-04), com o destino das cópias pendente (F-10).
-- **Estado atual (22/12/2026):** **v1 implementada e testada com dados fictícios** (pedido expresso do usuário em
-  18/12/2026). Versão 0.12.0: resposta ao Claude Code pelo painel (F-36, Etapa 2, conferida pelo usuário em 22/12/2026), uso das assinaturas no topo do painel (F-32, conferido pelo usuário em 22/12/2026), sala proposta pelo ChatGPT, que só começa com o aceite do dono (F-38, conferida com o ChatGPT real em 22/12/2026), retorno do Claude Code no painel, com a execução continuando a conversa da sala (F-36, Etapa 1 de 2, com sala real em 22/12/2026), conversa livre na sala, com solução final confirmada pelos dois modelos, e aprovação na sala que vale como escopo (F-37, com conversa e aprovação reais em 22/12/2026), atualização automática do banco (F-20), lista de pastas e vigia (F-23, F-25), modo escriba (F-26), vigia ligado junto com o hub
-  (F-27), sala de discussão pelas assinaturas (F-28, com sala real feita pelo painel em 22/12/2026) e leitura do projeto
-  pela sala (F-33, conferida pelo usuário no painel em 22/12/2026). Desde a F-17, a senha do
-  painel é digitada só no login: ela autoriza uma chave temporária da sessão, que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
-  ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`. Como usar: `docs/operacao.md`.
+- **Estado atual (24/12/2026):** versão **0.16.1**, **v1 implementada e testada com dados fictícios** (pedido expresso do
+  usuário em 18/12/2026). Existem: mensagens e tarefas com aprovação do dono; vigia e modo escriba (F-23, F-25, F-26, F-27);
+  sala de discussão pelas assinaturas, com leitura do projeto pelos dois modelos (F-28, F-33, F-37, F-42, F-45) e proposta pelo
+  ChatGPT (F-38); retorno do Claude Code e resposta pelo painel (F-36); uso das assinaturas (F-32); conectar e escolher
+  pastas pelo painel (F-24); atualização automática do banco (F-20). O que já foi conferido em uso real, item por item:
+  `docs/ja-implementado.md`. Desde a F-17, a senha do painel é digitada só no login: ela autoriza uma chave temporária da
+  sessão, que fica na memória da aba e assina cada ação (`src/dominio/dono.ts`). **Ainda não está pronta para dados reais:**
+  ver "Bloqueios para dados reais" em `docs/PENDENCIAS.md`. Como usar: `docs/manual.md`.
 - **Stack:** Node.js 24.15 ou mais novo, rodando TypeScript direto (só sintaxe apagável, imports com `.ts`);
   `node:sqlite` em modo WAL e defensivo, com camada única em `src/db/banco.ts`; SDK oficial do MCP linha 2
   (`@modelcontextprotocol/server` 2.5.0 e `@modelcontextprotocol/node` 2.1.2, legado sem sessão para o ChatGPT e
@@ -44,7 +46,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   nativa (WebCrypto Ed25519 no painel, `node:crypto` nas cópias). Testes com `node:test`, typecheck com `tsc`.
   Sem framework web. OAuth fora da v1.
 - **Onde roda:** no notebook do usuário, **só em `127.0.0.1`** (nunca `0.0.0.0`), porta 3070 por padrão (faixa
-  sugerida 3070–3079, **ainda não registrada** em `~/.claude/portas.md`). O painel fica em
+  3070–3079, registrada em `~/.claude/portas.md` em 24/12/2026). O painel fica em
   `http://127.0.0.1:3070/painel/` e recusa `localhost` (P-9). Os dados de desenvolvimento ficam em
   `.local/dados-dev`. Em produção: `%LOCALAPPDATA%\UAH`, só na conta `uah-servico` (DS1). As cópias cifradas vão
   para a pasta configurada; o destino final ainda está pendente (DS7, F-10). Internet só com nova decisão do usuário. O hub não
@@ -55,17 +57,17 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
   por arquivos-isca; (F-45) o ChatGPT pede para listar, procurar e ler, e o próprio vigia abre
   (`src/arquivos-da-sala.ts`), sem dar ferramenta ao Codex e sem modelo filtrando o trecho. A API paga saiu do código em 22/12/2026: não há chave de provedor em lugar nenhum.
 - **Código:** `src/` (hub, `cli.ts`, `vigia.ts`, `db/`, `dominio/`, `http/`, `copias/`, `painel/`), `test/`
-  (207 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
+  (230 testes) e `scripts/buscar-segredos.ts`. O **vigia** (F-23) é um programa à parte, que roda na conta do
   usuário, abre o Claude Code na pasta do projeto quando há tarefa aprovada ou mensagem não lida e leva as falas da
   sala ao Codex e ao Claude Code; também consulta a cota das duas assinaturas (`src/uso-assinaturas.ts`, F-32),
   só com o painel aberto, e cria os arquivos de ligação da pasta que o dono escolhe no painel
   (`src/conexao-de-pastas.ts`, F-24); também abre a janela do Windows em que o dono escolhe as pastas
-  (`src/janela-de-pasta.ts`, ainda sem botão na tela) e guarda os caminhos só nele. O hub continua sem executar nada. Nas janelas que ele abre, um gancho
+  (`src/janela-de-pasta.ts`, com botões no painel desde a 0.16.0) e guarda os caminhos só nele. O hub continua sem executar nada. Nas janelas que ele abre, um gancho
   (`src/gancho-retorno.ts`, F-36) leva ao hub o que o Claude Code perguntou ou respondeu; só o dono lê, no painel. Ele pode responder ali, e o gancho leva a
   resposta à janela; autorização de ação sensível continua sendo dada na janela.
 - **Branches:** branch `master`, com remoto **público** no GitHub: `biscalchin-junior/universal-agent-hub`
-  (`origin`, desde 20/12/2026). O `README.md` é o manual de uso para quem baixa o projeto. Fluxo de branches e
-  deploy: ainda não existe.
+  (`origin`, desde 20/12/2026). O `README.md` é a porta de entrada (o que é, como começar, Novidades), e o manual
+  de uso é `docs/manual.md`. Fluxo de branches e deploy: ainda não existe.
 - **Decisões que não se revertem:**
   - O UAH é **infraestrutura própria e independente**: não importa, não copia e não depende de código do
     Financhin nem de qualquer outro produto. Projetos conectados são clientes do hub, nunca parte dele.
@@ -85,7 +87,7 @@ com o usuário e vale igual para você: leia os dois. O que mudou e quando: `git
 ## Estrutura (resumo)
 
 ```text
-README.md         manual de uso (quem baixa o projeto do GitHub para testar)
+README.md         apresentação, primeiros passos e Novidades (o manual de uso é docs/manual.md)
 iniciar-uah.cmd   atalho de dois cliques: liga o hub e abre o painel
 vigiar-uah.cmd    atalho do vigia: abre o Claude Code quando há tarefa aprovada (F-23)
 AGENTS.md         esta memória (todos os agentes)
@@ -222,7 +224,7 @@ Código gerado por IA só é aceito depois de verificação automatizada ("loop 
 | Sempre, antes de dizer que terminou | `npm run verificar` (typecheck + todos os testes + varredura de segredos) |
 | Mexeu em domínio crítico | o mesmo; os testes do tema ficam em `test/isolamento`, `autenticacao`, `tarefas`, `painel`, `auditoria`, `copias` e `operacao` (`.test.ts`) |
 | Mexeu em tela | `npm run typecheck`; a conferência visual em `http://127.0.0.1:3070/painel/` é do usuário (ver `CLAUDE.md`) |
-| Antes de pedir commit | `npm run verificar` (inclui `scripts/buscar-segredos.ts`, DS5). Push e deploy: não existem |
+| Antes de pedir commit | `npm run verificar` (inclui `scripts/buscar-segredos.ts`, DS5). Push: manual, só quando o usuário pede. Deploy automático: não existe |
 
 Os testes usam só dados fictícios em pastas temporárias, com a porta sorteada e um relógio simulado
 (`test/ajuda.ts`). `UAH_TESTE=1` só encurta o atraso depois de uma senha errada.
@@ -257,7 +259,8 @@ Os testes usam só dados fictícios em pastas temporárias, com a porta sorteada
 - **O repositório é público:** tudo que é commitado fica visível na internet. Nunca commite dado real, token,
   código de recuperação, banco, log de uso nem caminho de pasta pessoal (use `C:\Users\<usuário>\...`). Antes de
   pedir o push, rode `npm run verificar` (inclui a varredura de segredos).
-- Mudou como instalar, ligar, conectar ou usar? Atualize o `README.md` (manual) no mesmo commit.
+- Mudou como instalar, ligar, conectar ou usar? Atualize o manual (`docs/manual.md`) no mesmo commit, a partir do código. Não
+  repita o passo a passo no `README.md`.
 - Entrou, saiu ou mudou de ordem um item `aberto` da fila? Atualize a seção "O que vem por aí" do `README.md` no
   mesmo commit (linguagem simples, sem data prometida).
 - Deploy automático: ainda não existe.

@@ -9,7 +9,7 @@ title UAH - Universal Agent Hub
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js nao encontrado. Instale o Node.js 24.15 ou mais novo e tente de novo.
-  echo Veja a secao "2. O que voce precisa" do README.md.
+  echo Veja a parte 1 do manual: docs\manual.md
   pause
   exit /b 1
 )
@@ -37,7 +37,7 @@ rem configuracao ele liga assim mesmo, e a pasta dos projetos se escolhe no pain
 rem Para ligar sem o vigia: set UAH_SEM_VIGIA=1. A janela do vigia e independente: para parar, Ctrl+C nela.
 if defined UAH_SEM_VIGIA goto :semvigia
 if not defined UAH_TOKEN_CLAUDE (
-  echo Vigia NAO ligado: falta a variavel UAH_TOKEN_CLAUDE nesta conta do Windows. Veja "Vigia" no README.md.
+  echo Vigia NAO ligado: falta a variavel UAH_TOKEN_CLAUDE nesta conta do Windows. Veja as partes 4 e 5 do manual: docs\manual.md
   goto :semvigia
 )
 rem Se ja houver um vigia ligado, a janela nova avisa e fecha sozinha (trava dentro do vigiar-uah.cmd).
@@ -48,5 +48,5 @@ echo Vigia ligado em outra janela ("UAH - Vigia").
 node src/cli.ts iniciar %*
 
 echo.
-echo O hub parou. Se apareceu um erro acima, veja a secao "11. Problemas comuns" do README.md.
+echo O hub parou. Se apareceu um erro acima, veja a parte 20 do manual: docs\manual.md
 pause

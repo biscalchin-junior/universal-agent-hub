@@ -109,7 +109,7 @@ export class Banco {
     if (modoDoBanco !== modo) throw new BancoDeOutroModo(`Este banco é do modo "${modoDoBanco}" e o hub está em "${modo}". Recusado.`);
     const daqui = this.migracoes.length + 1;
     if (versao > daqui) {
-      throw new BancoMaisNovo(`Este banco é da versão ${versao} e este hub só conhece até a ${daqui}. Atualize o hub (README.md, seção 13). Seus dados não foram alterados.`);
+      throw new BancoMaisNovo(`Este banco é da versão ${versao} e este hub só conhece até a ${daqui}. Atualize o hub (docs/manual.md, parte 19). Seus dados não foram alterados.`);
     }
     return versao;
   }
