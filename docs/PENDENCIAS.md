@@ -8,22 +8,19 @@ fica em `docs/fila.md`**, nunca aqui. Item fechado ganha uma linha em "Feitas re
 
 _(Nota de andamento do último bloco que não terminou; item concluído leva a nota no commit. Formato fixo:)_
 
-- **Onde parou (24/12/2026):** versão **0.16.1** em commit local, com F-49 (Manual único e documentação enxuta) e F-50 (Aviso que
-  volta depois de "Marcar como visto"). No GitHub está até a 0.10.0 e a F-08 (ganchos de senha). As versões 0.11.0 a 0.16.1 estão
-  em commits locais, **não enviados**.
+- **Onde parou (24/12/2026):** versão **0.16.1** enviada ao GitHub, com F-49 (Manual único e documentação enxuta) e F-50 (Aviso que
+  volta depois de "Marcar como visto"). Nenhum commit por enviar.
 - **O que falta:**
   - F-45 (ChatGPT confere os arquivos na sala): feito na 0.15.0. Ao abrir a próxima sala, conferir que a mesma pesquisa não é
     pedida duas vezes.
-  - F-24, escolher pastas pela janela do Windows (0.16.0): o usuário conferiu em 23/12/2026 "Conectar uma pasta
-    específica", sem `pastaProjetos` na configuração. Falta conferir "Escolher a pasta dos meus projetos", "Localizar" e o cancelar.
   - F-09 (porta do hub): aviso e ensaio da porta feitos; falta o procedimento contra cópia da memória, só documentado depois
     de validado no Windows.
   - F-42 (como a sala para e conclui), versão 0.14.0, em commit local: o usuário religar o hub e ver numa sala real a
     pausa por pergunta e a pausa por falta de acordo.
   - Teste instável visto em 23/12/2026: "dois processos ao mesmo tempo: só um atualiza" (`test/atualizacao-banco.test.ts`)
     falhou uma vez na verificação completa e passou nas duas seguintes. Investigar se voltar.
-  - F-24: o usuário instalar o atalho (`npm run uah -- atalho-vigia`) e testar com uma pasta ainda não ligada,
-    com o vigia desligado e com uma pasta que já tenha outra conexão. Escopo em `docs/escopo-f24-conectar-pasta.md`.
+  - F-24: telas de escolher pasta e botão "Ligar o vigia" conferidos pelo usuário (informado em 24/12/2026). Só não há relato do
+    caso da pasta que já tem outra conexão no `.mcp.json` (tem teste automático). Escopo em `docs/escopo-f24-conectar-pasta.md`.
   - F-36: o usuário ver, numa sala real, o campo "Responder ao Claude Code" dentro da sala (no Início ele já conferiu).
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e

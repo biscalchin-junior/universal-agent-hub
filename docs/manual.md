@@ -139,7 +139,7 @@ O **vigia** é uma segunda janela preta, chamada "UAH - Vigia". Ele faz o que o 
 
 Daí em diante, o `iniciar-uah.cmd` liga os dois.
 
-**Botão "Ligar o vigia" (opcional) 🧪:** a aba "Conectar uma pasta" mostra esse botão quando o vigia está desligado. Para ele
+**Botão "Ligar o vigia" (opcional):** a aba "Conectar uma pasta" mostra esse botão quando o vigia está desligado. Para ele
 funcionar, rode uma vez, na pasta do hub, `npm run uah -- atalho-vigia`. Mudou a pasta do hub de lugar? Rode de novo. Para
 desfazer: `npm run uah -- atalho-vigia --remover`.
 
@@ -158,7 +158,7 @@ ligam o Claude Code ao hub.
 2. Escolha um dos dois botões. Cada um abre a janela do Windows de escolher pasta (se não aparecer, procure na barra de
    tarefas):
    - **"Conectar uma pasta específica"**: um projeto só, esteja onde estiver.
-   - **"Escolher a pasta dos meus projetos"** 🧪: a pasta que reúne todos. As pastas de dentro aparecem numa lista, e você
+   - **"Escolher a pasta dos meus projetos"**: a pasta que reúne todos. As pastas de dentro aparecem numa lista, e você
      clica em **"Conectar"** na que quiser.
 3. Confira o **identificador** (curto, em minúsculas, números e hífen), o **nome** e o que cada IA pode fazer. O ChatGPT e o
    Claude Code vêm com tudo marcado. O significado de cada permissão está na [parte 13](#13-projetos-ias-e-permissões).
@@ -180,7 +180,7 @@ painel avisa.
 | não conectada | Clique em "Conectar", se quiser |
 | conectada | Nada |
 | conexão pela metade | Clique em "Conectar" de novo |
-| não encontrada | A pasta foi movida ou apagada. Clique em **"Localizar"** 🧪 e mostre onde ela está |
+| não encontrada | A pasta foi movida ou apagada. Clique em **"Localizar"** e mostre onde ela está |
 | aponta para o projeto de outra pasta | É uma cópia de uma pasta conectada. Apague o `uah-projeto.json` dela e conecte com outro identificador |
 | o projeto dela está arquivado | Projeto arquivado não volta. Apague o `uah-projeto.json` e conecte com outro identificador |
 
