@@ -20,7 +20,7 @@ _(Nota de andamento do último bloco que não terminou; item concluído leva a n
   - Teste instável visto em 23/12/2026: "dois processos ao mesmo tempo: só um atualiza" (`test/atualizacao-banco.test.ts`)
     falhou uma vez na verificação completa e passou nas duas seguintes. Investigar se voltar.
   - F-24: telas de escolher pasta e botão "Ligar o vigia" conferidos pelo usuário (informado em 24/12/2026). Só não há relato do
-    caso da pasta que já tem outra conexão no `.mcp.json` (tem teste automático). Escopo em `docs/escopo-f24-conectar-pasta.md`.
+    caso da pasta que já tem outra conexão no `.mcp.json` (tem teste automático).
   - F-36: o usuário ver, numa sala real, o campo "Responder ao Claude Code" dentro da sala (no Início ele já conferiu).
   - F-37: o usuário ver, numa sala real, o aviso de trava ou configuração citada (0.7.1).
   - F-25 e F-26: teste real do usuário. O ChatGPT manda "grave na fila a ideia X" (deve aparecer em `docs/fila.md`) e

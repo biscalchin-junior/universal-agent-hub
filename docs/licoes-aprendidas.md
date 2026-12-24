@@ -5,7 +5,7 @@ propósito. Leia antes de mexer em área sensível. Entrada nova no topo.
 
 > **Legenda dos códigos**
 > - Itens de `docs/fila.md`: `F-03` arquitetura e escolha de tecnologia · `F-08` ganchos de senha do Codex e do Antigravity · `F-16` versão e
->   Novidades · `F-17` senha só no login · `F-20` atualização automática do banco · `F-23` pastas de projeto e vigia · `F-26` modo escriba ·
+>   Novidades · `F-17` senha só no login · `F-20` atualização automática do banco · `F-23` pastas de projeto e vigia · `F-24` cadastro de pasta · `F-26` modo escriba ·
 >   `F-28` sala de discussão · `F-32` uso das assinaturas · `F-33` sala que lê o projeto · `F-36` retorno do Claude Code · `F-37` conversa
 >   livre na sala · `F-38` sala proposta pelo ChatGPT · `F-45` ChatGPT confere os arquivos · `F-49` manual único.
 > - `S1`: servidor de teste descartável de dezembro de 2026 (`docs/arquitetura-v1.md`, 1.4.5).
@@ -113,7 +113,7 @@ Claude Code 2.1.356 no Windows, com janelas abertas pelo mesmo comando do vigia 
 
 ## Removidos de propósito (não recriar)
 
-### Documentos retirados em 24/12/2026 (F-49)
+### Documentos retirados em 24/12/2026 (F-49 e F-24)
 
 Entregues, encerrados ou substituídos pelo manual. Documentos antigos ainda os citam pelo nome. Para ler um deles:
 `git show c545ce6:docs/<arquivo>`.
@@ -136,6 +136,8 @@ Entregues, encerrados ou substituídos pelo manual. Documentos antigos ainda os 
 | `escopo-f37-conversa-livre.md` | Conversa livre na sala (F-37) | `docs/manual.md`, parte 10, e `AGENTS.md` |
 | `escopo-f38-sala-proposta-pelo-chatgpt.md` | Sala proposta pelo ChatGPT (F-38) | `docs/manual.md`, parte 10 |
 | `escopo-f45-codex-le-o-projeto.md` | ChatGPT confere os arquivos (F-45) | `docs/manual.md`, parte 10 |
+| `escopo-f24-conectar-pasta.md` | Conectar uma pasta pelo painel (F-24, primeira parte). Traz as regras decididas, úteis para escopar a segunda parte | `src/dominio/conexoes.ts`, `src/conexao-de-pastas.ts` e `docs/manual.md` |
+| `escopo-f24-escolher-pasta.md` | Escolher as pastas pela janela do Windows (F-24, primeira parte) | `src/janela-de-pasta.ts`, `src/pastas-lembradas.ts` e `docs/manual.md` |
 
 ### Código
 
